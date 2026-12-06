@@ -163,10 +163,49 @@ footer a:hover{color:#19c8ff}
 @media(min-width:1400px){
     .skin img{width:100px;height:100px}
 }
+
+/* ===== WINTER STYLE (zelfde sfeer als de voorpagina) ===== */
+:root{--ice:#a9e3ff;--blue:#58b9ed;--wborder:rgba(169,227,255,.18)}
+body{background:radial-gradient(ellipse at 50% -20%,rgba(88,185,237,.22),transparent 55%),linear-gradient(180deg,#07111f,#091625 55%,#07111f);background-attachment:fixed;font-family:Inter,Arial,Helvetica,sans-serif}
+.snow{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.35;background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 55%),radial-gradient(2px 2px at 80px 120px,#bceaff 50%,transparent 55%),radial-gradient(3px 3px at 150px 70px,#fff 50%,transparent 55%);background-size:190px 190px;animation:snowfall 18s linear infinite}
+@keyframes snowfall{to{background-position:0 190px,80px 310px,150px 260px}}
+@media(prefers-reduced-motion:reduce){.snow{animation:none}}
+.hero,.sections,.version-container,.main-container,.social-buttons,footer{position:relative;z-index:2}
+.header{background:rgba(7,17,31,.92);border-bottom:1px solid var(--wborder);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.header-title span,.hero h1 span{color:var(--ice)}
+.hero h1 span{text-shadow:0 0 36px rgba(88,185,237,.35)}
+.logo{border:1px solid var(--wborder);border-radius:13px}
+.menu-button{background:linear-gradient(145deg,#142b43,#0b1828);border:1px solid rgba(169,227,255,.45);border-radius:15px;box-shadow:0 0 18px rgba(88,185,237,.18),inset 0 1px rgba(255,255,255,.08)}
+.menu-button:hover{background:linear-gradient(145deg,#1a3855,#10243a);border-color:var(--ice);box-shadow:0 0 24px rgba(88,185,237,.35)}
+.side-menu{background:linear-gradient(180deg,#0c1a2c,#07111f);border-left:1px solid var(--wborder)}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;margin-bottom:16px;color:var(--ice);font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+.eyebrow::before,.eyebrow::after{content:"";width:24px;height:2px;background:var(--blue)}
+.hero{padding-top:64px}
+.hero h1{font-size:clamp(38px,7vw,64px);letter-spacing:-2px}
+.hero p{color:#aab9ca;font-size:16px}
+.section-btn{background:rgba(255,255,255,.04);border:1px solid var(--wborder);border-radius:12px;color:#d4e6f5;padding:12px 20px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.section-btn:hover{background:rgba(255,255,255,.09);border-color:rgba(169,227,255,.65);color:#fff;transform:translateY(-2px)}
+.section-btn.active{background:linear-gradient(145deg,rgba(88,185,237,.28),rgba(20,53,78,.9));border-color:var(--ice);color:#fff;box-shadow:0 0 20px rgba(88,185,237,.3)}
+#version{background:#0c1a2c;border:1px solid rgba(169,227,255,.3);border-radius:10px}
+#version:focus{border-color:var(--ice)}
+.skin{background:linear-gradient(180deg,rgba(9,24,38,.94),rgba(13,31,49,.88));border:1px solid rgba(169,227,255,.22);border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.skin:hover{background:linear-gradient(180deg,rgba(14,36,56,.96),rgba(18,44,68,.92));border-color:rgba(169,227,255,.75);transform:translateY(-4px);box-shadow:0 0 18px rgba(88,185,237,.25),0 14px 28px rgba(0,0,0,.3)}
+.skin img{border:2px solid rgba(169,227,255,.25)}
+.modal{background:linear-gradient(145deg,#0f2438,#0a1626);border:1px solid var(--wborder);border-radius:20px}
+footer{background:rgba(6,12,22,.85);border-top:1px solid var(--wborder)}
+
+/* PAGINA-NUMMERS ONDERAAN */
+#agarioPages,#youtuberPages,#youtubersPages{position:relative;z-index:2;gap:8px;padding:26px 15px 46px}
+.page-btn{background:rgba(255,255,255,.04);border:1px solid var(--wborder);border-radius:10px;color:#d4e6f5;min-width:42px;padding:10px 13px;font-size:14px}
+.page-btn:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:rgba(169,227,255,.7);color:#fff;transform:translateY(-2px)}
+.page-btn.active{background:linear-gradient(145deg,rgba(88,185,237,.35),rgba(20,53,78,.9));border-color:var(--ice);color:#fff;box-shadow:0 0 18px rgba(88,185,237,.35)}
+.page-btn:disabled{opacity:.35;cursor:default}
+.page-dots{align-self:center;color:#7f94a8;padding:0 2px}
 </style>
 </head>
 
 <body>
+<div class="snow" aria-hidden="true"></div>
 
 <!-- HEADER -->
 <header class="header">
@@ -218,6 +257,7 @@ footer a:hover{color:#19c8ff}
 
 <!-- HERO -->
 <section class="hero">
+    <div class="eyebrow">The winter season is here</div>
     <h1>AGAR.IO <span>SKINS</span></h1>
     <p>Explore Agar.io skins, Agar.io YouTubers and Flags of Agar.io on the T.B Agar.io website.</p>
 </section>
@@ -1611,30 +1651,48 @@ function renderPagination(container, total, page, callback){
 
     if(total <= 1) return;
 
-    const previous = document.createElement("button");
-    previous.className = "page-btn";
-    previous.textContent = "‹";
-    previous.disabled = page === 1;
-    previous.onclick = function(){ if(page > 1) callback(page - 1); };
-    container.appendChild(previous);
-
-    const startPage = Math.max(1, page - 2);
-    const endPage = Math.min(total, page + 2);
-
-    for(let i = startPage; i <= endPage; i++){
-        const button = document.createElement("button");
-        button.className = "page-btn" + (i === page ? " active" : "");
-        button.textContent = i;
-        button.onclick = function(){ callback(i); };
-        container.appendChild(button);
+    function addButton(label, target, disabled, active){
+        const b = document.createElement("button");
+        b.className = "page-btn" + (active ? " active" : "");
+        b.textContent = label;
+        b.disabled = !!disabled;
+        if(!disabled && !active) b.onclick = function(){ callback(target); };
+        container.appendChild(b);
     }
 
-    const next = document.createElement("button");
-    next.className = "page-btn";
-    next.textContent = "›";
-    next.disabled = page === total;
-    next.onclick = function(){ if(page < total) callback(page + 1); };
-    container.appendChild(next);
+    function addDots(){
+        const d = document.createElement("span");
+        d.className = "page-dots";
+        d.textContent = "…";
+        container.appendChild(d);
+    }
+
+    /* Toon 10 nummers tegelijk (1 t/m 10, daarna meeschuivend) */
+    const windowSize = 10;
+    let startPage = Math.max(1, page - Math.floor(windowSize / 2) + 1);
+    let endPage = startPage + windowSize - 1;
+    if(endPage > total){
+        endPage = total;
+        startPage = Math.max(1, endPage - windowSize + 1);
+    }
+
+    addButton("‹", page - 1, page === 1, false);
+
+    if(startPage > 1){
+        addButton("1", 1, false, page === 1);
+        if(startPage > 2) addDots();
+    }
+
+    for(let i = startPage; i <= endPage; i++){
+        addButton(String(i), i, false, i === page);
+    }
+
+    if(endPage < total){
+        if(endPage < total - 1) addDots();
+        addButton(String(total), total, false, page === total);
+    }
+
+    addButton("›", page + 1, page === total, false);
 
     window.scrollTo({top:0,behavior:"smooth"});
 }
