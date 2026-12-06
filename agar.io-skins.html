@@ -309,6 +309,14 @@ const API = "https://configs-web.agario.miniclippt.com/live/";
 const FALLBACK_VERSION = "v15/10937";
 const LAST_VERSION_KEY = "tbagario_last_known_version";
 
+/* Versies die zeker bestaan. Ze zitten ALTIJD in de lijst, ook als alle
+   online bronnen falen. Nieuwere versies worden automatisch erbij gezocht. */
+const KNOWN_VERSIONS = [
+    "v15/10907","v15/10911","v15/10912","v15/10913","v15/10914","v15/10919",
+    "v15/10923","v15/10924","v15/10925","v15/10933","v15/10934","v15/10935",
+    "v15/10937"
+];
+
 let version = FALLBACK_VERSION;
 
 const PER_PAGE = 120;
@@ -657,24 +665,26 @@ async function fetchLatestVersions(){
         else console.warn("Version source failed:", result.reason);
     });
 
-    let uniqueValues = sortVersionsNewestFirst([...new Set(all.filter(isVersion))]);
+    /* Online bronnen + bekende versies + de laatst gebruikte versie */
+    let remembered = null;
+    try{ remembered = localStorage.getItem(LAST_VERSION_KEY); }catch(e){}
 
-    /* Extra controle: bestaan er nieuwere builds dan in de lijst staan?
-       (Bijvoorbeeld als een bron achterloopt.) */
-    const base = uniqueValues.length ? uniqueValues[0] : FALLBACK_VERSION;
-    const newer = await probeNewerVersions(base);
+    const pool = [...all, ...KNOWN_VERSIONS];
+    if(remembered) pool.push(remembered);
 
-    uniqueValues = sortVersionsNewestFirst(
-        [...new Set([...uniqueValues, ...newer, ...(uniqueValues.length ? [] : [FALLBACK_VERSION])])]
-    );
+    let uniqueValues = sortVersionsNewestFirst([...new Set(pool.map(cleanVersion).filter(isVersion))]);
 
-    if(!uniqueValues.length) throw new Error("No valid versions found");
+    /* Extra controle: bestaan er nieuwere builds dan we kennen? */
+    const newer = await probeNewerVersions(uniqueValues[0]);
+
+    uniqueValues = sortVersionsNewestFirst([...new Set([...uniqueValues, ...newer])]);
 
     return uniqueValues;
 }
 
 /* Probeert de buildnummers direct boven de bekende nieuwste versie.
-   Bestaat GameConfiguration.json daar, dan is het een echte nieuwere versie. */
+   Bestaat GameConfiguration.json daar, dan is het een echte nieuwere versie.
+   (GET en daarna meteen afbreken: dat werkt overal, ook zonder HEAD.) */
 async function probeNewerVersions(baseVersion){
 
     const parts = versionParts(baseVersion);
@@ -682,19 +692,39 @@ async function probeNewerVersions(baseVersion){
 
     const candidates = [];
 
-    for(let b = parts.build + 1; b <= parts.build + 80; b++){
+    for(let b = parts.build + 1; b <= parts.build + 120; b++){
         candidates.push("v" + parts.major + "/" + b);
+    }
+
+    /* Ook een volgende hoofdversie proberen (bijv. v16/...). */
+    for(let b = 1; b <= 3; b++){
+        candidates.push("v" + (parts.major + 1) + "/" + b);
     }
 
     const checks = await Promise.allSettled(
         candidates.map(async v => {
-            const response = await fetchWithTimeout(
-                API + v + "/GameConfiguration.json",
-                {method:"HEAD", cache:"no-store"},
-                6000
-            );
-            if(!response.ok) throw new Error("missing");
-            return v;
+
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 7000);
+
+            try{
+                const response = await fetch(
+                    API + v + "/GameConfiguration.json",
+                    {cache:"no-store", signal:controller.signal}
+                );
+
+                const ok = response.ok;
+
+                /* Niet de hele (grote) file binnenhalen. */
+                controller.abort();
+
+                if(!ok) throw new Error("missing");
+
+                return v;
+
+            }finally{
+                clearTimeout(timer);
+            }
         })
     );
 
@@ -941,7 +971,10 @@ async function loadSkins(){
             if(!unique.has(key)) unique.set(key, skin);
         });
 
-        allSkins = [...unique.values()];
+        allSkins = [...unique.values()].map(skin => ({
+            id:String(skin.id).replace(/^skin[_ -]+/i, ""),
+            image:skin.image
+        }));
 
         allSkins = allSkins.filter(
             skin => !String(skin.image).toLowerCase().includes("uses_spine")
