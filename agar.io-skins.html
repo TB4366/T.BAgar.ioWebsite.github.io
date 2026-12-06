@@ -366,7 +366,7 @@ function getYoutuberStatus(name){
 const YOUTUBER_SKIN_NAMES = [
 "Zanax","Jonnn","GetDeadKid","7MODKA","Bn Rhmi","Sarok1","Sarok2","Sparky","YemeniYT","Yemeni","Hero","Agarmurfs","3ezzy",
 "alejo","alejoyoutube","twisted","silver","EvilMonkey","Araizon","Alejoyt2","Skillsyt","SonicGames","Sonic","peps",
-"GetDeadKid (old)","Zone","Skills","Yemeni (old)","Sonic (old)","demon","Ashwin","Ashwinyt","Togoman","alejoyt","bang",
+"GetDeadKid (old)","Zone","Skills","Yemeni (old)","Sonic (old)","Ashwin","Ashwinyt","Togoman","alejoyt","bang",
 "demon (old)","minhvu","mister","peps (old)","Getdeadkid Xmas","GDK Xmas","POK","agar.io news","nbrhbi","Yemeni (old)",
 "Majnoon","statik","Skills (old)","Woobs","xxnetro","xxnetro2","Sonic (old)","52k","Brax","3LK","GURI","kbkb","strike",
 "Babadook","Mistik","Snay","Snay-Gang","Snay-Chocolate","togomanyt","Ashwin (old)","Zone (old)","Sneddy Gaming","Timid",
@@ -983,6 +983,7 @@ async function loadSkins(){
 
         allSkins = [...unique.values()].map(skin => ({
             id:String(skin.id).replace(/^skin[_ -]+/i, ""),
+            rawId:String(skin.id),
             image:skin.image
         }));
 
@@ -1238,9 +1239,24 @@ UAE
             "kim jong un","kim jong-un","boris irs","hong kong","earth"
         ]);
 
+        /* Deze skins horen NIET bij Flags of Agar.io (ze bevatten alleen
+           toevallig een landnaam zoals moon, egypt of guinea). */
+        const notFlagSet = new Set([
+            "moon witch","guinea pig","moon alisa",
+            "egypt anubis","egypt mummy king","egypt scarab","egypt egyptian cat"
+        ]);
+
         const isFlagSkin = skin => {
 
             const name = normalizeSkinName(skin.id);
+
+            if(notFlagSet.has(name)) return false;
+
+            /* Skins met "skin_" vooraan zijn gewone skins, nooit vlaggen
+               (alleen als ze expres in de foto-lijst staan). */
+            if(/^skin[_ -]/i.test(String(skin.rawId || ""))){
+                return extraFlagSet.has(name);
+            }
 
             /* Alle skins van de foto */
             if(extraFlagSet.has(name)) return true;
