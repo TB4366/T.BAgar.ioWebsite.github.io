@@ -306,7 +306,7 @@ const API = "https://configs-web.agario.miniclippt.com/live/";
 
 /* Alleen een noodversie voor als het ophalen van versies mislukt.
    Normaal pakt de site ALTIJD automatisch de nieuwste versie. */
-const FALLBACK_VERSION = "v15/10923";
+const FALLBACK_VERSION = "v15/10937";
 const LAST_VERSION_KEY = "tbagario_last_known_version";
 
 let version = FALLBACK_VERSION;
@@ -568,35 +568,159 @@ function sortVersionsNewestFirst(list){
     });
 }
 
+function cleanVersion(value){
+    return String(value).trim().replace(/\/+$/, "");
+}
+
+function isVersion(value){
+    return /^v\d+(?:\/\d+)?$/i.test(value);
+}
+
+/* Haalt versies uit alles wat de bron teruggeeft:
+   een lijst, een object, of gewoon tekst. */
+function extractVersions(data, out){
+    if(data === null || data === undefined) return;
+    if(typeof data === "string"){
+        const v = cleanVersion(data);
+        if(isVersion(v)) out.push(v);
+        return;
+    }
+    if(Array.isArray(data)){
+        data.forEach(item => extractVersions(item, out));
+        return;
+    }
+    if(typeof data === "object"){
+        Object.values(data).forEach(item => extractVersions(item, out));
+    }
+}
+
+async function fetchWithTimeout(url, options, ms){
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms || 7000);
+    try{
+        return await fetch(url, Object.assign({}, options || {}, {signal:controller.signal}));
+    }finally{
+        clearTimeout(timer);
+    }
+}
+
+/* Zelfde idee als de Legend Mod Skin Rotator: meerdere bronnen met
+   versies, alles samengevoegd, de nieuwste komt bovenaan.
+   Als een bron niet werkt, gebruikt hij gewoon de andere. */
+const VERSION_SOURCES = [
+    {
+        url:"https://lmsettings.snez.org/",
+        options:{
+            headers:{
+                username:"LMConfigVersion",
+                password:"LMConfigVersionPass"
+            },
+            cache:"no-store"
+        }
+    },
+    {
+        url:"https://jimboy3100.github.io/agario/live/versions.json",
+        options:{cache:"no-store"}
+    },
+    {
+        url:"https://www.legendmod.ml/agario/live/versions.json",
+        options:{cache:"no-store"}
+    }
+];
+
 async function fetchLatestVersions(){
 
-    const response = await fetch("https://lmsettings.snez.org/", {
-        headers:{
-            username:"LMConfigVersion",
-            password:"LMConfigVersionPass"
-        },
-        cache:"no-store"
+    const results = await Promise.allSettled(
+        VERSION_SOURCES.map(async source => {
+
+            const response = await fetchWithTimeout(source.url, source.options, 7000);
+
+            if(!response.ok) throw new Error(source.url + " " + response.status);
+
+            const text = await response.text();
+            const found = [];
+
+            try{
+                extractVersions(JSON.parse(text), found);
+            }catch(e){
+                (text.match(/v\d+(?:\/\d+)?/gi) || []).forEach(v => found.push(cleanVersion(v)));
+            }
+
+            return found;
+        })
+    );
+
+    const all = [];
+
+    results.forEach(result => {
+        if(result.status === "fulfilled") all.push(...result.value);
+        else console.warn("Version source failed:", result.reason);
     });
 
-    if(!response.ok) throw new Error("Version endpoint " + response.status);
+    let uniqueValues = sortVersionsNewestFirst([...new Set(all.filter(isVersion))]);
 
-    const data = await response.json();
+    /* Extra controle: bestaan er nieuwere builds dan in de lijst staan?
+       (Bijvoorbeeld als een bron achterloopt.) */
+    const base = uniqueValues.length ? uniqueValues[0] : FALLBACK_VERSION;
+    const newer = await probeNewerVersions(base);
 
-    const values = Object.values(data || {})
-        .map(value => String(value).replace(/\/$/, "").trim())
-        .filter(value => /^v\d+(?:\/\d+)?$/i.test(value));
-
-    const uniqueValues = sortVersionsNewestFirst([...new Set(values)]);
+    uniqueValues = sortVersionsNewestFirst(
+        [...new Set([...uniqueValues, ...newer, ...(uniqueValues.length ? [] : [FALLBACK_VERSION])])]
+    );
 
     if(!uniqueValues.length) throw new Error("No valid versions found");
 
     return uniqueValues;
 }
 
+/* Probeert de buildnummers direct boven de bekende nieuwste versie.
+   Bestaat GameConfiguration.json daar, dan is het een echte nieuwere versie. */
+async function probeNewerVersions(baseVersion){
+
+    const parts = versionParts(baseVersion);
+    if(parts.major < 0) return [];
+
+    const candidates = [];
+
+    for(let b = parts.build + 1; b <= parts.build + 80; b++){
+        candidates.push("v" + parts.major + "/" + b);
+    }
+
+    const checks = await Promise.allSettled(
+        candidates.map(async v => {
+            const response = await fetchWithTimeout(
+                API + v + "/GameConfiguration.json",
+                {method:"HEAD", cache:"no-store"},
+                6000
+            );
+            if(!response.ok) throw new Error("missing");
+            return v;
+        })
+    );
+
+    return checks
+        .filter(result => result.status === "fulfilled")
+        .map(result => result.value);
+}
+
 function loadAllTabs(){
     loadYoutuberSkins();
     loadAgarioFlags();
     loadAgarioYoutubers();
+}
+
+let knownNewestVersion = null;
+let userPickedOlderVersion = false;
+
+function fillVersionSelect(list){
+
+    const select = document.getElementById("version");
+
+    select.innerHTML = "";
+
+    list.forEach((value, index) => {
+        select.add(new Option(index === 0 ? value + "  (newest)" : value, value));
+    });
 }
 
 async function versions(){
@@ -627,25 +751,26 @@ async function versions(){
         }
     }
 
-    select.innerHTML = "";
-    versionList.forEach(value => select.add(new Option(value, value)));
+    knownNewestVersion = versionList[0];
 
-    /* Gebruiker kan zelf een oudere versie kiezen. */
+    fillVersionSelect(versionList);
+
+    /* Oudere versie kiezen kan nog steeds: gewoon in het menu klikken. */
     select.onchange = async function(event){
         version = String(event.target.value || "").replace(/\/$/, "");
+        userPickedOlderVersion = (version !== knownNewestVersion);
         await loadSkins();
         loadAllTabs();
     };
 
-    /* Begin altijd bij de nieuwste. Lukt dat niet, probeer de volgende. */
-    let loaded = false;
-
+    /* De nieuwste versie wordt altijd als eerste getoond.
+       Lukt dat niet, dan probeert hij automatisch de volgende. */
     for(let i = 0; i < Math.min(versionList.length, 6); i++){
 
         version = versionList[i];
         select.value = version;
 
-        loaded = await loadSkins();
+        const loaded = await loadSkins();
 
         if(loaded) break;
 
@@ -653,6 +778,42 @@ async function versions(){
     }
 
     loadAllTabs();
+
+    /* Blijft de pagina open staan, dan kijkt hij elke 10 minuten
+       of er een nieuwere versie is en schakelt automatisch over
+       (behalve als je zelf een oude versie hebt gekozen). */
+    setInterval(checkForNewVersion, 10 * 60 * 1000);
+}
+
+async function checkForNewVersion(){
+
+    try{
+        const list = await fetchLatestVersions();
+
+        if(!list.length || list[0] === knownNewestVersion) return;
+
+        const previousNewest = knownNewestVersion;
+        knownNewestVersion = list[0];
+
+        try{ localStorage.setItem(LAST_VERSION_KEY, list[0]); }catch(e){}
+
+        const select = document.getElementById("version");
+        const selectedBefore = String(select.value || "");
+
+        fillVersionSelect(list);
+
+        if(!userPickedOlderVersion && (selectedBefore === previousNewest || selectedBefore === "")){
+            version = list[0];
+            select.value = version;
+            await loadSkins();
+            loadAllTabs();
+        }else{
+            select.value = selectedBefore;
+        }
+
+    }catch(error){
+        console.warn("New version check failed:", error);
+    }
 }
 
 
@@ -739,7 +900,31 @@ async function loadSkins(){
 
         try{
             const json = JSON.parse(text);
-            findSkinObjects(json, skinObjects, new WeakSet());
+
+            /* Eerst de officiële lijst met skins die je kunt dragen
+               (dezelfde als de Legend Mod Skin Rotator gebruikt). */
+            const equip = json && json.gameConfig &&
+                json.gameConfig["Gameplay - Equippable Skins"];
+
+            if(Array.isArray(equip)){
+                equip.forEach(item => {
+                    if(
+                        item && item.productId &&
+                        typeof item.image === "string" && item.image.trim() &&
+                        !item.image.toLowerCase().includes("uses_spine")
+                    ){
+                        skinObjects.push({
+                            id:String(item.productId),
+                            image:item.image.trim()
+                        });
+                    }
+                });
+            }
+
+            /* Staat die lijst er niet in, dan zoeken we in het hele bestand. */
+            if(skinObjects.length === 0){
+                findSkinObjects(json, skinObjects, new WeakSet());
+            }
         }catch(jsonError){
             console.warn("JSON parse failed, using regex fallback.", jsonError);
         }
