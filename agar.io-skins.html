@@ -931,8 +931,9 @@ async function loadSkins(){
         try{
             const json = JSON.parse(text);
 
-            /* Eerst de officiële lijst met skins die je kunt dragen
-               (dezelfde als de Legend Mod Skin Rotator gebruikt). */
+            /* 1) De officiële lijst met draagbare skins (nieuwste skins). */
+            const equipObjs = [];
+
             const equip = json && json.gameConfig &&
                 json.gameConfig["Gameplay - Equippable Skins"];
 
@@ -943,7 +944,7 @@ async function loadSkins(){
                         typeof item.image === "string" && item.image.trim() &&
                         !item.image.toLowerCase().includes("uses_spine")
                     ){
-                        skinObjects.push({
+                        equipObjs.push({
                             id:String(item.productId),
                             image:item.image.trim()
                         });
@@ -951,10 +952,19 @@ async function loadSkins(){
                 });
             }
 
-            /* Staat die lijst er niet in, dan zoeken we in het hele bestand. */
-            if(skinObjects.length === 0){
-                findSkinObjects(json, skinObjects, new WeakSet());
-            }
+            /* 2) Het hele bestand doorzoeken: hierin zitten ook de
+                  YouTuber-skins en de vlaggen. */
+            const genericObjs = [];
+            findSkinObjects(json, genericObjs, new WeakSet());
+
+            /* Samenvoegen: na het omdraaien (nieuwste eerst) komen de
+               draagbare skins bovenaan, daarna de rest. */
+            const equipKeys = new Set(equipObjs.map(x => x.id + "|" + x.image));
+
+            skinObjects = [
+                ...genericObjs.filter(x => !equipKeys.has(x.id + "|" + x.image)),
+                ...equipObjs
+            ];
         }catch(jsonError){
             console.warn("JSON parse failed, using regex fallback.", jsonError);
         }
