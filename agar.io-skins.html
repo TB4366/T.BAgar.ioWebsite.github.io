@@ -516,13 +516,13 @@ const AGARIO_YOUTUBERS = [
     ],
     [
         "Trailin_YT",
-        letterAvatar("Trailin_YT","#1f8fd0"),
+        "https://unavatar.io/youtube/trailin_yt",
         "Trailin_YT is a YouTuber who makes Agar.io videos.",
         "https://www.youtube.com/@trailin_yt"
     ],
     [
         "Godrip",
-        letterAvatar("Godrip","#7b37c8"),
+        "https://unavatar.io/youtube/Godrip",
         "Godrip is a YouTuber who makes Agar.io videos.",
         "https://www.youtube.com/@Godrip"
     ]
@@ -537,6 +537,11 @@ const CHANNEL_LINKS = {
     "xxnetro":"https://www.youtube.com/channel/UCY3i-oloJY8h7BPvUxF57CA",
     "xxnetro2":"https://www.youtube.com/channel/UCY3i-oloJY8h7BPvUxF57CA"
 };
+
+function youtubeAvatar(){
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16314a"/><stop offset="1" stop-color="#0b1828"/></linearGradient></defs><circle cx="60" cy="60" r="60" fill="url(#g)"/><rect x="22" y="34" width="76" height="52" rx="15" fill="#e62117"/><path d="M52 47v26l23-13z" fill="#fff"/></svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
 
 function letterAvatar(name, color){
     const letter = String(name).trim().charAt(0).toUpperCase() || "?";
@@ -641,6 +646,10 @@ function setImageWithFallback(imgEl, image){
     function tryNext(){
         if(index >= candidates.length){
             imgEl.onerror = null;
+            if(/unavatar\.io/.test(String(image))){
+                imgEl.src = youtubeAvatar();
+                return;
+            }
             imgEl.style.display = "none";
             return;
         }
