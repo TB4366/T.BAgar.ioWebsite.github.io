@@ -238,6 +238,29 @@ footer{background:rgba(6,12,22,.85);border-top:1px solid var(--wborder)}
 .tb-community .tb-btn{width:100%}
 @media(max-width:760px){.tb-header{padding:10px 18px}}
 @media(max-width:560px){.tb-header{height:60px;padding:8px 16px}.tb-brand{font-size:15px}.tb-brand img{width:38px;height:38px}.tb-social{display:none}.tb-menu-button{width:44px;height:44px}}
+
+/* ===== YOUTUBER VENSTER + STATUS ===== */
+.status-badge{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.3px;border:1px solid currentColor;background:rgba(255,255,255,.04)}
+.status-dot{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.status-badge.status-active{color:#4ade80;background:rgba(34,197,94,.14)}
+.status-badge.status-less-active{color:#facc15;background:rgba(250,204,21,.13)}
+.status-badge.status-not-active{color:#fb923c;background:rgba(249,115,22,.14)}
+.status-badge.status-inactive{color:#f87171;background:rgba(239,68,68,.14)}
+.status-badge.status-active .status-dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.modal-header{align-items:flex-start}
+.yt-head{display:flex;align-items:center;gap:16px;min-width:0}
+.yt-avatar{width:86px;height:86px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:2px solid rgba(169,227,255,.5);box-shadow:0 0 22px rgba(88,185,237,.3);background:#0c1a2c}
+.yt-head-text{min-width:0}
+.modal-title{font-size:26px;color:#fff;letter-spacing:-.5px;word-break:break-word}
+.yt-channel-link{display:inline-block;margin-top:4px;color:#ff6b63;font-size:14px;font-weight:800;text-decoration:none}
+.yt-channel-link:hover{color:#fff;text-decoration:underline}
+.yt-bio{margin:0;color:#dce8f2;font-size:15px;line-height:1.6;font-weight:400}
+.yt-status-info{padding:11px 14px;border-radius:10px;font-size:14px;font-weight:700;border-left:4px solid currentColor;background:rgba(255,255,255,.04)}
+.yt-status-info.status-active{color:#4ade80}.yt-status-info.status-less-active{color:#facc15}
+.yt-status-info.status-not-active{color:#fb923c}.yt-status-info.status-inactive{color:#f87171}
+.yt-videos-label{color:var(--ice);font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+@media(max-width:500px){.yt-avatar{width:64px;height:64px}.modal-title{font-size:21px}}
 </style>
 </head>
 
@@ -332,20 +355,22 @@ footer{background:rgba(6,12,22,.85);border-top:1px solid var(--wborder)}
     <div class="modal-overlay" onclick="closeYoutuberModal(event)">
         <div class="modal" onclick="event.stopPropagation()">
             <div class="modal-header">
-                <div>
-                    <div class="modal-title" id="modalTitle">Loading...</div>
-                    <div class="youtuber-status" id="modalStatus">
-                        <span class="status-label">Status:</span>
-                        <span class="status-value" id="modalStatusValue"></span>
-                        <span id="modalLoader" class="loader-badge" style="display:none">Loading videos...</span>
+                <div class="yt-head">
+                    <img id="modalAvatar" class="yt-avatar" alt="">
+                    <div class="yt-head-text">
+                        <div class="modal-title" id="modalTitle">Loading...</div>
+                        <a id="modalChannelLink" class="yt-channel-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+                        <div id="modalStatusBadge" class="status-badge"></div>
                     </div>
                 </div>
                 <button class="modal-close" onclick="closeYoutuberModal()">Close</button>
             </div>
             <div class="modal-body">
-                <div id="modalDescription">Loading description...</div>
+                <p id="modalDescription" class="yt-bio"></p>
+                <div id="modalStatusInfo" class="yt-status-info"></div>
+                <div class="yt-videos-label">Latest videos <span id="modalLoader" class="loader-badge" style="display:none">Loading videos...</span></div>
                 <div class="modal-videos" id="modalVideos"></div>
-                <div id="modalChannelDescription" class="modal-meta">Channel info...</div>
+                <div id="modalChannelDescription" class="modal-meta"></div>
             </div>
         </div>
     </div>
@@ -417,11 +442,23 @@ const YOUTUBER_STATUS = {
 };
 
 const STATUS_INFO = {
-    "active":{label:"Active",className:"status-active"},
-    "less-active":{label:"Less active",className:"status-less-active"},
-    "not-active":{label:"Nearly inactive",className:"status-not-active"},
-    "inactive":{label:"Inactive",className:"status-inactive"}
+    "active":{label:"Active",className:"status-active",icon:"●",text:"This YouTuber is active and posts new Agar.io videos."},
+    "less-active":{label:"Less active",className:"status-less-active",icon:"●",text:"This YouTuber only posts new videos once in a while."},
+    "not-active":{label:"Nearly inactive",className:"status-not-active",icon:"●",text:"This YouTuber almost never posts new Agar.io videos anymore."},
+    "inactive":{label:"Inactive",className:"status-inactive",icon:"●",text:"This YouTuber is no longer posting Agar.io videos."}
 };
+
+/* Korte tekst per YouTuber. Voeg hier eigen teksten toe: "Naam":"Korte tekst." */
+const YOUTUBER_BIOS = {
+    "T.B":"T.B is the creator of this website and the T.B Clan. He makes Agar.io videos and skins on YouTube."
+};
+
+function getYoutuberBio(name, fixedText){
+    if(YOUTUBER_BIOS[name]) return YOUTUBER_BIOS[name];
+    const base = String(name).replace(/\s*\((old|xmas)\)\s*$/i,"").trim();
+    if(/\(old\)/i.test(name)) return "This is the old skin of the Agar.io YouTuber " + base + ". Type the nick \"" + base + "\" in Agar.io to use it.";
+    return base + " is an Agar.io YouTuber with an official skin in the game. Type the nick \"" + base + "\" in Agar.io to use the skin.";
+}
 
 function getYoutuberStatus(name){
     return YOUTUBER_STATUS[name] || "inactive";
@@ -1656,12 +1693,19 @@ function renderAgarioYoutubersPage(page){
         statusRow.appendChild(statusLabel);
         statusRow.appendChild(statusValue);
 
+        const pill = document.createElement("div");
+        pill.className = "status-badge " + statusInfo.className;
+        const pillDot = document.createElement("span");
+        pillDot.className = "status-dot";
+        pill.appendChild(pillDot);
+        pill.appendChild(document.createTextNode(statusInfo.label));
+
         card.appendChild(img);
         card.appendChild(title);
-        card.appendChild(statusRow);
+        card.appendChild(pill);
 
         card.onclick = function(){
-            openYoutuberModal(name, item[3] || null);
+            openYoutuberModal(name, item[3] || null, image);
         };
 
         box.appendChild(card);
@@ -1732,75 +1776,62 @@ function renderPagination(container, total, page, callback){
    MODAL
 ========================================================= */
 
-function openYoutuberModal(name, channelUrl){
+function openYoutuberModal(name, channelUrl, image){
 
     currentModalName = name;
 
     const modal = document.getElementById("youtuberModal");
-    const title = document.getElementById("modalTitle");
-    const statusValue = document.getElementById("modalStatusValue");
-    const description = document.getElementById("modalDescription");
     const videos = document.getElementById("modalVideos");
-    const channelDescription = document.getElementById("modalChannelDescription");
     const loader = document.getElementById("modalLoader");
+    const avatar = document.getElementById("modalAvatar");
+    const link = document.getElementById("modalChannelLink");
+    const badge = document.getElementById("modalStatusBadge");
 
-    title.textContent = name;
+    /* Alles hieronder verschijnt meteen */
+    document.getElementById("modalTitle").textContent = name;
 
-    const statusInfo = STATUS_INFO[getYoutuberStatus(name)] || STATUS_INFO.inactive;
-    statusValue.textContent = statusInfo.label;
-    statusValue.className = "status-value " + statusInfo.className;
+    avatar.alt = name;
+    if(image) setImageWithFallback(avatar, image);
 
-    description.innerHTML = "Loading description...";
+    const baseName = String(name).replace(/\s*\((old|xmas)\)\s*$/i,"").trim();
+    if(channelUrl){
+        link.href = channelUrl;
+        link.textContent = "▶ YouTube channel";
+    }else{
+        link.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(baseName + " agario");
+        link.textContent = "▶ Find " + baseName + " on YouTube";
+    }
+
+    const info = STATUS_INFO[getYoutuberStatus(name)] || STATUS_INFO.inactive;
+    badge.className = "status-badge " + info.className;
+    badge.innerHTML = "";
+    const dot = document.createElement("span");
+    dot.className = "status-dot";
+    badge.appendChild(dot);
+    badge.appendChild(document.createTextNode(info.label));
+
+    document.getElementById("modalDescription").textContent = getYoutuberBio(name);
+
+    const statusInfo = document.getElementById("modalStatusInfo");
+    statusInfo.className = "yt-status-info " + info.className;
+    statusInfo.textContent = info.text;
+
+    document.getElementById("modalChannelDescription").textContent = "";
     videos.innerHTML = "";
-    channelDescription.textContent = "";
     loader.style.display = "inline-block";
 
     modal.classList.remove("hidden");
     document.body.style.overflow = "hidden";
 
-    const agarioItem = AGARIO_YOUTUBERS.find(item => item[0] === name);
+    const request = channelUrl
+        ? fetchThreeChannelVideos(channelUrl)
+        : fetchYouTubeData(name).then(data => (data.videoIds || []).slice(0,3));
 
-    if(agarioItem){
-
-        const fixedDescription = agarioItem[2] || "";
-        description.textContent = fixedDescription;
-
-        const fixedChannel = agarioItem[3] || channelUrl;
-
-        if(fixedChannel){
-
-            fetchThreeChannelVideos(fixedChannel)
-                .then(ids => populateModalWithIds(name, fixedDescription, ids))
-                .catch(error => {
-                    console.warn(error);
-                    populateModalWithIds(name, fixedDescription, []);
-                })
-                .finally(() => { loader.style.display = "none"; });
-
-        }else{
-            loader.style.display = "none";
-            populateModalWithIds(name, fixedDescription, []);
-        }
-
-        return;
-    }
-
-    fetchYouTubeData(name)
-        .then(data => {
-
-            const descriptionText =
-                data.channelDescription ||
-                data.generatedDescription ||
-                (name + " is a content creator associated with Agar.io.");
-
-            description.innerHTML = descriptionText;
-
-            populateModalWithIds(name, descriptionText, data.videoIds.slice(0,3));
-        })
+    request
+        .then(ids => { if(currentModalName === name) populateModalWithIds(name, "", ids || []); })
         .catch(error => {
             console.warn(error);
-            description.textContent = "Description unavailable.";
-            populateModalWithIds(name, "No videos", []);
+            if(currentModalName === name) populateModalWithIds(name, "", []);
         })
         .finally(() => { loader.style.display = "none"; });
 }
