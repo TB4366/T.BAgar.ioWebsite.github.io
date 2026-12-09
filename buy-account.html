@@ -3,89 +3,118 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>T.B Music - Live Radio</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<title>T.B Music - Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b0b12; --card:#151522; --line:#262638; --text:#f2f2f7; --muted:#9a9ab0; --accent:#ffb020; --accent2:#ff4d6d; }
+  :root { --bg:#0b0b12; --card:#151522; --card2:#1c1c2c; --line:#2a2a3e; --text:#f2f2f7; --muted:#9a9ab0; --accent:#ffb020; --accent2:#ff4d6d; --ok:#3ddc97; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:'Montserrat',system-ui,sans-serif; background:radial-gradient(circle at 50% -10%, #2a1a3a 0%, var(--bg) 60%); color:var(--text); min-height:100vh; padding:24px 16px 60px; }
-  .wrap { max-width:720px; margin:0 auto; }
-  header { text-align:center; margin-bottom:28px; }
-  .logo { font-size:clamp(36px,8vw,56px); font-weight:800; letter-spacing:-1px; }
+  body { font-family:'Montserrat',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:20px 16px 60px; font-size:14px; }
+  .wrap { max-width:1400px; margin:0 auto; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  .logo { font-size:28px; font-weight:800; }
   .logo span { background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .sub { color:var(--muted); margin-top:4px; letter-spacing:3px; font-size:13px; text-transform:uppercase; }
-  .player { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:32px 24px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.4); }
-  .live { display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:13px; letter-spacing:2px; padding:6px 14px; border-radius:99px; background:#2a2a3c; color:var(--muted); }
-  .live i { width:9px; height:9px; border-radius:50%; background:var(--muted); }
-  .on .live { background:rgba(255,77,109,.15); color:var(--accent2); }
-  .on .live i { background:var(--accent2); animation:pulse 1.2s infinite; }
-  @keyframes pulse { 50% { opacity:.25; } }
-  .power { width:150px; height:150px; border-radius:50%; border:none; margin:28px auto; display:flex; align-items:center; justify-content:center; cursor:pointer;
-           background:#22222f; color:var(--muted); box-shadow:inset 0 0 0 4px var(--line); transition:.25s; }
-  .power:hover { transform:scale(1.04); }
-  .power svg { width:62px; height:62px; }
-  .on .power { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 0 50px rgba(255,120,60,.45); }
-  .state { font-weight:600; color:var(--muted); font-size:14px; margin-bottom:18px; }
-  .title { font-size:22px; font-weight:800; min-height:30px; word-break:break-word; }
-  .meta { color:var(--muted); font-size:14px; margin-top:6px; }
-  .bar { height:6px; background:#26263a; border-radius:9px; margin:22px 0 8px; overflow:hidden; }
-  .bar div { height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .5s linear; }
-  .times { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }
-  .vol { display:flex; align-items:center; gap:12px; justify-content:center; margin-top:22px; color:var(--muted); }
-  .vol input { width:180px; accent-color:var(--accent); }
-  .eq { display:flex; gap:4px; justify-content:center; height:26px; align-items:flex-end; margin-top:14px; }
-  .eq b { width:5px; background:var(--accent); border-radius:3px; height:4px; }
-  .on.playing .eq b { animation:eq 0.9s ease-in-out infinite; }
-  .eq b:nth-child(2){animation-delay:.2s} .eq b:nth-child(3){animation-delay:.4s} .eq b:nth-child(4){animation-delay:.1s} .eq b:nth-child(5){animation-delay:.3s}
-  @keyframes eq { 0%,100%{height:4px} 50%{height:26px} }
-  h2 { margin:36px 0 14px; font-size:18px; }
-  .tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; }
-  .tabs button { flex:0 0 auto; border:1px solid var(--line); background:var(--card); color:var(--muted); font:600 13px inherit; font-family:inherit; padding:8px 14px; border-radius:99px; cursor:pointer; }
-  .tabs button.act { background:var(--accent); color:#111; border-color:var(--accent); }
-  .tabs button.today::after { content:' •'; color:var(--accent2); }
-  ol.prog { list-style:none; margin-top:12px; background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
-  ol.prog li { display:flex; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); font-size:14px; align-items:center; }
-  ol.prog li:last-child { border-bottom:none; }
-  ol.prog .n { color:var(--muted); width:24px; text-align:right; }
-  ol.prog .t { flex:1; word-break:break-word; }
-  ol.prog .d { color:var(--muted); font-variant-numeric:tabular-nums; }
-  ol.prog li.now { background:rgba(255,176,32,.1); }
-  ol.prog li.now .t { color:var(--accent); font-weight:700; }
-  ol.prog li.now .t::before { content:'▶ '; }
-  .empty { padding:18px; color:var(--muted); text-align:center; }
-  footer { text-align:center; color:var(--muted); font-size:12px; margin-top:40px; }
+  .logo small { font-size:13px; color:var(--muted); font-weight:600; margin-left:8px; letter-spacing:2px; }
+  button, .btn { font-family:inherit; font-weight:600; border:none; border-radius:10px; padding:9px 14px; cursor:pointer; background:var(--card2); color:var(--text); border:1px solid var(--line); text-decoration:none; font-size:13px; }
+  button.primary { background:var(--accent); color:#111; border-color:var(--accent); }
+  button.danger { color:var(--accent2); }
+  button.icon { padding:4px 8px; font-size:12px; }
+  button:disabled { opacity:.4; cursor:default; }
+  input[type=password], input[type=text], select { font-family:inherit; background:var(--card2); border:1px solid var(--line); color:var(--text); border-radius:10px; padding:9px 12px; font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:18px; }
+  .card h2 { font-size:16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .muted { color:var(--muted); }
+  #login { max-width:380px; margin:12vh auto; text-align:center; }
+  #login input { width:100%; margin:16px 0 10px; }
+  #login button { width:100%; }
+  .err { color:var(--accent2); margin-top:10px; min-height:18px; }
+  .drop { border:2px dashed var(--line); border-radius:14px; padding:26px; text-align:center; color:var(--muted); cursor:pointer; transition:.2s; }
+  .drop.over { border-color:var(--accent); color:var(--accent); background:rgba(255,176,32,.06); }
+  .uploads { margin-top:12px; display:grid; gap:6px; }
+  .up { display:flex; gap:10px; align-items:center; font-size:13px; }
+  .up .name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .up progress { width:140px; accent-color:var(--accent); }
+  .lib { width:100%; border-collapse:collapse; }
+  .lib th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; padding:6px 8px; border-bottom:1px solid var(--line); }
+  .lib td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .lib td.t { word-break:break-word; }
+  .lib .acts { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
+  .daybtn { padding:4px 7px; font-size:11px; }
+  .libscroll { max-height:360px; overflow:auto; }
+  .week { display:grid; grid-template-columns:repeat(7, minmax(190px,1fr)); gap:12px; overflow-x:auto; padding-bottom:6px; }
+  .day { background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:12px; display:flex; flex-direction:column; min-height:220px; }
+  .day.today { border-color:var(--accent); }
+  .day h3 { font-size:14px; display:flex; justify-content:space-between; align-items:baseline; }
+  .day h3 small { color:var(--muted); font-weight:600; font-size:11px; }
+  .day .badge { font-size:10px; background:var(--accent); color:#111; padding:2px 6px; border-radius:6px; margin-left:4px; }
+  .day ol { list-style:none; margin:10px 0; flex:1; display:flex; flex-direction:column; gap:6px; min-height:40px; }
+  .day li { background:var(--card); border:1px solid var(--line); border-radius:9px; padding:7px 8px; font-size:12px; cursor:grab; }
+  .day li.dragging { opacity:.4; }
+  .day li.live { border-color:var(--accent2); box-shadow:0 0 0 1px var(--accent2) inset; }
+  .day li .row1 { display:flex; gap:6px; }
+  .day li .num { color:var(--accent); font-weight:800; }
+  .day li .tt { flex:1; word-break:break-word; }
+  .day li .row2 { display:flex; justify-content:space-between; align-items:center; margin-top:5px; color:var(--muted); }
+  .day li .row2 span button { margin-left:2px; }
+  .day .empty { color:var(--muted); font-size:12px; text-align:center; padding:14px 0; border:1px dashed var(--line); border-radius:9px; }
+  .day select { width:100%; font-size:12px; padding:7px; }
+  .day .copy { margin-top:6px; font-size:11px; padding:6px; width:100%; }
+  .status { position:fixed; bottom:16px; right:16px; background:var(--card2); border:1px solid var(--line); padding:9px 14px; border-radius:10px; font-size:13px; opacity:0; transition:.3s; }
+  .status.show { opacity:1; }
+  .nowbox { display:flex; gap:10px; align-items:center; color:var(--muted); font-size:13px; }
+  .nowbox b { color:var(--text); }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--accent2); animation:p 1.2s infinite; flex:0 0 auto; }
+  @keyframes p { 50% { opacity:.25; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
+
+  <div id="login" class="card" hidden>
     <div class="logo">T.B <span>Music</span></div>
-    <div class="sub">Live Radio · 24/7</div>
-  </header>
+    <div class="muted" style="margin-top:4px">Admin inloggen</div>
+    <input type="password" id="pw" placeholder="Wachtwoord" autocomplete="current-password">
+    <button class="primary" id="loginBtn">Inloggen</button>
+    <div class="err" id="loginErr"></div>
+  </div>
 
-  <section class="player" id="player">
-    <div class="live"><i></i>LIVE</div>
-    <button class="power" id="power" aria-label="Aan/uit">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
-    </button>
-    <div class="state" id="state">Druk op de knop om live te luisteren</div>
-    <div class="title" id="title">—</div>
-    <div class="meta" id="meta">&nbsp;</div>
-    <div class="bar"><div id="prog"></div></div>
-    <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
-    <div class="eq"><b></b><b></b><b></b><b></b><b></b></div>
-    <div class="vol">🔈 <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"> 🔊</div>
-  </section>
+  <div id="app" hidden>
+    <div class="top">
+      <div class="logo">T.B <span>Music</span><small>ADMIN</small></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="nowbox" id="nowbox"></div>
+        <a class="btn" href="TB-Music-radio.html" target="_blank">Open radio ↗</a>
+        <button id="logout">Uitloggen</button>
+      </div>
+    </div>
 
-  <h2>Programma</h2>
-  <div class="tabs" id="tabs"></div>
-  <ol class="prog" id="list"></ol>
+    <div class="card">
+      <h2>Bestanden toevoegen</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden>
+        <div style="font-size:30px">⬆</div>
+        <div><b>Sleep muziekbestanden hierheen</b> of klik om te kiezen</div>
+        <div style="font-size:12px;margin-top:4px">Je kunt meerdere bestanden tegelijk kiezen (mp3, m4a, ogg, wav, flac)</div>
+      </label>
+      <div class="uploads" id="uploads"></div>
+    </div>
 
-  <footer>© T.B Music</footer>
+    <div class="card">
+      <h2>Weekplanning <span class="muted" style="font-size:12px;font-weight:400">Sleep nummers om de volgorde te wijzigen · wijzigingen worden automatisch opgeslagen</span></h2>
+      <div class="week" id="week"></div>
+    </div>
+
+    <div class="card">
+      <h2>Bibliotheek <span class="muted" id="libcount" style="font-size:12px;font-weight:400"></span>
+        <input type="text" id="search" placeholder="Zoeken…" style="max-width:220px"></h2>
+      <div class="libscroll">
+        <table class="lib"><thead><tr><th>Titel</th><th>Lengte</th><th style="text-align:right">Toevoegen aan dag / acties</th></tr></thead>
+        <tbody id="lib"></tbody></table>
+      </div>
+    </div>
+  </div>
 </div>
+<div class="status" id="status"></div>
 
-<audio id="audio" preload="auto"></audio>
 <script>
 /* =========================================================
    T.B Music - gedeelde planningslogica
@@ -206,108 +235,216 @@ const TB = (() => {
 </script>
 <script>
 const $ = id => document.getElementById(id);
-const audio = $('audio'), player = $('player');
-let data = null, on = false, cur = null, tuning = false, viewDay = null;
+let data = null, saveTimer = null, dragInfo = null;
 
-audio.volume = +$('vol').value;
-$('vol').oninput = e => audio.volume = +e.target.value;
-
-async function refresh() {
-  try { data = await TB.loadSchedule(); renderProgram(); }
-  catch (e) { if (!data) $('state').textContent = 'Kan de zender niet bereiken'; }
+function toast(msg, ok = true) {
+  const s = $('status'); s.textContent = msg; s.style.color = ok ? 'var(--ok)' : 'var(--accent2)';
+  s.classList.add('show'); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('show'), 2200);
 }
 
-// Stem af op het live moment
-async function tune() {
-  if (!on || !data || tuning) return;
-  tuning = true;
-  const c = TB.current(data);
-  cur = c;
-  if (!c.track) {
-    audio.removeAttribute('src'); audio.load();
-    $('title').textContent = 'Geen uitzending';
-    $('meta').textContent = 'Er staat vandaag nog niets ingepland';
-    $('state').textContent = 'Wachten op muziek…';
-    tuning = false; renderProgram();
-    setTimeout(tune, 10000);
-    return;
-  }
-  $('title').textContent = c.track.title;
-  $('meta').textContent = (c.overflow ? 'Afsluiter van ' : '') + TB.DAY_NAMES[c.dayKey] + ' · nummer ' + (c.index + 1) + ' van ' + c.list.length;
-  $('state').textContent = 'Verbinden…';
-  const src = new URL(c.track.file, location.href).href;
-  if (audio.src !== src) {
-    audio.src = src;
-    await new Promise(res => { audio.onloadedmetadata = res; audio.onerror = res; });
-  }
-  // positie opnieuw berekenen: het laden kostte tijd
-  const again = TB.current(data);
-  if (again.track && again.track.id === c.track.id) {
-    try { audio.currentTime = Math.min(again.position, Math.max(0, (audio.duration || again.track.duration) - 0.2)); } catch (e) {}
-  }
-  try { await audio.play(); $('state').textContent = 'Je luistert live naar T.B Music'; }
-  catch (e) { $('state').textContent = 'Afspelen geblokkeerd, druk nogmaals op de knop'; }
-  tuning = false;
-  renderProgram();
+async function init() {
+  try {
+    data = await TB.loadSchedule();
+    if (data.admin) { $('login').hidden = true; $('app').hidden = false; render(); }
+    else { $('login').hidden = false; $('app').hidden = true; $('pw').focus(); }
+  } catch (e) { $('login').hidden = false; $('loginErr').textContent = uitleg(e); }
 }
 
-audio.addEventListener('ended', () => { setTimeout(tune, 30); });  // direct door naar het volgende nummer
-audio.addEventListener('playing', () => player.classList.add('playing'));
-audio.addEventListener('pause', () => player.classList.remove('playing'));
-audio.addEventListener('waiting', () => player.classList.remove('playing'));
-audio.addEventListener('error', () => { if (on) { $('state').textContent = 'Bestand kon niet laden, volgende…'; setTimeout(tune, 3000); } });
+function uitleg(e) {
+  if (location.protocol === 'file:')
+    return 'Je hebt dit bestand op je computer geopend. De admin werkt alleen op een webserver met PHP (samen met api.php in dezelfde map).';
+  if (/Onjuist wachtwoord/.test(e.message)) return 'Onjuist wachtwoord. Kijk in api.php bij ADMIN_PASSWORD welk wachtwoord er staat.';
+  if (/Ongeldig antwoord/.test(e.message))
+    return 'api.php wordt niet uitgevoerd. Je hosting ondersteunt geen PHP, of api.php staat niet in dezelfde map.';
+  if (/404/.test(e.message)) return 'api.php niet gevonden. Zet api.php in dezelfde map als dit bestand.';
+  return 'Server niet bereikbaar: ' + e.message;
+}
 
-$('power').onclick = async () => {
-  on = !on;
-  player.classList.toggle('on', on);
-  if (on) {
-    $('state').textContent = 'Verbinden…';
-    await refresh();
-    tune();
-  } else {
-    audio.pause(); audio.removeAttribute('src'); audio.load();
-    $('state').textContent = 'Druk op de knop om live te luisteren';
-    $('title').textContent = '—'; $('meta').innerHTML = '&nbsp;';
-    $('prog').style.width = '0'; $('pos').textContent = '0:00'; $('dur').textContent = '0:00';
+$('loginBtn').onclick = async () => {
+  $('loginErr').textContent = '';
+  try {
+    await TB.api('login', { password: $('pw').value.trim() });
+    const d = await TB.loadSchedule();
+    if (!d.admin) { $('loginErr').textContent = 'Wachtwoord klopt, maar de server onthoudt de login niet (PHP-sessies of cookies werken niet op deze hosting).'; return; }
+    init();
   }
+  catch (e) { $('loginErr').textContent = uitleg(e); }
 };
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
+$('logout').onclick = async () => { await TB.api('logout', {}); location.reload(); };
 
-// Voortgang + bewaken dat we live blijven
-setInterval(() => {
-  if (!on || !cur || !cur.track || tuning) return;
-  const d = audio.duration || cur.track.duration;
-  $('pos').textContent = TB.fmtTime(audio.currentTime);
-  $('dur').textContent = TB.fmtTime(d);
-  $('prog').style.width = Math.min(100, audio.currentTime / d * 100) + '%';
-}, 500);
+/* ---------- Uploaden ---------- */
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+$('files').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
 
-setInterval(() => {
-  if (!on || !data || tuning || audio.paused) return;
-  const c = TB.current(data);
-  if (!c.track || !cur.track || c.track.id !== cur.track.id) return tune();
-  if (Math.abs(audio.currentTime - c.position) > 4) audio.currentTime = c.position; // te ver uit de pas
-}, 15000);
-
-setInterval(refresh, 60000); // wijzigingen uit de admin ophalen
-
-// Programma per dag
-function renderProgram() {
-  if (!data) return;
-  const live = TB.current(data);
-  if (!viewDay) viewDay = live.todayKey;
-  $('tabs').innerHTML = TB.DAYS.map(k =>
-    `<button data-k="${k}" class="${k === viewDay ? 'act' : ''} ${k === live.todayKey ? 'today' : ''}">${TB.DAY_NAMES[k]}</button>`).join('');
-  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { viewDay = b.dataset.k; renderProgram(); });
-  const list = TB.playlist(data, viewDay);
-  if (!list.length) { $('list').innerHTML = '<div class="empty">Nog niets ingepland op ' + TB.DAY_NAMES[viewDay] + '</div>'; return; }
-  const total = list.reduce((a, t) => a + t.duration, 0);
-  $('list').innerHTML = list.map((t, i) => {
-    const isNow = on && live.track && live.dayKey === viewDay && live.index === i;
-    return `<li class="${isNow ? 'now' : ''}"><span class="n">${i + 1}</span><span class="t">${TB.esc(t.title)}</span><span class="d">${TB.fmtTime(t.duration)}</span></li>`;
-  }).join('') + `<li><span class="n"></span><span class="t" style="color:var(--muted)">Totaal (herhaalt de hele dag)</span><span class="d">${TB.fmtTime(total)}</span></li>`;
+function getDuration(file) {
+  return new Promise(res => {
+    const a = new Audio(); const url = URL.createObjectURL(file);
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => { const d = a.duration; URL.revokeObjectURL(url); res(isFinite(d) ? d : 0); };
+    a.onerror = () => { URL.revokeObjectURL(url); res(0); };
+    a.src = url;
+  });
 }
 
-refresh();
+async function handleFiles(list) {
+  const files = [...list];
+  for (const f of files) {
+    const row = document.createElement('div'); row.className = 'up';
+    row.innerHTML = `<span class="name">${TB.esc(f.name)}</span><progress max="100" value="0"></progress><span class="st muted">wachten…</span>`;
+    $('uploads').prepend(row);
+    f._row = row;
+  }
+  for (const f of files) await uploadOne(f, f._row); // één voor één, zodat grote bestanden goed gaan
+  data = await TB.loadSchedule(); render();
+}
+
+async function uploadOne(file, row) {
+  const st = row.querySelector('.st'), pr = row.querySelector('progress');
+  st.textContent = 'lengte bepalen…';
+  const duration = await getDuration(file);
+  if (!duration) { st.textContent = '✕ kan dit bestand niet lezen'; st.style.color = 'var(--accent2)'; return; }
+  const fd = new FormData();
+  fd.append('file', file); fd.append('duration', duration); fd.append('title', file.name.replace(/\.[^.]+$/, ''));
+  await new Promise(res => {
+    const x = new XMLHttpRequest();
+    x.open('POST', 'api.php?action=upload');
+    x.upload.onprogress = e => { if (e.lengthComputable) { pr.value = e.loaded / e.total * 100; st.textContent = Math.round(pr.value) + '%'; } };
+    x.onload = () => {
+      let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 200 && j.ok) { pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration); st.style.color = 'var(--ok)'; }
+      else { st.textContent = '✕ ' + (j.error || 'mislukt (bestand te groot voor server?)'); st.style.color = 'var(--accent2)'; }
+      res();
+    };
+    x.onerror = () => { st.textContent = '✕ netwerkfout'; st.style.color = 'var(--accent2)'; res(); };
+    x.send(fd);
+  });
+}
+
+/* ---------- Opslaan ---------- */
+function scheduleSave() {
+  render();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try { await TB.api('save', { days: data.days }); toast('Opgeslagen ✓'); }
+    catch (e) { toast('Opslaan mislukt: ' + e.message, false); }
+  }, 400);
+}
+
+/* ---------- Weergave ---------- */
+function render() {
+  const lib = new Map(data.library.map(t => [t.id, t]));
+  const live = TB.current(data);
+
+  // Nu live
+  $('nowbox').innerHTML = live.track
+    ? `<span class="dot"></span> Nu live: <b>${TB.esc(live.track.title)}</b> (${TB.DAY_NAMES[live.dayKey]})`
+    : '<span class="muted">Nu niets in de lucht</span>';
+
+  // Week
+  $('week').innerHTML = TB.DAYS.map(k => {
+    const ids = data.days[k];
+    const total = ids.reduce((a, id) => a + (lib.get(id)?.duration || 0), 0);
+    const items = ids.map((id, i) => {
+      const t = lib.get(id); if (!t) return '';
+      const isLive = live.track && live.dayKey === k && live.index === i;
+      return `<li draggable="true" data-day="${k}" data-i="${i}" class="${isLive ? 'live' : ''}">
+        <div class="row1"><span class="num">${i + 1}</span><span class="tt">${TB.esc(t.title)}</span></div>
+        <div class="row2">${TB.fmtTime(t.duration)}${isLive ? ' · LIVE' : ''}
+          <span><button class="icon" data-act="up" ${i === 0 ? 'disabled' : ''}>▲</button><button class="icon" data-act="down" ${i === ids.length - 1 ? 'disabled' : ''}>▼</button><button class="icon danger" data-act="rm">✕</button></span>
+        </div></li>`;
+    }).join('');
+    const options = data.library.map(t => `<option value="${t.id}">${TB.esc(t.title)} (${TB.fmtTime(t.duration)})</option>`).join('');
+    return `<div class="day ${k === live.todayKey ? 'today' : ''}" data-day="${k}">
+      <h3><span>${TB.DAY_NAMES[k]}${k === live.todayKey ? '<span class="badge">VANDAAG</span>' : ''}</span><small>${ids.length} · ${TB.fmtTime(total)}</small></h3>
+      <ol data-day="${k}">${items || '<div class="empty">Sleep of kies hieronder<br>een nummer</div>'}</ol>
+      <select data-add="${k}"><option value="">+ Nummer toevoegen…</option>${options}</select>
+      <button class="copy" data-copy="${k}">Kopieer naar andere dag…</button>
+    </div>`;
+  }).join('');
+
+  // Bibliotheek
+  const q = $('search').value.toLowerCase();
+  const rows = data.library.filter(t => t.title.toLowerCase().includes(q));
+  $('libcount').textContent = data.library.length + ' bestanden';
+  $('lib').innerHTML = rows.length ? rows.map(t => `<tr>
+      <td class="t">${TB.esc(t.title)}</td><td class="muted">${TB.fmtTime(t.duration)}</td>
+      <td><div class="acts">${TB.DAYS.map(k => `<button class="daybtn" data-addto="${k}" data-id="${t.id}" title="Toevoegen aan ${TB.DAY_NAMES[k]}">${k}</button>`).join('')}
+        <button class="daybtn" data-alldays="${t.id}" title="Toevoegen aan alle dagen">alle</button>
+        <button class="daybtn" data-rename="${t.id}">✎</button>
+        <button class="daybtn danger" data-del="${t.id}">🗑</button></div></td></tr>`).join('')
+    : '<tr><td colspan="3" class="muted" style="padding:16px;text-align:center">Nog geen bestanden. Upload hierboven je muziek.</td></tr>';
+}
+
+$('search').oninput = render;
+
+/* ---------- Acties ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const li = b.closest('li[data-day]');
+  if (li && b.dataset.act) {
+    const k = li.dataset.day, i = +li.dataset.i, arr = data.days[k];
+    if (b.dataset.act === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+    if (b.dataset.act === 'down' && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+    if (b.dataset.act === 'rm') arr.splice(i, 1);
+    return scheduleSave();
+  }
+  if (b.dataset.addto) { data.days[b.dataset.addto].push(b.dataset.id); toast('Toegevoegd aan ' + TB.DAY_NAMES[b.dataset.addto]); return scheduleSave(); }
+  if (b.dataset.alldays) { TB.DAYS.forEach(k => data.days[k].push(b.dataset.alldays)); toast('Toegevoegd aan alle dagen'); return scheduleSave(); }
+  if (b.dataset.copy) {
+    const from = b.dataset.copy;
+    const to = prompt('Naar welke dag kopiëren? Typ: ma, di, wo, do, vr, za, zo of "alle"\n(De lijst op die dag wordt vervangen.)');
+    if (!to) return;
+    const targets = to.trim().toLowerCase() === 'alle' ? TB.DAYS.filter(k => k !== from) : [to.trim().toLowerCase().slice(0, 2)];
+    if (!targets.every(k => TB.DAYS.includes(k))) return toast('Onbekende dag', false);
+    targets.forEach(k => data.days[k] = [...data.days[from]]);
+    return scheduleSave();
+  }
+  if (b.dataset.rename) {
+    const t = data.library.find(x => x.id === b.dataset.rename);
+    const name = prompt('Nieuwe titel:', t.title); if (!name) return;
+    t.title = name; await TB.api('rename', { id: t.id, title: name }); toast('Titel gewijzigd'); return render();
+  }
+  if (b.dataset.del) {
+    const t = data.library.find(x => x.id === b.dataset.del);
+    if (!confirm(`"${t.title}" definitief verwijderen? Het wordt ook uit alle dagen gehaald.`)) return;
+    await TB.api('delete', { id: t.id });
+    data = await TB.loadSchedule(); toast('Verwijderd'); return render();
+  }
+});
+
+document.addEventListener('change', e => {
+  const k = e.target.dataset.add;
+  if (k && e.target.value) { data.days[k].push(e.target.value); scheduleSave(); }
+});
+
+/* ---------- Slepen (ook tussen dagen) ---------- */
+document.addEventListener('dragstart', e => {
+  const li = e.target.closest('li[data-day]'); if (!li) return;
+  dragInfo = { day: li.dataset.day, i: +li.dataset.i };
+  li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move';
+});
+document.addEventListener('dragend', () => document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')));
+document.addEventListener('dragover', e => { if (dragInfo && e.target.closest('.day')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  const dayEl = e.target.closest('.day'); if (!dragInfo || !dayEl) return;
+  e.preventDefault();
+  const toDay = dayEl.dataset.day;
+  const overLi = e.target.closest('li[data-day]');
+  let toIndex = overLi ? +overLi.dataset.i : data.days[toDay].length;
+  if (overLi) { const r = overLi.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) toIndex++; }
+  const [id] = data.days[dragInfo.day].splice(dragInfo.i, 1);
+  if (dragInfo.day === toDay && dragInfo.i < toIndex) toIndex--;
+  data.days[toDay].splice(toIndex, 0, id);
+  dragInfo = null;
+  scheduleSave();
+});
+
+setInterval(() => { if (data && !$('app').hidden && !dragInfo && document.activeElement.tagName !== 'SELECT') render(); }, 15000); // "Nu live" bijwerken
+init();
 </script>
 </body>
 </html>
