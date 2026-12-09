@@ -1,184 +1,313 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bot Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T.B Music - Live Radio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;font-family:Inter,Arial,sans-serif;background:#0b0d12;color:#f5f7fb;
-  min-height:100vh;display:flex;justify-content:center;padding:28px 14px
-}
-.panel{width:min(760px,100%);background:#11151d;border:1px solid #242b38;border-radius:18px;box-shadow:0 18px 60px #0008;overflow:hidden}
-.header{padding:22px 24px;border-bottom:1px solid #252c38;display:flex;justify-content:space-between;align-items:center}
-h1{margin:0;font-size:22px}.status{font-size:12px;color:#8993a5}
-.content{padding:22px}
-.section{margin-bottom:22px}
-.section h2{font-size:13px;text-transform:uppercase;letter-spacing:1.3px;color:#8f9aae;margin:0 0 12px}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.field{background:#171c25;border:1px solid #293140;border-radius:11px;padding:10px}
-label{display:block;font-size:11px;color:#8993a5;margin-bottom:7px}
-input,select{
-  width:100%;border:0;outline:0;background:transparent;color:#fff;font-size:14px
-}
-select option{background:#171c25}
-.row{display:flex;gap:10px}
-.row>*{flex:1}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
-button{
-  border:0;border-radius:11px;padding:14px;font-weight:800;font-size:14px;cursor:pointer;
-  transition:.15s transform,.15s opacity
-}
-button:active{transform:scale(.98)}
-.start{background:#2fbe72;color:#06140c}.stop{background:#e24b55;color:#fff}
-.secondary{background:#202733;color:#dfe5ef;border:1px solid #303949}
-.message{margin-top:14px;padding:12px;border-radius:10px;background:#171c25;color:#aeb8c9;font-size:13px;min-height:42px}
-.switch{display:flex;align-items:center;gap:10px;color:#c8cfdb;font-size:13px}
-.switch input{width:auto}
-@media(max-width:560px){.grid{grid-template-columns:1fr}.actions{grid-template-columns:1fr}.header{padding:18px}.content{padding:16px}}
+  :root { --bg:#0b0b12; --card:#151522; --line:#262638; --text:#f2f2f7; --muted:#9a9ab0; --accent:#ffb020; --accent2:#ff4d6d; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Montserrat',system-ui,sans-serif; background:radial-gradient(circle at 50% -10%, #2a1a3a 0%, var(--bg) 60%); color:var(--text); min-height:100vh; padding:24px 16px 60px; }
+  .wrap { max-width:720px; margin:0 auto; }
+  header { text-align:center; margin-bottom:28px; }
+  .logo { font-size:clamp(36px,8vw,56px); font-weight:800; letter-spacing:-1px; }
+  .logo span { background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { color:var(--muted); margin-top:4px; letter-spacing:3px; font-size:13px; text-transform:uppercase; }
+  .player { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:32px 24px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  .live { display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:13px; letter-spacing:2px; padding:6px 14px; border-radius:99px; background:#2a2a3c; color:var(--muted); }
+  .live i { width:9px; height:9px; border-radius:50%; background:var(--muted); }
+  .on .live { background:rgba(255,77,109,.15); color:var(--accent2); }
+  .on .live i { background:var(--accent2); animation:pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity:.25; } }
+  .power { width:150px; height:150px; border-radius:50%; border:none; margin:28px auto; display:flex; align-items:center; justify-content:center; cursor:pointer;
+           background:#22222f; color:var(--muted); box-shadow:inset 0 0 0 4px var(--line); transition:.25s; }
+  .power:hover { transform:scale(1.04); }
+  .power svg { width:62px; height:62px; }
+  .on .power { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 0 50px rgba(255,120,60,.45); }
+  .state { font-weight:600; color:var(--muted); font-size:14px; margin-bottom:18px; }
+  .title { font-size:22px; font-weight:800; min-height:30px; word-break:break-word; }
+  .meta { color:var(--muted); font-size:14px; margin-top:6px; }
+  .bar { height:6px; background:#26263a; border-radius:9px; margin:22px 0 8px; overflow:hidden; }
+  .bar div { height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .5s linear; }
+  .times { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }
+  .vol { display:flex; align-items:center; gap:12px; justify-content:center; margin-top:22px; color:var(--muted); }
+  .vol input { width:180px; accent-color:var(--accent); }
+  .eq { display:flex; gap:4px; justify-content:center; height:26px; align-items:flex-end; margin-top:14px; }
+  .eq b { width:5px; background:var(--accent); border-radius:3px; height:4px; }
+  .on.playing .eq b { animation:eq 0.9s ease-in-out infinite; }
+  .eq b:nth-child(2){animation-delay:.2s} .eq b:nth-child(3){animation-delay:.4s} .eq b:nth-child(4){animation-delay:.1s} .eq b:nth-child(5){animation-delay:.3s}
+  @keyframes eq { 0%,100%{height:4px} 50%{height:26px} }
+  h2 { margin:36px 0 14px; font-size:18px; }
+  .tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; }
+  .tabs button { flex:0 0 auto; border:1px solid var(--line); background:var(--card); color:var(--muted); font:600 13px inherit; font-family:inherit; padding:8px 14px; border-radius:99px; cursor:pointer; }
+  .tabs button.act { background:var(--accent); color:#111; border-color:var(--accent); }
+  .tabs button.today::after { content:' •'; color:var(--accent2); }
+  ol.prog { list-style:none; margin-top:12px; background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  ol.prog li { display:flex; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); font-size:14px; align-items:center; }
+  ol.prog li:last-child { border-bottom:none; }
+  ol.prog .n { color:var(--muted); width:24px; text-align:right; }
+  ol.prog .t { flex:1; word-break:break-word; }
+  ol.prog .d { color:var(--muted); font-variant-numeric:tabular-nums; }
+  ol.prog li.now { background:rgba(255,176,32,.1); }
+  ol.prog li.now .t { color:var(--accent); font-weight:700; }
+  ol.prog li.now .t::before { content:'▶ '; }
+  .empty { padding:18px; color:var(--muted); text-align:center; }
+  footer { text-align:center; color:var(--muted); font-size:12px; margin-top:40px; }
 </style>
 </head>
 <body>
-<div class="panel">
-  <div class="header">
-    <div><h1>BOT CONTROL</h1><div class="status" id="status">Ready</div></div>
-    <div>🤖</div>
-  </div>
+<div class="wrap">
+  <header>
+    <div class="logo">T.B <span>Music</span></div>
+    <div class="sub">Live Radio · 24/7</div>
+  </header>
 
-  <div class="content">
-    <div class="section">
-      <h2>Account</h2>
-      <div class="grid">
-        <div class="field">
-          <label>UID</label>
-          <input id="uid" placeholder="Enter UID" autocomplete="off">
-        </div>
-        <div class="field">
-          <label>Token</label>
-          <input id="token" type="password" placeholder="Enter your token" autocomplete="off">
-        </div>
-      </div>
-    </div>
+  <section class="player" id="player">
+    <div class="live"><i></i>LIVE</div>
+    <button class="power" id="power" aria-label="Aan/uit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+    </button>
+    <div class="state" id="state">Druk op de knop om live te luisteren</div>
+    <div class="title" id="title">—</div>
+    <div class="meta" id="meta">&nbsp;</div>
+    <div class="bar"><div id="prog"></div></div>
+    <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+    <div class="eq"><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="vol">🔈 <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"> 🔊</div>
+  </section>
 
-    <div class="section">
-      <h2>Game Settings</h2>
-      <div class="grid">
-        <div class="field">
-          <label>REGION</label>
-          <select id="region">
-            <option>Europe</option><option>North America</option><option>South America</option>
-            <option>Asia</option><option>Oceania</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>GAME MODE</label>
-          <select id="mode"><option>Classic</option><option>Burst</option></select>
-        </div>
-        <div class="field">
-          <label>BOT NAME</label>
-          <input id="name" placeholder="Bot">
-        </div>
-        <div class="field">
-          <label>PARTY</label>
-          <input id="party" placeholder="Party code">
-        </div>
-      </div>
-    </div>
+  <h2>Programma</h2>
+  <div class="tabs" id="tabs"></div>
+  <ol class="prog" id="list"></ol>
 
-    <div class="section">
-      <h2>Bot Settings</h2>
-      <div class="grid">
-        <div class="field">
-          <label>BOT COUNT</label>
-          <input id="count" type="number" min="1" max="500" value="10">
-        </div>
-        <div class="field">
-          <label>BOT MODE</label>
-          <select id="botsMode">
-            <option>Farm</option><option>Track</option><option>Virus Shooter</option><option>Helper</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>TARGET UID</label>
-          <input id="targetUid" placeholder="Optional target UID">
-        </div>
-        <div class="field">
-          <label>SPEED</label>
-          <input id="speed" type="number" min="1" max="100" value="50">
-        </div>
-      </div>
-      <div style="margin-top:12px" class="switch">
-        <input id="ignoreViruses" type="checkbox">
-        <span>Ignore viruses</span>
-      </div>
-    </div>
-
-    <div class="actions">
-      <button class="start" id="start">START BOTS</button>
-      <button class="stop" id="stop">STOP BOTS</button>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <button class="secondary" id="save">SAVE SETTINGS</button>
-      <button class="secondary" id="reset">RESET</button>
-    </div>
-
-    <div class="message" id="message">No bot process is running.</div>
-  </div>
+  <footer>© T.B Music</footer>
 </div>
 
+<audio id="audio" preload="auto"></audio>
 <script>
-const ids = ["uid","token","region","mode","name","party","count","botsMode","targetUid","speed","ignoreViruses"];
-const $ = id => document.getElementById(id);
+/* =========================================================
+   T.B Music - gedeelde planningslogica
+   Berekent op basis van de klok (Nederlandse tijd) welk nummer
+   NU speelt en op welke seconde. Daardoor hoort iedere
+   luisteraar precies hetzelfde moment: echt live.
 
-function getSettings(){
-  const s={};
-  ids.forEach(id => s[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value);
-  return s;
-}
-function setSettings(s){
-  ids.forEach(id=>{
-    if(s[id] !== undefined){
-      if($(id).type === "checkbox") $(id).checked = !!s[id];
-      else $(id).value = s[id];
+   Regels:
+   - Elke dag speelt zijn eigen lijst in volgorde en herhaalt die.
+   - Is een nummer afgelopen, dan direct het volgende.
+   - Na het laatste nummer weer terug naar nummer 1.
+   - Om middernacht wordt het lopende nummer eerst netjes
+     afgemaakt, daarna start de lijst van de nieuwe dag.
+   ========================================================= */
+const TB = (() => {
+  const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+  const DAY_NAMES = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag', za: 'Zaterdag', zo: 'Zondag' };
+  const TZ = 'Europe/Amsterdam';
+  const DAY_SEC = 86400;
+  let clockOffset = 0; // verschil tussen serverklok en deze computer
+
+  async function api(action, body, isForm) {
+    const opts = { method: body ? 'POST' : 'GET', credentials: 'same-origin' };
+    if (body) {
+      if (isForm) opts.body = body;
+      else { opts.body = JSON.stringify(body); opts.headers = { 'Content-Type': 'application/json' }; }
     }
+    const r = await fetch('api.php?action=' + action + '&_=' + Date.now(), opts);
+    const j = await r.json().catch(() => ({ error: 'Ongeldig antwoord van server' }));
+    if (!r.ok) throw new Error(j.error || 'Fout ' + r.status);
+    return j;
+  }
+
+  async function loadSchedule() {
+    const t0 = Date.now();
+    const data = await api('schedule');
+    const t1 = Date.now();
+    clockOffset = data.serverTime - (t0 + t1) / 2; // corrigeer verkeerde klok
+    return data;
+  }
+
+  const now = () => Date.now() + clockOffset;
+
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
   });
+  function tzParts(ms) {
+    const p = {};
+    for (const x of fmt.formatToParts(new Date(ms))) p[x.type] = x.value;
+    const dayNum = Math.floor(Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5);
+    const sec = (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second) + (ms % 1000) / 1000;
+    return { dayNum, sec, dayIdx: ((dayNum + 3) % 7 + 7) % 7 }; // 0 = maandag
+  }
+
+  function playlist(data, key) {
+    const lib = new Map(data.library.map(t => [t.id, t]));
+    return (data.days[key] || []).map(id => lib.get(id)).filter(t => t && t.duration > 0);
+  }
+
+  // Simuleer één dag die op seconde `s` na middernacht begint.
+  function simDay(list, s) {
+    const total = list.reduce((a, t) => a + t.duration, 0);
+    if (!list.length || total <= 0 || s >= DAY_SEC) {
+      return { start: s, list, total, last: null, nextOffset: Math.max(0, s - DAY_SEC) };
+    }
+    const elapsed = DAY_SEC - s;
+    const cycles = Math.floor(elapsed / total);
+    const pos = elapsed - cycles * total;
+    let acc = 0;
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i].duration;
+      if (pos < acc + d) {
+        const trackStart = s + cycles * total + acc;
+        if (trackStart >= DAY_SEC - 0.001) break; // precies op middernacht: wissel direct
+        return { start: s, list, total, last: { index: i, startSec: trackStart }, nextOffset: trackStart + d - DAY_SEC };
+      }
+      acc += d;
+    }
+    return { start: s, list, total, last: null, nextOffset: 0 };
+  }
+
+  // Wat speelt er nu? -> { track, position, index, dayKey, list }
+  function current(data, ms = now()) {
+    const { sec, dayIdx } = tzParts(ms);
+    let offset = 0, prev = null, today = null;
+    for (let k = 7; k >= 0; k--) { // reken een week terug zodat de overloop klopt
+      const sim = simDay(playlist(data, DAYS[((dayIdx - k) % 7 + 7) % 7]), offset);
+      if (k === 0) today = sim; else { prev = sim; offset = sim.nextOffset; }
+    }
+    // Nummer van gisteren wordt nog afgemaakt
+    if (sec < today.start && prev && prev.last) {
+      const i = prev.last.index;
+      return { track: prev.list[i], position: sec + DAY_SEC - prev.last.startSec, index: i,
+               dayKey: DAYS[(dayIdx + 6) % 7], list: prev.list, overflow: true, todayKey: DAYS[dayIdx] };
+    }
+    if (!today.total) return { track: null, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: [] };
+    const p = (sec - today.start) % today.total;
+    let acc = 0;
+    for (let i = 0; i < today.list.length; i++) {
+      const d = today.list[i].duration;
+      if (p < acc + d) return { track: today.list[i], position: p - acc, index: i, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: today.list };
+      acc += d;
+    }
+    return { track: today.list[0], position: 0, index: 0, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: today.list };
+  }
+
+  function fmtTime(s) {
+    s = Math.max(0, Math.floor(s || 0));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+  }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  return { DAYS, DAY_NAMES, api, loadSchedule, now, current, playlist, fmtTime, esc };
+})();
+
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const audio = $('audio'), player = $('player');
+let data = null, on = false, cur = null, tuning = false, viewDay = null;
+
+audio.volume = +$('vol').value;
+$('vol').oninput = e => audio.volume = +e.target.value;
+
+async function refresh() {
+  try { data = await TB.loadSchedule(); renderProgram(); }
+  catch (e) { if (!data) $('state').textContent = 'Kan de zender niet bereiken'; }
 }
-function save(){
-  localStorage.setItem("botControlSettings", JSON.stringify(getSettings()));
-  $("message").textContent="Settings saved locally.";
+
+// Stem af op het live moment
+async function tune() {
+  if (!on || !data || tuning) return;
+  tuning = true;
+  const c = TB.current(data);
+  cur = c;
+  if (!c.track) {
+    audio.removeAttribute('src'); audio.load();
+    $('title').textContent = 'Geen uitzending';
+    $('meta').textContent = 'Er staat vandaag nog niets ingepland';
+    $('state').textContent = 'Wachten op muziek…';
+    tuning = false; renderProgram();
+    setTimeout(tune, 10000);
+    return;
+  }
+  $('title').textContent = c.track.title;
+  $('meta').textContent = (c.overflow ? 'Afsluiter van ' : '') + TB.DAY_NAMES[c.dayKey] + ' · nummer ' + (c.index + 1) + ' van ' + c.list.length;
+  $('state').textContent = 'Verbinden…';
+  const src = new URL(c.track.file, location.href).href;
+  if (audio.src !== src) {
+    audio.src = src;
+    await new Promise(res => { audio.onloadedmetadata = res; audio.onerror = res; });
+  }
+  // positie opnieuw berekenen: het laden kostte tijd
+  const again = TB.current(data);
+  if (again.track && again.track.id === c.track.id) {
+    try { audio.currentTime = Math.min(again.position, Math.max(0, (audio.duration || again.track.duration) - 0.2)); } catch (e) {}
+  }
+  try { await audio.play(); $('state').textContent = 'Je luistert live naar T.B Music'; }
+  catch (e) { $('state').textContent = 'Afspelen geblokkeerd, druk nogmaals op de knop'; }
+  tuning = false;
+  renderProgram();
 }
-function load(){
-  try{
-    const s=JSON.parse(localStorage.getItem("botControlSettings")||"null");
-    if(s) setSettings(s);
-  }catch(e){}
-}
-function setRunning(r){
-  $("status").textContent=r?"Running":"Stopped";
-  $("status").style.color=r?"#55d98b":"#e24b55";
-  $("message").textContent=r
-    ? "Bot configuration loaded. This standalone HTML interface is ready."
-    : "Bots stopped.";
-}
-$("save").onclick=save;
-$("reset").onclick=()=>{
-  localStorage.removeItem("botControlSettings");
-  location.reload();
+
+audio.addEventListener('ended', () => { setTimeout(tune, 30); });  // direct door naar het volgende nummer
+audio.addEventListener('playing', () => player.classList.add('playing'));
+audio.addEventListener('pause', () => player.classList.remove('playing'));
+audio.addEventListener('waiting', () => player.classList.remove('playing'));
+audio.addEventListener('error', () => { if (on) { $('state').textContent = 'Bestand kon niet laden, volgende…'; setTimeout(tune, 3000); } });
+
+$('power').onclick = async () => {
+  on = !on;
+  player.classList.toggle('on', on);
+  if (on) {
+    $('state').textContent = 'Verbinden…';
+    await refresh();
+    tune();
+  } else {
+    audio.pause(); audio.removeAttribute('src'); audio.load();
+    $('state').textContent = 'Druk op de knop om live te luisteren';
+    $('title').textContent = '—'; $('meta').innerHTML = '&nbsp;';
+    $('prog').style.width = '0'; $('pos').textContent = '0:00'; $('dur').textContent = '0:00';
+  }
 };
-$("start").onclick=()=>{
-  const s=getSettings();
-  if(!s.uid){$("message").textContent="Enter a UID first.";return;}
-  if(!s.token){$("message").textContent="Enter your token first.";return;}
-  if(!s.party){$("message").textContent="Enter a party code first.";return;}
-  save();
-  setRunning(true);
-};
-$("stop").onclick=()=>setRunning(false);
-$("botsMode").onchange=()=>{
-  $("message").textContent="Bot mode changed to: "+$("botsMode").value;
-};
-load();
+
+// Voortgang + bewaken dat we live blijven
+setInterval(() => {
+  if (!on || !cur || !cur.track || tuning) return;
+  const d = audio.duration || cur.track.duration;
+  $('pos').textContent = TB.fmtTime(audio.currentTime);
+  $('dur').textContent = TB.fmtTime(d);
+  $('prog').style.width = Math.min(100, audio.currentTime / d * 100) + '%';
+}, 500);
+
+setInterval(() => {
+  if (!on || !data || tuning || audio.paused) return;
+  const c = TB.current(data);
+  if (!c.track || !cur.track || c.track.id !== cur.track.id) return tune();
+  if (Math.abs(audio.currentTime - c.position) > 4) audio.currentTime = c.position; // te ver uit de pas
+}, 15000);
+
+setInterval(refresh, 60000); // wijzigingen uit de admin ophalen
+
+// Programma per dag
+function renderProgram() {
+  if (!data) return;
+  const live = TB.current(data);
+  if (!viewDay) viewDay = live.todayKey;
+  $('tabs').innerHTML = TB.DAYS.map(k =>
+    `<button data-k="${k}" class="${k === viewDay ? 'act' : ''} ${k === live.todayKey ? 'today' : ''}">${TB.DAY_NAMES[k]}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { viewDay = b.dataset.k; renderProgram(); });
+  const list = TB.playlist(data, viewDay);
+  if (!list.length) { $('list').innerHTML = '<div class="empty">Nog niets ingepland op ' + TB.DAY_NAMES[viewDay] + '</div>'; return; }
+  const total = list.reduce((a, t) => a + t.duration, 0);
+  $('list').innerHTML = list.map((t, i) => {
+    const isNow = on && live.track && live.dayKey === viewDay && live.index === i;
+    return `<li class="${isNow ? 'now' : ''}"><span class="n">${i + 1}</span><span class="t">${TB.esc(t.title)}</span><span class="d">${TB.fmtTime(t.duration)}</span></li>`;
+  }).join('') + `<li><span class="n"></span><span class="t" style="color:var(--muted)">Totaal (herhaalt de hele dag)</span><span class="d">${TB.fmtTime(total)}</span></li>`;
+}
+
+refresh();
 </script>
 </body>
 </html>
