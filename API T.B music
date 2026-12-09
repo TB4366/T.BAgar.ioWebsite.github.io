@@ -25,6 +25,7 @@ function save_data($d) {
     if (!is_dir(dirname(DATA_FILE))) mkdir(dirname(DATA_FILE), 0755, true);
     file_put_contents(DATA_FILE, json_encode($d, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
 }
+function tb_cut($s, $n) { return function_exists("mb_substr") ? mb_substr($s, 0, $n) : substr($s, 0, $n); }
 function out($x, $code = 200) {
     http_response_code($code);
     echo json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -78,7 +79,7 @@ switch ($action) {
 
         $title = trim((string) ($_POST['title'] ?? '')) ?: pathinfo($f['name'], PATHINFO_FILENAME);
         $d = load_data();
-        $track = ['id' => $id, 'file' => 'uploads/' . $name, 'title' => mb_substr($title, 0, 200), 'duration' => round($duration, 3)];
+        $track = ['id' => $id, 'file' => 'uploads/' . $name, 'title' => tb_cut($title, 200), 'duration' => round($duration, 3)];
         $d['library'][] = $track;
         save_data($d);
         out(['ok' => true, 'track' => $track]);
@@ -89,7 +90,7 @@ switch ($action) {
         $ids = array_column($d['library'], 'id');
         foreach (DAYS as $k) {
             $list = $body['days'][$k] ?? [];
-            $d['days'][$k] = array_values(array_filter((array) $list, fn($id) => in_array($id, $ids, true)));
+            $d['days'][$k] = array_values(array_filter((array) $list, function ($x) use ($ids) { return in_array($x, $ids, true); }));
         }
         save_data($d);
         out(['ok' => true]);
@@ -98,7 +99,7 @@ switch ($action) {
         need_admin();
         $d = load_data();
         foreach ($d['library'] as &$t) {
-            if ($t['id'] === ($body['id'] ?? '')) $t['title'] = mb_substr(trim((string) $body['title']), 0, 200);
+            if ($t['id'] === ($body['id'] ?? '')) $t['title'] = tb_cut(trim((string) $body["title"]), 200);
         }
         unset($t);
         save_data($d);
@@ -116,7 +117,7 @@ switch ($action) {
                 break;
             }
         }
-        foreach (DAYS as $k) $d['days'][$k] = array_values(array_filter($d['days'][$k], fn($x) => $x !== $id));
+        foreach (DAYS as $k) $d['days'][$k] = array_values(array_filter($d['days'][$k], function ($x) use ($id) { return $x !== $id; }));
         save_data($d);
         out(['ok' => true]);
 
