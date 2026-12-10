@@ -105,23 +105,33 @@ const TB = (() => {
   const DAY_NAMES = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag', za: 'Zaterdag', zo: 'Zondag' };
   const TZ = 'Europe/Amsterdam';
   const DAY_SEC = 86400;
-  const clockOffset = 0;
+  let clockOffset = 0; // verschil tussen serverklok en deze computer
 
-  // Leest de planning uit planning.js (geen server of PHP nodig)
-  function norm(p) {
-    p = p || {};
-    const d = { library: Array.isArray(p.library) ? p.library : [], days: {} };
-    DAYS.forEach(k => d.days[k] = Array.isArray(p.days && p.days[k]) ? p.days[k] : []);
-    return d;
+  async function api(action, body, isForm) {
+    const opts = { method: body ? 'POST' : 'GET', credentials: 'same-origin' };
+    if (body) {
+      if (isForm) opts.body = body;
+      else { opts.body = JSON.stringify(body); opts.headers = { 'Content-Type': 'application/json' }; }
+    }
+    const r = await fetch('api.php?action=' + action + '&_=' + Date.now(), opts);
+    const txt = await r.text();
+    let j;
+    try { j = JSON.parse(txt); }
+    catch (e) {
+      if (r.status === 404) throw new Error('api.php niet gevonden (404). Zet api.php in dezelfde map als dit bestand.');
+      if (/<\?php/.test(txt)) throw new Error('PHP staat uit: de server stuurt de code van api.php terug in plaats van hem uit te voeren.');
+      throw new Error('Ongeldig antwoord van server (code ' + r.status + '): ' + txt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200));
+    }
+    if (!r.ok) throw new Error(j.error || 'Fout ' + r.status);
+    return j;
   }
-  function loadSchedule() {
-    return new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = 'planning.js?_=' + Date.now();
-      s.onload = () => { s.remove(); window.TB_PLANNING ? res(norm(window.TB_PLANNING)) : rej(new Error('planning.js is leeg')); };
-      s.onerror = () => { s.remove(); rej(new Error('planning.js niet gevonden')); };
-      document.head.appendChild(s);
-    });
+
+  async function loadSchedule() {
+    const t0 = Date.now();
+    const data = await api('schedule');
+    const t1 = Date.now();
+    clockOffset = data.serverTime - (t0 + t1) / 2; // corrigeer verkeerde klok
+    return data;
   }
 
   const now = () => Date.now() + clockOffset;
@@ -197,7 +207,7 @@ const TB = (() => {
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  return { DAYS, DAY_NAMES, norm, loadSchedule, now, current, playlist, fmtTime, esc };
+  return { DAYS, DAY_NAMES, api, loadSchedule, now, current, playlist, fmtTime, esc };
 })();
 
 </script>
@@ -211,13 +221,7 @@ $('vol').oninput = e => audio.volume = +e.target.value;
 
 async function refresh() {
   try { data = await TB.loadSchedule(); renderProgram(); }
-  catch (e) {
-    if (!data && on) {
-      $('state').textContent = '⚠ planning.js niet gevonden';
-      $('title').textContent = 'Geen planning';
-      $('meta').textContent = 'Zet planning.js (uit de admin) in dezelfde map als TB-Music-radio.html';
-    }
-  }
+  catch (e) { if (!data) $('state').textContent = 'Kan de zender niet bereiken'; }
 }
 
 // Stem af op het live moment
@@ -229,9 +233,7 @@ async function tune() {
   if (!c.track) {
     audio.removeAttribute('src'); audio.load();
     $('title').textContent = 'Geen uitzending';
-    $('meta').textContent = data.library.length
-      ? 'Er staat op ' + TB.DAY_NAMES[c.todayKey] + ' niets ingepland. Zet in de admin nummers op deze dag en download planning.js opnieuw.'
-      : 'planning.js bevat nog geen muziek. Voeg muziek toe in de admin en download planning.js opnieuw.';
+    $('meta').textContent = 'Er staat vandaag nog niets ingepland';
     $('state').textContent = 'Wachten op muziek…';
     tuning = false; renderProgram();
     setTimeout(tune, 10000);
@@ -246,13 +248,9 @@ async function tune() {
     await new Promise(res => { audio.onloadedmetadata = res; audio.onerror = res; });
   }
   if (audio.error) {
-    const naam = decodeURIComponent(c.track.file);
-    $('state').textContent = '⚠ Muziekbestand niet gevonden';
-    $('meta').textContent = 'De radio zoekt: ' + naam + ' — controleer of de map "muziek" bestaat en de naam precies klopt (ook hoofdletters).';
-    audio.removeAttribute('src');
-    tuning = false;
-    setTimeout(tune, 15000); // later opnieuw proberen
-    return;
+    $('state').textContent = '⚠ Muziekbestand kon niet laden';
+    $('meta').textContent = 'Probeer het zo nog eens';
+    audio.removeAttribute('src'); tuning = false; setTimeout(tune, 15000); return;
   }
   // positie opnieuw berekenen: het laden kostte tijd
   const again = TB.current(data);
@@ -269,6 +267,7 @@ audio.addEventListener('ended', () => { setTimeout(tune, 30); });  // direct doo
 audio.addEventListener('playing', () => player.classList.add('playing'));
 audio.addEventListener('pause', () => player.classList.remove('playing'));
 audio.addEventListener('waiting', () => player.classList.remove('playing'));
+
 
 $('power').onclick = async () => {
   on = !on;
