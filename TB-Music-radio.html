@@ -211,7 +211,13 @@ $('vol').oninput = e => audio.volume = +e.target.value;
 
 async function refresh() {
   try { data = await TB.loadSchedule(); renderProgram(); }
-  catch (e) { if (!data) $('state').textContent = location.protocol === 'file:' && on ? 'planning.js niet gevonden naast dit bestand' : (on ? 'Nog geen planning gepubliceerd' : $('state').textContent); }
+  catch (e) {
+    if (!data && on) {
+      $('state').textContent = '⚠ planning.js niet gevonden';
+      $('title').textContent = 'Geen planning';
+      $('meta').textContent = 'Zet planning.js (uit de admin) in dezelfde map als TB-Music-radio.html';
+    }
+  }
 }
 
 // Stem af op het live moment
@@ -223,7 +229,9 @@ async function tune() {
   if (!c.track) {
     audio.removeAttribute('src'); audio.load();
     $('title').textContent = 'Geen uitzending';
-    $('meta').textContent = 'Er staat vandaag nog niets ingepland';
+    $('meta').textContent = data.library.length
+      ? 'Er staat op ' + TB.DAY_NAMES[c.todayKey] + ' niets ingepland. Zet in de admin nummers op deze dag en download planning.js opnieuw.'
+      : 'planning.js bevat nog geen muziek. Voeg muziek toe in de admin en download planning.js opnieuw.';
     $('state').textContent = 'Wachten op muziek…';
     tuning = false; renderProgram();
     setTimeout(tune, 10000);
@@ -236,6 +244,15 @@ async function tune() {
   if (audio.src !== src) {
     audio.src = src;
     await new Promise(res => { audio.onloadedmetadata = res; audio.onerror = res; });
+  }
+  if (audio.error) {
+    const naam = decodeURIComponent(c.track.file);
+    $('state').textContent = '⚠ Muziekbestand niet gevonden';
+    $('meta').textContent = 'De radio zoekt: ' + naam + ' — controleer of de map "muziek" bestaat en de naam precies klopt (ook hoofdletters).';
+    audio.removeAttribute('src');
+    tuning = false;
+    setTimeout(tune, 15000); // later opnieuw proberen
+    return;
   }
   // positie opnieuw berekenen: het laden kostte tijd
   const again = TB.current(data);
@@ -252,7 +269,6 @@ audio.addEventListener('ended', () => { setTimeout(tune, 30); });  // direct doo
 audio.addEventListener('playing', () => player.classList.add('playing'));
 audio.addEventListener('pause', () => player.classList.remove('playing'));
 audio.addEventListener('waiting', () => player.classList.remove('playing'));
-audio.addEventListener('error', () => { if (on) { $('state').textContent = 'Bestand kon niet laden, volgende…'; setTimeout(tune, 3000); } });
 
 $('power').onclick = async () => {
   on = !on;
