@@ -3,11 +3,7 @@
    T.B Music - API (backend)
    Bewaart de muziekbibliotheek en de weekplanning.
    ========================================================= */
-session_start();
 header('Content-Type: application/json; charset=utf-8');
-
-// >>> VERANDER DIT WACHTWOORD <<<
-const ADMIN_PASSWORD = 'tbmusic123';
 
 const DATA_FILE  = __DIR__ . '/data/station.json';
 const UPLOAD_DIR = __DIR__ . '/uploads/';
@@ -31,9 +27,6 @@ function out($x, $code = 200) {
     echo json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
-function need_admin() {
-    if (empty($_SESSION['tb_admin'])) out(['error' => 'Niet ingelogd'], 401);
-}
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 $body   = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -46,24 +39,9 @@ switch ($action) {
             'serverTime' => (int) round(microtime(true) * 1000),
             'library'    => $d['library'],
             'days'       => $d['days'],
-            'admin'      => !empty($_SESSION['tb_admin']),
         ]);
 
-    case 'login':
-        if (hash_equals(trim(ADMIN_PASSWORD), trim((string) ($body['password'] ?? '')))) {
-            session_regenerate_id(true);
-            $_SESSION['tb_admin'] = true;
-            out(['ok' => true]);
-        }
-        out(['error' => 'Onjuist wachtwoord'], 403);
-
-    case 'logout':
-        $_SESSION = [];
-        session_destroy();
-        out(['ok' => true]);
-
     case 'upload':
-        need_admin();
         if (empty($_FILES['file'])) out(['error' => 'Geen bestand ontvangen (te groot? zie upload_max_filesize)'], 400);
         $f = $_FILES['file'];
         if ($f['error'] !== UPLOAD_ERR_OK) out(['error' => 'Uploadfout code ' . $f['error'] . ' (bestand te groot?)'], 400);
@@ -85,7 +63,6 @@ switch ($action) {
         out(['ok' => true, 'track' => $track]);
 
     case 'save': // weekplanning opslaan
-        need_admin();
         $d   = load_data();
         $ids = array_column($d['library'], 'id');
         foreach (DAYS as $k) {
@@ -96,7 +73,6 @@ switch ($action) {
         out(['ok' => true]);
 
     case 'rename':
-        need_admin();
         $d = load_data();
         foreach ($d['library'] as &$t) {
             if ($t['id'] === ($body['id'] ?? '')) $t['title'] = tb_cut(trim((string) $body["title"]), 200);
@@ -106,7 +82,6 @@ switch ($action) {
         out(['ok' => true]);
 
     case 'delete':
-        need_admin();
         $id = (string) ($body['id'] ?? '');
         $d  = load_data();
         foreach ($d['library'] as $i => $t) {
