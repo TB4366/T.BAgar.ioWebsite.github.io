@@ -23,9 +23,6 @@
   .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:18px; }
   .card h2 { font-size:16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
   .muted { color:var(--muted); }
-  #login { max-width:380px; margin:12vh auto; text-align:center; }
-  #login input { width:100%; margin:16px 0 10px; }
-  #login button { width:100%; }
   .err { color:var(--accent2); margin-top:10px; min-height:18px; }
   .drop { border:2px dashed var(--line); border-radius:14px; padding:26px; text-align:center; color:var(--muted); cursor:pointer; transition:.2s; }
   .drop.over { border-color:var(--accent); color:var(--accent); background:rgba(255,176,32,.06); }
@@ -69,12 +66,10 @@
 <body>
 <div class="wrap">
 
-  <div id="login" class="card" hidden>
+  <div id="fout" class="card" hidden>
     <div class="logo">T.B <span>Music</span></div>
-    <div class="muted" style="margin-top:4px">Admin inloggen</div>
-    <input type="password" id="pw" placeholder="Wachtwoord" autocomplete="current-password">
-    <button class="primary" id="loginBtn">Inloggen</button>
-    <div class="err" id="loginErr"></div>
+    <div class="err" id="foutTekst"></div>
+    <button class="primary" onclick="location.reload()" style="margin-top:12px">Opnieuw proberen</button>
   </div>
 
   <div id="app" hidden>
@@ -82,9 +77,7 @@
       <div class="logo">T.B <span>Music</span><small>ADMIN</small></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <div class="nowbox" id="nowbox"></div>
-        <a class="btn" href="TB-Music-radio.html" target="_blank">Open radio ↗</a>
-        <button id="logout">Uitloggen</button>
-      </div>
+        <a class="btn" href="TB-Music-radio.html" target="_blank">Open radio ↗</a>      </div>
     </div>
 
     <div class="card">
@@ -245,18 +238,19 @@ function toast(msg, ok = true) {
 async function init() {
   try {
     data = await TB.loadSchedule();
-    if (data.admin) { $('login').hidden = true; $('app').hidden = false; render(); }
-    else { $('login').hidden = false; $('app').hidden = true; $('pw').focus(); }
-  } catch (e) { $('login').hidden = false; $('loginErr').textContent = 'Server niet bereikbaar: ' + e.message; }
+    $('fout').hidden = true; $('app').hidden = false; render();
+  } catch (e) { $('app').hidden = true; $('fout').hidden = false; $('foutTekst').textContent = uitleg(e); }
 }
 
-$('loginBtn').onclick = async () => {
-  $('loginErr').textContent = '';
-  try { await TB.api('login', { password: $('pw').value }); init(); }
-  catch (e) { $('loginErr').textContent = e.message; }
-};
-$('pw').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
-$('logout').onclick = async () => { await TB.api('logout', {}); location.reload(); };
+function uitleg(e) {
+  if (location.protocol === 'file:')
+    return 'Je hebt dit bestand op je computer geopend. De admin werkt alleen op een webserver met PHP (samen met api.php in dezelfde map).';
+  if (/Ongeldig antwoord/.test(e.message))
+    return 'api.php wordt niet uitgevoerd. Je hosting ondersteunt geen PHP, of api.php staat niet in dezelfde map.';
+  if (/404/.test(e.message)) return 'api.php niet gevonden. Zet api.php in dezelfde map als dit bestand.';
+  return 'Server niet bereikbaar: ' + e.message;
+}
+
 
 /* ---------- Uploaden ---------- */
 const drop = $('drop');
