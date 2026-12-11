@@ -20,6 +20,9 @@
   button.icon { padding:4px 8px; font-size:12px; }
   button:disabled { opacity:.4; cursor:default; }
   #publish.dirty { background:var(--accent2); border-color:var(--accent2); color:#fff; animation:p 1.2s infinite; }
+  .setup label { display:block; margin:10px 0 4px; font-weight:600; }
+  .setup input { width:100%; max-width:460px; }
+  .setup .hint { font-size:12px; color:var(--muted); margin-top:3px; }
   input[type=password], input[type=text], select { font-family:inherit; background:var(--card2); border:1px solid var(--line); color:var(--text); border-radius:10px; padding:9px 12px; font-size:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:18px; }
   .card h2 { font-size:16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -67,10 +70,24 @@
 <body>
 <div class="wrap">
 
-  <div id="fout" class="card" hidden>
+  <div id="fout" class="card" hidden style="display:none">
     <div class="logo">T.B <span>Music</span></div>
     <div class="err" id="foutTekst"></div>
     <button class="primary" onclick="location.reload()" style="margin-top:12px">Opnieuw proberen</button>
+  </div>
+
+  <div id="setup" class="card setup" hidden style="max-width:640px;margin:6vh auto">
+    <div class="logo">T.B <span>Music</span><small>ADMIN</small></div>
+    <p class="muted" style="margin:8px 0 4px">Eenmalig instellen: koppel de admin aan de GitHub-repository van je website. Daarna zet de admin je muziek zelf op je site.</p>
+    <label>GitHub-gebruikersnaam</label><input type="text" id="gOwner" placeholder="bijv. tbagario" autocomplete="off">
+    <label>Naam van de repository</label><input type="text" id="gRepo" placeholder="bijv. tbagario.com" autocomplete="off">
+    <div class="hint">Te zien in je adres op github.com: github.com/<b>gebruikersnaam</b>/<b>repository</b></div>
+    <label>Map in de repository (meestal leeg laten)</label><input type="text" id="gMap" placeholder="leeg = hoofdmap" autocomplete="off">
+    <div class="hint">De map waar TB-Music-radio.html staat. Staat hij naast index.html? Laat dit dan leeg.</div>
+    <label>GitHub-token</label><input type="password" id="gToken" placeholder="github_pat_..." autocomplete="off">
+    <div class="hint">Maak je op github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens. Kies alleen deze repository en zet <b>Contents</b> op <b>Read and write</b>. Het token blijft alleen in deze browser.</div>
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="gConnect">Verbinden</button><button id="gCancel" hidden>Annuleren</button></div>
+    <div class="err" id="gErr" style="margin-top:10px"></div>
   </div>
 
   <div id="app" hidden>
@@ -79,7 +96,9 @@
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <div class="nowbox" id="nowbox"></div>
         <a class="btn" href="TB-Music-radio.html" target="_blank">Open radio ↗</a>
-        <button class="primary" id="publish" style="font-size:15px;padding:11px 20px">📡 Publiceren</button>      </div>
+        <button class="btn" id="instBtn">⚙</button>
+        <button class="primary" id="publish" style="font-size:15px;padding:11px 20px">📡 Publiceren</button>
+      </div>
     </div>
 
     <div class="card">
@@ -139,33 +158,23 @@ const TB = (() => {
   const DAY_NAMES = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag', za: 'Zaterdag', zo: 'Zondag' };
   const TZ = 'Europe/Amsterdam';
   const DAY_SEC = 86400;
-  let clockOffset = 0; // verschil tussen serverklok en deze computer
+  const clockOffset = 0;
 
-  async function api(action, body, isForm) {
-    const opts = { method: body ? 'POST' : 'GET', credentials: 'same-origin' };
-    if (body) {
-      if (isForm) opts.body = body;
-      else { opts.body = JSON.stringify(body); opts.headers = { 'Content-Type': 'application/json' }; }
-    }
-    const r = await fetch('api.php?action=' + action + '&_=' + Date.now(), opts);
-    const txt = await r.text();
-    let j;
-    try { j = JSON.parse(txt); }
-    catch (e) {
-      if (r.status === 404) throw new Error('api.php niet gevonden (404). Zet api.php in dezelfde map als dit bestand.');
-      if (/<\?php/.test(txt)) throw new Error('PHP staat uit: de server stuurt de code van api.php terug in plaats van hem uit te voeren.');
-      throw new Error('Ongeldig antwoord van server (code ' + r.status + '): ' + txt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200));
-    }
-    if (!r.ok) throw new Error(j.error || 'Fout ' + r.status);
-    return j;
+  // Leest de planning uit planning.js (geen server of PHP nodig)
+  function norm(p) {
+    p = p || {};
+    const d = { library: Array.isArray(p.library) ? p.library : [], days: {} };
+    DAYS.forEach(k => d.days[k] = Array.isArray(p.days && p.days[k]) ? p.days[k] : []);
+    return d;
   }
-
-  async function loadSchedule() {
-    const t0 = Date.now();
-    const data = await api('schedule');
-    const t1 = Date.now();
-    clockOffset = data.serverTime - (t0 + t1) / 2; // corrigeer verkeerde klok
-    return data;
+  function loadSchedule() {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'planning.js?_=' + Date.now();
+      s.onload = () => { s.remove(); window.TB_PLANNING ? res(norm(window.TB_PLANNING)) : rej(new Error('planning.js is leeg')); };
+      s.onerror = () => { s.remove(); rej(new Error('planning.js niet gevonden')); };
+      document.head.appendChild(s);
+    });
   }
 
   const now = () => Date.now() + clockOffset;
@@ -241,7 +250,7 @@ const TB = (() => {
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  return { DAYS, DAY_NAMES, api, loadSchedule, now, current, playlist, fmtTime, esc };
+  return { DAYS, DAY_NAMES, norm, loadSchedule, now, current, playlist, fmtTime, esc };
 })();
 
 </script>
@@ -254,19 +263,116 @@ function toast(msg, ok = true) {
   s.classList.add('show'); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('show'), 2200);
 }
 
-async function init() {
+/* ---------- GitHub-koppeling ---------- */
+const GH_KEY = 'tbmusic-github';
+let gh = {}; try { gh = JSON.parse(localStorage.getItem(GH_KEY)) || {}; } catch (e) {}
+let dirty = false;
+
+function ghPath(p) { const m = (gh.map || '').replace(/^\/+|\/+$/g, ''); return (m ? m + '/' : '') + p; }
+function ghUrl(p) { return 'https://api.github.com/repos/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo) + p; }
+function ghFout(status, msg) {
+  if (status === 401) return 'GitHub-token klopt niet of is verlopen. Klik op ⚙ en vul een nieuw token in.';
+  if (status === 403) return 'Het token mag niet schrijven. Zet bij het token "Contents" op "Read and write".';
+  if (status === 404) return 'Repository niet gevonden, of het token heeft geen toegang tot deze repository.';
+  if (status === 409) return 'GitHub was nog bezig. Probeer het over een paar seconden opnieuw.';
+  if (status === 413 || status === 422) return 'GitHub weigert dit bestand (te groot of ongeldig). ' + (msg || '');
+  return 'GitHub-fout ' + status + ': ' + (msg || 'onbekend');
+}
+async function ghReq(method, p, body) {
+  const r = await fetch(ghUrl(p), { method, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json' },
+    body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 404 && method === 'GET' && p.startsWith('/contents/')) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(ghFout(r.status, j.message));
+  return j;
+}
+const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+async function ghGet(p) { return ghReq('GET', '/contents/' + encPath(ghPath(p)) + '?ref=' + encodeURIComponent(gh.branch) + '&_=' + Date.now()); }
+async function ghPut(p, base64, message, onProgress) {
+  const old = await ghGet(p);
+  const body = JSON.stringify({ message, content: base64, branch: gh.branch, sha: old ? old.sha : undefined });
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', ghUrl('/contents/' + encPath(ghPath(p))));
+    x.setRequestHeader('Authorization', 'Bearer ' + gh.token);
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    x.setRequestHeader('Content-Type', 'application/json');
+    if (onProgress) x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, j.message))); };
+    x.onerror = () => rej(new Error('Netwerkfout tijdens uploaden'));
+    x.send(body);
+  });
+}
+async function ghDelete(p, message) {
+  const old = await ghGet(p); if (!old) return;
+  await ghReq('DELETE', '/contents/' + encPath(ghPath(p)), { message, sha: old.sha, branch: gh.branch });
+}
+const textB64 = t => btoa(unescape(encodeURIComponent(t)));
+const b64Text = b => decodeURIComponent(escape(atob(b.replace(/\s/g, ''))));
+function fileB64(file) {
+  return new Promise((res, rej) => { const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('Kon bestand niet lezen')); r.readAsDataURL(file); });
+}
+
+async function loadFromGitHub() {
+  const f = await ghGet('planning.js');
+  if (!f) return TB.norm();
+  let t = b64Text(f.content || '');
+  t = t.replace(/\/\*[\s\S]*?\*\//, '').replace(/^\s*window\.TB_PLANNING\s*=\s*/, '').replace(/;\s*$/, '');
+  return TB.norm(JSON.parse(t));
+}
+
+function showSetup(canCancel) {
+  $('app').hidden = true; $('setup').hidden = false; $('gCancel').hidden = !canCancel;
+  $('gOwner').value = gh.owner || ''; $('gRepo').value = gh.repo || ''; $('gMap').value = gh.map || ''; $('gToken').value = gh.token || '';
+}
+$('instBtn').onclick = () => showSetup(true);
+$('gCancel').onclick = () => { $('setup').hidden = true; $('app').hidden = false; };
+$('gConnect').onclick = async () => {
+  const btn = $('gConnect'); $('gErr').textContent = '';
+  const val = id => $(id).value.trim();
+  let owner = val('gOwner'), repo = val('gRepo');
+  const m = (owner + '/' + repo).match(/github\.com\/([^/\s]+)\/([^/\s?#]+)/); // volledige link geplakt
+  if (m) { owner = m[1]; repo = m[2]; }
+  const next = { owner, repo: repo.replace(/\.git$/, ''), map: val('gMap'), token: val('gToken') };
+  if (!next.owner || !next.repo || !next.token) { $('gErr').textContent = 'Vul gebruikersnaam, repository en token in.'; return; }
+  btn.disabled = true; btn.textContent = 'Verbinden…';
+  const prev = gh; gh = next;
   try {
-    data = await TB.loadSchedule();
-    $('fout').hidden = true; $('app').hidden = false; render();
-  } catch (e) { $('app').hidden = true; $('fout').hidden = false; $('foutTekst').textContent = uitleg(e); }
+    const info = await ghReq('GET', '');
+    if (info.permissions && !info.permissions.push) throw new Error('Het token mag niet schrijven. Zet "Contents" op "Read and write".');
+    gh.branch = info.default_branch || 'main';
+    try { const pg = await ghReq('GET', '/pages'); if (pg && pg.source && pg.source.branch) { gh.branch = pg.source.branch; if (!next.map && pg.source.path && pg.source.path !== '/') gh.map = pg.source.path.replace(/^\//, ''); } } catch (e) {}
+    try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch (e) {}
+    data = await loadFromGitHub();
+    $('setup').hidden = true; $('app').hidden = false; render();
+    toast('Verbonden met GitHub ✓');
+  } catch (e) { gh = prev; $('gErr').textContent = e.message; }
+  btn.disabled = false; btn.textContent = 'Verbinden';
+};
+
+async function init() {
+  if (!gh.token) return showSetup(false);
+  try { data = await loadFromGitHub(); $('app').hidden = false; render(); }
+  catch (e) { showSetup(true); $('gErr').textContent = e.message; }
 }
 
-function uitleg(e) {
-  if (location.protocol === 'file:')
-    return 'Je hebt dit bestand op je computer geopend. Open het via je website (bijv. www.tbagario.com/TB-Music-admin.html).';
-  return e.message;
-}
-
+/* ---------- Publiceren ---------- */
+function markDirty() { dirty = true; $('publish').classList.add('dirty'); $('publish').textContent = '📡 Publiceren (wijzigingen)'; }
+$('publish').onclick = async () => {
+  const btn = $('publish'); btn.disabled = true; btn.textContent = 'Bezig…';
+  try {
+    const txt = '/* T.B Music planning - gepubliceerd ' + new Date().toLocaleString('nl-NL') + ' */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n';
+    await ghPut('planning.js', textB64(txt), 'T.B Music: planning gepubliceerd');
+    dirty = false; btn.classList.remove('dirty'); btn.textContent = '✓ Gepubliceerd';
+    toast('Gepubliceerd! Binnen ongeveer 1 minuut staat het op T.B Music');
+    setTimeout(() => { if (!dirty) btn.textContent = '📡 Publiceren'; }, 3000);
+  } catch (e) { btn.textContent = dirty ? '📡 Publiceren (wijzigingen)' : '📡 Publiceren'; toast('Publiceren mislukt: ' + e.message, false); }
+  btn.disabled = false;
+};
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- Uploaden ---------- */
 const drop = $('drop');
@@ -285,64 +391,36 @@ function getDuration(file) {
   });
 }
 
+const MAX_MB = 95; // GitHub accepteert geen grotere bestanden
 async function handleFiles(list) {
-  const files = [...list];
-  for (const f of files) {
-    const row = document.createElement('div'); row.className = 'up';
-    row.innerHTML = `<span class="name">${TB.esc(f.name)}</span><progress max="100" value="0"></progress><span class="st muted">wachten…</span>`;
-    $('uploads').prepend(row);
-    f._row = row;
-  }
   const dag = $('uploadDay').value;
   const doel = dag === 'alle' ? TB.DAYS : dag === 'today' ? [TB.current(data).todayKey] : dag ? [dag] : [];
   let nieuw = 0;
-  for (const f of files) { // één voor één, zodat grote bestanden goed gaan
-    const id = await uploadOne(f, f._row);
-    if (id) { doel.forEach(k => data.days[k].push(id)); nieuw++; }
+  for (const f of [...list]) {
+    const row = document.createElement('div'); row.className = 'up';
+    row.innerHTML = `<span class="name">${TB.esc(f.name)}</span><progress max="100" value="0"></progress><span class="st muted">lengte bepalen…</span>`;
+    $('uploads').prepend(row);
+    const st = row.querySelector('.st'), pr = row.querySelector('progress');
+    const fail = msg => { st.textContent = '✕ ' + msg; st.style.color = 'var(--accent2)'; };
+    if (f.size > MAX_MB * 1024 * 1024) { fail('te groot (' + Math.round(f.size / 1048576) + ' MB). GitHub staat max ' + MAX_MB + ' MB per bestand toe. Maak het kleiner of splits het.'); continue; }
+    const duration = await getDuration(f);
+    if (!duration) { fail('kan dit bestand niet lezen'); continue; }
+    try {
+      st.textContent = 'voorbereiden…';
+      const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
+      const id = Math.random().toString(36).slice(2, 10);
+      const pad = 'muziek/' + id + '.' + ext;
+      await ghPut(pad, await fileB64(f), 'T.B Music: ' + f.name, p => { pr.value = p * 100; st.textContent = Math.round(p * 100) + '%'; });
+      data.library.push({ id, file: pad, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), duration: Math.round(duration * 1000) / 1000 });
+      doel.forEach(k => data.days[k].push(id)); nieuw++;
+      pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration); st.style.color = 'var(--ok)';
+      markDirty(); render();
+    } catch (e) { fail(e.message); }
   }
-  const fresh = await TB.loadSchedule();
-  fresh.days = data.days; data = fresh; // jouw nog niet gepubliceerde volgorde blijft staan
-  if (nieuw && doel.length) { markDirty(); toast('Toegevoegd. Klik op Publiceren om het live te zetten'); }
-  render();
+  if (nieuw) toast('Toegevoegd. Klik rechtsboven op Publiceren om het live te zetten');
 }
 
-async function uploadOne(file, row) {
-  const st = row.querySelector('.st'), pr = row.querySelector('progress');
-  st.textContent = 'lengte bepalen…';
-  const duration = await getDuration(file);
-  if (!duration) { st.textContent = '✕ kan dit bestand niet lezen'; st.style.color = 'var(--accent2)'; return null; }
-  const fd = new FormData();
-  fd.append('file', file); fd.append('duration', duration); fd.append('title', file.name.replace(/\.[^.]+$/, ''));
-  return await new Promise(res => {
-    const x = new XMLHttpRequest();
-    x.open('POST', 'api.php?action=upload');
-    x.upload.onprogress = e => { if (e.lengthComputable) { pr.value = e.loaded / e.total * 100; st.textContent = Math.round(pr.value) + '%'; } };
-    x.onload = () => {
-      let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
-      if (x.status === 200 && j.ok) { pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration); st.style.color = 'var(--ok)'; return res(j.track.id); }
-      else { st.textContent = '✕ ' + (j.error || 'mislukt (bestand te groot voor server?)'); st.style.color = 'var(--accent2)'; }
-      res(null);
-    };
-    x.onerror = () => { st.textContent = '✕ netwerkfout'; st.style.color = 'var(--accent2)'; res(null); };
-    x.send(fd);
-  });
-}
-
-/* ---------- Publiceren ---------- */
-let dirty = false;
-function markDirty() { dirty = true; $('publish').classList.add('dirty'); $('publish').textContent = '📡 Publiceren (wijzigingen)'; }
 function scheduleSave() { markDirty(); render(); }
-$('publish').onclick = async () => {
-  const btn = $('publish'); btn.disabled = true; btn.textContent = 'Bezig…';
-  try {
-    await TB.api('save', { days: data.days });
-    dirty = false; btn.classList.remove('dirty'); btn.textContent = '✓ Gepubliceerd';
-    toast('Gepubliceerd! De muziek staat nu op T.B Music');
-    setTimeout(() => { if (!dirty) btn.textContent = '📡 Publiceren'; }, 2500);
-  } catch (e) { btn.textContent = '📡 Publiceren (wijzigingen)'; toast('Publiceren mislukt: ' + e.message, false); }
-  btn.disabled = false;
-};
-window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- Weergave ---------- */
 function render() {
@@ -386,7 +464,7 @@ function render() {
         <button class="daybtn" data-alldays="${t.id}" title="Toevoegen aan alle dagen">alle</button>
         <button class="daybtn" data-rename="${t.id}">✎</button>
         <button class="daybtn danger" data-del="${t.id}">🗑</button></div></td></tr>`).join('')
-    : '<tr><td colspan="3" class="muted" style="padding:16px;text-align:center">Nog geen bestanden. Upload hierboven je muziek.</td></tr>';
+    : '<tr><td colspan="3" class="muted" style="padding:16px;text-align:center">Nog geen muziek. Sleep hierboven je muziek erin.</td></tr>';
 }
 
 $('search').oninput = render;
@@ -416,15 +494,17 @@ document.addEventListener('click', async e => {
   if (b.dataset.rename) {
     const t = data.library.find(x => x.id === b.dataset.rename);
     const name = prompt('Nieuwe titel:', t.title); if (!name) return;
-    t.title = name; await TB.api('rename', { id: t.id, title: name }); toast('Titel gewijzigd'); return render();
+    t.title = name; return scheduleSave();
   }
   if (b.dataset.del) {
     const t = data.library.find(x => x.id === b.dataset.del);
-    if (!confirm(`"${t.title}" definitief verwijderen? Het wordt ook uit alle dagen gehaald.`)) return;
-    await TB.api('delete', { id: t.id });
+    if (!confirm(`"${t.title}" verwijderen? Het wordt ook uit alle dagen gehaald.`)) return;
     data.library = data.library.filter(x => x.id !== t.id);
     TB.DAYS.forEach(k => data.days[k] = data.days[k].filter(x => x !== t.id));
-    toast('Verwijderd'); return render();
+    scheduleSave();
+    try { await ghDelete(t.file, 'T.B Music: verwijderd ' + t.title); toast('Verwijderd. Klik op Publiceren'); }
+    catch (e) { toast('Uit planning gehaald, maar bestand niet van GitHub verwijderd: ' + e.message, false); }
+    return;
   }
 });
 
@@ -455,7 +535,7 @@ document.addEventListener('drop', e => {
   scheduleSave();
 });
 
-setInterval(() => { if (data && !$('app').hidden && !dragInfo && document.activeElement.tagName !== 'SELECT') render(); }, 15000); // "Nu live" bijwerken
+setInterval(() => { if (data && !dragInfo && document.activeElement.tagName !== 'SELECT') render(); }, 15000); // "Nu live" bijwerken
 init();
 </script>
 </body>
