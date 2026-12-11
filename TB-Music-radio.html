@@ -105,33 +105,23 @@ const TB = (() => {
   const DAY_NAMES = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag', za: 'Zaterdag', zo: 'Zondag' };
   const TZ = 'Europe/Amsterdam';
   const DAY_SEC = 86400;
-  let clockOffset = 0; // verschil tussen serverklok en deze computer
+  const clockOffset = 0;
 
-  async function api(action, body, isForm) {
-    const opts = { method: body ? 'POST' : 'GET', credentials: 'same-origin' };
-    if (body) {
-      if (isForm) opts.body = body;
-      else { opts.body = JSON.stringify(body); opts.headers = { 'Content-Type': 'application/json' }; }
-    }
-    const r = await fetch('api.php?action=' + action + '&_=' + Date.now(), opts);
-    const txt = await r.text();
-    let j;
-    try { j = JSON.parse(txt); }
-    catch (e) {
-      if (r.status === 404) throw new Error('api.php niet gevonden (404). Zet api.php in dezelfde map als dit bestand.');
-      if (/<\?php/.test(txt)) throw new Error('PHP staat uit: de server stuurt de code van api.php terug in plaats van hem uit te voeren.');
-      throw new Error('Ongeldig antwoord van server (code ' + r.status + '): ' + txt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200));
-    }
-    if (!r.ok) throw new Error(j.error || 'Fout ' + r.status);
-    return j;
+  // Leest de planning uit planning.js (geen server of PHP nodig)
+  function norm(p) {
+    p = p || {};
+    const d = { library: Array.isArray(p.library) ? p.library : [], days: {} };
+    DAYS.forEach(k => d.days[k] = Array.isArray(p.days && p.days[k]) ? p.days[k] : []);
+    return d;
   }
-
-  async function loadSchedule() {
-    const t0 = Date.now();
-    const data = await api('schedule');
-    const t1 = Date.now();
-    clockOffset = data.serverTime - (t0 + t1) / 2; // corrigeer verkeerde klok
-    return data;
+  function loadSchedule() {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'planning.js?_=' + Date.now();
+      s.onload = () => { s.remove(); window.TB_PLANNING ? res(norm(window.TB_PLANNING)) : rej(new Error('planning.js is leeg')); };
+      s.onerror = () => { s.remove(); rej(new Error('planning.js niet gevonden')); };
+      document.head.appendChild(s);
+    });
   }
 
   const now = () => Date.now() + clockOffset;
@@ -207,7 +197,7 @@ const TB = (() => {
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  return { DAYS, DAY_NAMES, api, loadSchedule, now, current, playlist, fmtTime, esc };
+  return { DAYS, DAY_NAMES, norm, loadSchedule, now, current, playlist, fmtTime, esc };
 })();
 
 </script>
@@ -221,19 +211,46 @@ $('vol').oninput = e => audio.volume = +e.target.value;
 
 async function refresh() {
   try { data = await TB.loadSchedule(); renderProgram(); }
-  catch (e) { if (!data) $('state').textContent = 'Kan de zender niet bereiken'; }
+  catch (e) {
+    if (!data && on) {
+      $('state').textContent = '⚠ Er is nog niets gepubliceerd';
+      $('title').textContent = 'Geen planning';
+      $('meta').textContent = 'Open de admin, voeg muziek toe en klik rechtsboven op Publiceren.';
+    }
+  }
 }
 
-// Stem af op het live moment
+// Een heel kort stil geluidje: maakt het geluid vrij op iPhone/iPad
+const SILENT = (() => {
+  const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+  const w = (o, t) => [...t].forEach((ch, i) => b[o + i] = ch.charCodeAt(0));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+})();
+
+let blocked = false;
+const waitFor = (events, ms) => new Promise(res => {
+  const done = () => { clearTimeout(t); events.forEach(e => audio.removeEventListener(e, done)); res(); };
+  const t = setTimeout(done, ms);
+  events.forEach(e => audio.addEventListener(e, done));
+});
+
+// Stem af op het live moment.
+// Belangrijk: play() wordt METEEN aangeroepen (geen wachten ervoor), anders blokkeert iPhone/iPad het geluid.
 async function tune() {
   if (!on || !data || tuning) return;
   tuning = true;
   const c = TB.current(data);
   cur = c;
   if (!c.track) {
-    audio.removeAttribute('src'); audio.load();
+    audio.pause();
     $('title').textContent = 'Geen uitzending';
-    $('meta').textContent = 'Er staat vandaag nog niets ingepland';
+    $('meta').textContent = data.library.length
+      ? 'Er staat op ' + TB.DAY_NAMES[c.todayKey] + ' niets ingepland. Zet in de admin nummers op deze dag en klik op Publiceren.'
+      : 'Er staat nog geen muziek op de radio. Voeg muziek toe in de admin en klik op Publiceren.';
     $('state').textContent = 'Wachten op muziek…';
     tuning = false; renderProgram();
     setTimeout(tune, 10000);
@@ -243,40 +260,56 @@ async function tune() {
   $('meta').textContent = (c.overflow ? 'Afsluiter van ' : '') + TB.DAY_NAMES[c.dayKey] + ' · nummer ' + (c.index + 1) + ' van ' + c.list.length;
   $('state').textContent = 'Verbinden…';
   const src = new URL(c.track.file, location.href).href;
-  if (audio.src !== src) {
-    audio.src = src;
-    await new Promise(res => { audio.onloadedmetadata = res; audio.onerror = res; });
+  if (audio.src !== src) audio.src = src;
+  audio.muted = true;                 // stil tot we op het live moment staan
+  const playing = audio.play();       // direct starten
+  let fout = null;
+  try { await playing; blocked = false; } catch (e) { fout = e; }
+
+  if (fout && fout.name === 'NotAllowedError') {
+    blocked = true; audio.muted = false;
+    $('state').textContent = '🔇 Tik nog één keer op de knop om het geluid aan te zetten';
+    tuning = false; return;
   }
-  if (audio.error) {
+  if (audio.error || fout) {
     $('state').textContent = '⚠ Muziekbestand kon niet laden';
-    $('meta').textContent = 'Probeer het zo nog eens';
-    audio.removeAttribute('src'); tuning = false; setTimeout(tune, 15000); return;
+    $('meta').textContent = 'De radio zoekt: ' + decodeURIComponent(c.track.file) + '. Net gepubliceerd? Wacht 1-2 minuten, GitHub is dan nog bezig.';
+    audio.muted = false; tuning = false;
+    setTimeout(tune, 15000);
+    return;
   }
-  // positie opnieuw berekenen: het laden kostte tijd
+  if (audio.readyState < 1) await waitFor(['loadedmetadata', 'error'], 15000);
+  // naar het live moment springen
   const again = TB.current(data);
-  if (again.track && again.track.id === c.track.id) {
-    try { audio.currentTime = Math.min(again.position, Math.max(0, (audio.duration || again.track.duration) - 0.2)); } catch (e) {}
+  if (again.track && again.track.id === c.track.id && again.position > 1) {
+    try { audio.currentTime = Math.min(again.position, Math.max(0, (audio.duration || again.track.duration) - 0.5)); } catch (e) {}
+    await waitFor(['seeked'], 4000);
   }
-  try { await audio.play(); $('state').textContent = 'Je luistert live naar T.B Music'; }
-  catch (e) { $('state').textContent = 'Afspelen geblokkeerd, druk nogmaals op de knop'; }
+  audio.muted = false;
+  $('state').textContent = 'Je luistert live naar T.B Music';
   tuning = false;
   renderProgram();
 }
 
-audio.addEventListener('ended', () => { setTimeout(tune, 30); });  // direct door naar het volgende nummer
+audio.addEventListener('ended', () => { tuning = false; tune(); });  // direct door naar het volgende nummer
 audio.addEventListener('playing', () => player.classList.add('playing'));
 audio.addEventListener('pause', () => player.classList.remove('playing'));
 audio.addEventListener('waiting', () => player.classList.remove('playing'));
 
-
-$('power').onclick = async () => {
+$('power').onclick = () => {
+  if (on && blocked) { blocked = false; tuning = false; tune(); return; } // tweede tik: geluid vrijgeven
   on = !on;
   player.classList.toggle('on', on);
   if (on) {
-    $('state').textContent = 'Verbinden…';
-    await refresh();
-    tune();
+    tuning = false;
+    if (data) tune();                       // speelt meteen, binnen de tik
+    else {
+      audio.src = SILENT; audio.play().catch(() => {}); // geluid alvast vrijgeven
+      $('state').textContent = 'Verbinden…';
+      refresh().then(tune);
+    }
   } else {
+    blocked = false;
     audio.pause(); audio.removeAttribute('src'); audio.load();
     $('state').textContent = 'Druk op de knop om live te luisteren';
     $('title').textContent = '—'; $('meta').innerHTML = '&nbsp;';
