@@ -147,12 +147,27 @@
 <div class="status" id="status"></div>
 
 <script>
+/* =========================================================
+   T.B Music - gedeelde planningslogica
+   Berekent op basis van de klok (Nederlandse tijd) welk nummer
+   NU speelt en op welke seconde. Daardoor hoort iedere
+   luisteraar precies hetzelfde moment: echt live.
+
+   Regels:
+   - Elke dag speelt zijn eigen lijst in volgorde en herhaalt die.
+   - Is een nummer afgelopen, dan direct het volgende.
+   - Na het laatste nummer weer terug naar nummer 1.
+   - Om middernacht wordt het lopende nummer eerst netjes
+     afgemaakt, daarna start de lijst van de nieuwe dag.
+   ========================================================= */
 const TB = (() => {
   const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
   const DAY_NAMES = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag', za: 'Zaterdag', zo: 'Zondag' };
   const TZ = 'Europe/Amsterdam';
   const DAY_SEC = 86400;
+  const clockOffset = 0;
 
+  // Leest de planning uit planning.js (geen server of PHP nodig)
   function norm(p) {
     p = p || {};
     const d = { library: Array.isArray(p.library) ? p.library : [], days: {} };
@@ -169,7 +184,8 @@ const TB = (() => {
     });
   }
 
-  const now = () => Date.now();
+  const now = () => Date.now() + clockOffset;
+
   const fmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
@@ -179,12 +195,15 @@ const TB = (() => {
     for (const x of fmt.formatToParts(new Date(ms))) p[x.type] = x.value;
     const dayNum = Math.floor(Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5);
     const sec = (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second) + (ms % 1000) / 1000;
-    return { dayNum, sec, dayIdx: ((dayNum + 3) % 7 + 7) % 7 };
+    return { dayNum, sec, dayIdx: ((dayNum + 3) % 7 + 7) % 7 }; // 0 = maandag
   }
+
   function playlist(data, key) {
     const lib = new Map(data.library.map(t => [t.id, t]));
     return (data.days[key] || []).map(id => lib.get(id)).filter(t => t && t.duration > 0);
   }
+
+  // Simuleer één dag die op seconde `s` na middernacht begint.
   function simDay(list, s) {
     const total = list.reduce((a, t) => a + t.duration, 0);
     if (!list.length || total <= 0 || s >= DAY_SEC) {
@@ -198,20 +217,23 @@ const TB = (() => {
       const d = list[i].duration;
       if (pos < acc + d) {
         const trackStart = s + cycles * total + acc;
-        if (trackStart >= DAY_SEC - 0.001) break;
+        if (trackStart >= DAY_SEC - 0.001) break; // precies op middernacht: wissel direct
         return { start: s, list, total, last: { index: i, startSec: trackStart }, nextOffset: trackStart + d - DAY_SEC };
       }
       acc += d;
     }
     return { start: s, list, total, last: null, nextOffset: 0 };
   }
+
+  // Wat speelt er nu? -> { track, position, index, dayKey, list }
   function current(data, ms = now()) {
     const { sec, dayIdx } = tzParts(ms);
     let offset = 0, prev = null, today = null;
-    for (let k = 7; k >= 0; k--) {
+    for (let k = 7; k >= 0; k--) { // reken een week terug zodat de overloop klopt
       const sim = simDay(playlist(data, DAYS[((dayIdx - k) % 7 + 7) % 7]), offset);
       if (k === 0) today = sim; else { prev = sim; offset = sim.nextOffset; }
     }
+    // Nummer van gisteren wordt nog afgemaakt
     if (sec < today.start && prev && prev.last) {
       const i = prev.last.index;
       return { track: prev.list[i], position: sec + DAY_SEC - prev.last.startSec, index: i,
@@ -227,40 +249,34 @@ const TB = (() => {
     }
     return { track: today.list[0], position: 0, index: 0, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: today.list };
   }
+
   function fmtTime(s) {
     s = Math.max(0, Math.floor(s || 0));
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   return { DAYS, DAY_NAMES, norm, loadSchedule, now, current, playlist, fmtTime, esc };
 })();
+
 </script>
 <script>
 const $ = id => document.getElementById(id);
-let data = null, dragInfo = null;
+let data = null, saveTimer = null, dragInfo = null;
 
 function toast(msg, ok = true) {
-  const s = $('status');
-  s.textContent = msg;
-  s.style.color = ok ? 'var(--ok)' : 'var(--accent2)';
-  s.classList.add('show');
-  clearTimeout(s._t);
-  s._t = setTimeout(() => s.classList.remove('show'), 2200);
+  const s = $('status'); s.textContent = msg; s.style.color = ok ? 'var(--ok)' : 'var(--accent2)';
+  s.classList.add('show'); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('show'), 2200);
 }
 
+/* ---------- GitHub-koppeling ---------- */
 const GH_KEY = 'tbmusic-github';
-let gh = {};
-try { gh = JSON.parse(localStorage.getItem(GH_KEY)) || {}; } catch (e) {}
+let gh = {}; try { gh = JSON.parse(localStorage.getItem(GH_KEY)) || {}; } catch (e) {}
 let dirty = false;
 
-function ghPath(p) {
-  const m = (gh.map || '').replace(/^\/+|\/+$/g, '');
-  return (m ? m + '/' : '') + p;
-}
-function ghUrl(p) {
-  return 'https://api.github.com/repos/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo) + p;
-}
+function ghPath(p) { const m = (gh.map || '').replace(/^\/+|\/+$/g, ''); return (m ? m + '/' : '') + p; }
+function ghUrl(p) { return 'https://api.github.com/repos/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo) + p; }
 function ghFout(status, msg) {
   if (status === 401) return 'GitHub-token klopt niet of is verlopen. Klik op ⚙ en vul een nieuw token in.';
   if (status === 403) return 'Het token mag niet schrijven. Zet bij het token "Contents" op "Read and write".';
@@ -271,21 +287,16 @@ function ghFout(status, msg) {
   return 'GitHub-fout ' + status + ': ' + (msg || 'onbekend');
 }
 async function ghReq(method, p, body) {
-  const r = await fetch(ghUrl(p), {
-    method,
-    cache: 'no-store',
+  const r = await fetch(ghUrl(p), { method, cache: 'no-store',
     headers: { Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json' },
-    body: body ? JSON.stringify(body) : undefined
-  });
+    body: body ? JSON.stringify(body) : undefined });
   if (r.status === 404 && method === 'GET' && p.startsWith('/contents/')) return null;
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(ghFout(r.status, j.message));
   return j;
 }
 const encPath = p => p.split('/').map(encodeURIComponent).join('/');
-async function ghGet(p) {
-  return ghReq('GET', '/contents/' + encPath(ghPath(p)) + '?ref=' + encodeURIComponent(gh.branch) + '&_=' + Date.now());
-}
+async function ghGet(p) { return ghReq('GET', '/contents/' + encPath(ghPath(p)) + '?ref=' + encodeURIComponent(gh.branch) + '&_=' + Date.now()); }
 async function ghPut(p, base64, message, onProgress) {
   const old = await ghGet(p);
   const body = JSON.stringify({ message, content: base64, branch: gh.branch, sha: old ? old.sha : undefined });
@@ -296,33 +307,38 @@ async function ghPut(p, base64, message, onProgress) {
     x.setRequestHeader('Accept', 'application/vnd.github+json');
     x.setRequestHeader('Content-Type', 'application/json');
     if (onProgress) x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
-    x.onload = () => {
-      let j = {};
-      try { j = JSON.parse(x.responseText); } catch (e) {}
-      const details = [
-        j.message,
-        ...(Array.isArray(j.errors) ? j.errors.map(x => typeof x === 'string' ? x : JSON.stringify(x)) : [])
-      ].filter(Boolean).join(' — ');
-      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, details)));
-    };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+      const details = [j.message, ...(Array.isArray(j.errors) ? j.errors.map(x => typeof x === 'string' ? x : JSON.stringify(x)) : [])].filter(Boolean).join(' — ');
+      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, details))); };
     x.onerror = () => rej(new Error('Geen verbinding met GitHub tijdens upload. Controleer je internetverbinding en probeer opnieuw. Bestanden mogen maximaal 60 MB zijn.'));
     x.send(body);
   });
 }
+async function ghPutLarge(p, base64, message) {
+  const refPath = '/git/ref/heads/' + encPath(gh.branch);
+  const ref = await ghReq('GET', refPath);
+  const parent = await ghReq('GET', '/git/commits/' + encodeURIComponent(ref.object.sha));
+  const blob = await ghReq('POST', '/git/blobs', { content: base64, encoding: 'base64' });
+  const tree = await ghReq('POST', '/git/trees', {
+    base_tree: parent.tree.sha,
+    tree: [{ path: ghPath(p), mode: '100644', type: 'blob', sha: blob.sha }]
+  });
+  const commit = await ghReq('POST', '/git/commits', {
+    message,
+    tree: tree.sha,
+    parents: [ref.object.sha]
+  });
+  return ghReq('PATCH', refPath, { sha: commit.sha, force: false });
+}
 async function ghDelete(p, message) {
-  const old = await ghGet(p);
-  if (!old) return;
+  const old = await ghGet(p); if (!old) return;
   await ghReq('DELETE', '/contents/' + encPath(ghPath(p)), { message, sha: old.sha, branch: gh.branch });
 }
 const textB64 = t => btoa(unescape(encodeURIComponent(t)));
 const b64Text = b => decodeURIComponent(escape(atob(b.replace(/\s/g, ''))));
 function fileB64(file) {
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => res(String(r.result).split(',')[1] || '');
-    r.onerror = () => rej(new Error('Kon bestand niet lezen'));
-    r.readAsDataURL(file);
-  });
+  return new Promise((res, rej) => { const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('Kon bestand niet lezen')); r.readAsDataURL(file); });
 }
 
 async function loadFromGitHub() {
@@ -333,11 +349,10 @@ async function loadFromGitHub() {
   return TB.norm(JSON.parse(t));
 }
 
+// Zoek zelf uit welke repository bij deze website hoort
 async function findRepo() {
-  const r = await fetch('https://api.github.com/user/repos?per_page=100&sort=pushed', {
-    cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json' }
-  });
+  const r = await fetch('https://api.github.com/user/repos?per_page=100&sort=pushed', { cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json' } });
   if (!r.ok) throw new Error(ghFout(r.status));
   const repos = (await r.json()).filter(x => !x.permissions || x.permissions.push);
   if (!repos.length) throw new Error('Dit token heeft geen schrijftoegang tot een repository. Zet "Contents" op "Read and write" en kies je website.');
@@ -346,82 +361,72 @@ async function findRepo() {
   for (const x of repos) {
     if (match) break;
     if (x.name.toLowerCase().includes(host.split('.')[0])) { match = x; break; }
-    gh.owner = x.owner.login;
-    gh.repo = x.name;
-    gh.branch = x.default_branch;
-    gh.map = '';
-    try {
-      const c = await ghGet('CNAME');
-      if (c && b64Text(c.content).toLowerCase().includes(host)) match = x;
-    } catch (e) {}
+    gh.owner = x.owner.login; gh.repo = x.name; gh.branch = x.default_branch; gh.map = '';
+    try { const c = await ghGet('CNAME'); if (c && b64Text(c.content).toLowerCase().includes(host)) match = x; } catch (e) {}
   }
   if (!match) return false;
-  gh.owner = match.owner.login;
-  gh.repo = match.name;
-  gh.branch = match.default_branch || 'main';
-  for (const m of ['', 'docs']) {
-    gh.map = m;
-    try { if (await ghGet('TB-Music-radio.html')) return true; } catch (e) {}
-  }
-  gh.map = '';
-  return true;
+  gh.owner = match.owner.login; gh.repo = match.name; gh.branch = match.default_branch || 'main';
+  for (const m of ['', 'docs']) { gh.map = m; try { if (await ghGet('TB-Music-radio.html')) return true; } catch (e) {} }
+  gh.map = ''; return true;
 }
 
 let afterSetup = null;
 function askToken(then) {
   afterSetup = then;
-  $('gToken').value = gh.token || '';
-  $('gErr').textContent = '';
+  $('gToken').value = gh.token || ''; $('gErr').textContent = '';
   $('setup').hidden = false;
 }
 $('instBtn').onclick = () => askToken(null);
 $('gCancel').onclick = () => { $('setup').hidden = true; };
 $('gConnect').onclick = async () => {
-  const btn = $('gConnect');
-  $('gErr').textContent = '';
+  const btn = $('gConnect'); $('gErr').textContent = '';
   const token = $('gToken').value.trim();
   if (!token) { $('gErr').textContent = 'Plak eerst je token.'; return; }
-  btn.disabled = true;
-  btn.textContent = 'Bezig…';
-  const prev = gh;
-  gh = { token };
+  btn.disabled = true; btn.textContent = 'Bezig…';
+  const prev = gh; gh = { token };
   try {
     let ok = false;
     if (!$('gExtra').hidden && $('gOwner').value.trim() && $('gRepo').value.trim()) {
-      gh.owner = $('gOwner').value.trim();
-      gh.repo = $('gRepo').value.trim().replace(/\.git$/, '');
-      const info = await ghReq('GET', '');
-      gh.branch = info.default_branch || 'main';
-      gh.map = '';
-      for (const m of ['', 'docs']) {
-        gh.map = m;
-        if (await ghGet('TB-Music-radio.html')) break;
-        gh.map = '';
-      }
+      gh.owner = $('gOwner').value.trim(); gh.repo = $('gRepo').value.trim().replace(/\.git$/, '');
+      const info = await ghReq('GET', ''); gh.branch = info.default_branch || 'main'; gh.map = '';
+      for (const m of ['', 'docs']) { gh.map = m; if (await ghGet('TB-Music-radio.html')) break; gh.map = ''; }
       ok = true;
     } else ok = await findRepo();
-    if (!ok) {
-      $('gExtra').hidden = false;
-      throw new Error('Ik kon je website-repository niet vinden. Vul hieronder je gebruikersnaam en de naam van de repository in.');
-    }
+    if (!ok) { $('gExtra').hidden = false; throw new Error('Ik kon je website-repository niet vinden. Vul hieronder je gebruikersnaam en de naam van de repository in.'); }
     try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch (e) {}
     $('setup').hidden = true;
     toast('Gekoppeld aan GitHub ✓');
-    if (afterSetup) {
-      const f = afterSetup;
-      afterSetup = null;
-      f();
-    }
-  } catch (e) {
-    if (!gh.owner) gh = prev;
-    $('gErr').textContent = e.message;
-  }
-  btn.disabled = false;
-  btn.textContent = 'Opslaan en publiceren';
+    if (afterSetup) { const f = afterSetup; afterSetup = null; f(); }
+  } catch (e) { if (!gh.owner) gh = prev; $('gErr').textContent = e.message; }
+  btn.disabled = false; btn.textContent = 'Opslaan en publiceren';
 };
 
-const pending = new Map();
-const toDelete = new Set();
+async function init() {
+  try { data = gh.token && gh.repo ? await loadFromGitHub() : await TB.loadSchedule(); }
+  catch (e) { try { data = await TB.loadSchedule(); } catch (e2) { data = TB.norm(); } }
+
+  const draft = loadDraft();
+  if (draft && (!draft.repo || !gh.repo || draft.repo === gh.owner + '/' + gh.repo)) {
+    data = TB.norm(draft.data);
+    toDelete.clear();
+    (draft.toDelete || []).forEach(file => toDelete.add(file));
+    const savedFiles = await loadPendingFiles();
+    savedFiles.forEach(file => {
+      if (data.library.some(track => track.file.endsWith(file.id) || track.file.includes(file.id))) {
+        pending.set(file.id, file.blob);
+      }
+    });
+    dirty = true;
+    $('publish').classList.add('dirty');
+    $('publish').textContent = '📡 Publiceren (wijzigingen)';
+    toast('Niet-gepubliceerde wijzigingen hersteld');
+  }
+  render();
+}
+
+/* ---------- Publiceren ---------- */
+const pending = new Map();   // nieuwe muziek die bij Publiceren wordt geüpload
+const toDelete = new Set();  // bestanden die bij Publiceren van GitHub gaan
 const DRAFT_KEY = 'tbmusic-admin-draft';
 
 function openDraftDb() {
@@ -437,7 +442,8 @@ async function savePendingFile(id, file) {
   try {
     const db = await openDraftDb();
     if (!db) return;
-    db.transaction('pending-files', 'readwrite').objectStore('pending-files').put({ id, blob: file });
+    const tx = db.transaction('pending-files', 'readwrite');
+    tx.objectStore('pending-files').put({ id, blob: file });
   } catch (e) {}
 }
 async function deletePendingFile(id) {
@@ -488,66 +494,31 @@ function markDirty() {
   $('publish').textContent = '📡 Publiceren (wijzigingen)';
   saveDraft();
 }
-
-async function init() {
-  try { data = gh.token && gh.repo ? await loadFromGitHub() : await TB.loadSchedule(); }
-  catch (e) {
-    try { data = await TB.loadSchedule(); }
-    catch (e2) { data = TB.norm(); }
-  }
-  const draft = loadDraft();
-  if (draft && (!draft.repo || !gh.repo || draft.repo === gh.owner + '/' + gh.repo)) {
-    data = TB.norm(draft.data);
-    toDelete.clear();
-    (draft.toDelete || []).forEach(file => toDelete.add(file));
-    const savedFiles = await loadPendingFiles();
-    savedFiles.forEach(file => {
-      if (data.library.some(track => track.file.endsWith(file.id) || track.file.includes(file.id))) {
-        pending.set(file.id, file.blob);
-      }
-    });
-    dirty = true;
-    $('publish').classList.add('dirty');
-    $('publish').textContent = '📡 Publiceren (wijzigingen)';
-    toast('Niet-gepubliceerde wijzigingen hersteld');
-  }
-  render();
-}
-
 async function publish() {
   if (!gh.token || !gh.repo) return askToken(publish);
-  const btn = $('publish');
-  btn.disabled = true;
+  const btn = $('publish'); btn.disabled = true;
   try {
-    let i = 0;
-    const total = pending.size;
+    let i = 0; const total = pending.size;
     for (const [id, f] of [...pending]) {
       i++;
       const t = data.library.find(x => x.id === id);
       if (!t) { pending.delete(id); continue; }
       btn.textContent = `Muziek uploaden ${i}/${total}…`;
-      await ghPut(t.file, await fileB64(f), 'T.B Music: ' + f.name,
-        p => { btn.textContent = `Muziek uploaden ${i}/${total} (${Math.round(p * 100)}%)`; });
+      btn.textContent = `Muziek uploaden ${i}/${total} (groot bestand)…`;
+      await ghPutLarge(t.file, await fileB64(f), 'T.B Music: ' + f.name);
       pending.delete(id);
       await deletePendingFile(id);
     }
-    for (const file of [...toDelete]) {
-      btn.textContent = 'Opruimen…';
-      try { await ghDelete(file, 'T.B Music: verwijderd'); } catch (e) {}
-      toDelete.delete(file);
-    }
+    for (const file of [...toDelete]) { btn.textContent = 'Opruimen…'; try { await ghDelete(file, 'T.B Music: verwijderd'); } catch (e) {} toDelete.delete(file); }
     btn.textContent = 'Publiceren…';
     const txt = '/* T.B Music planning - gepubliceerd ' + new Date().toLocaleString('nl-NL') + ' */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n';
     await ghPut('planning.js', textB64(txt), 'T.B Music: planning gepubliceerd');
     clearDraft();
-    dirty = false;
-    btn.classList.remove('dirty');
-    btn.textContent = '✓ Gepubliceerd';
+    dirty = false; btn.classList.remove('dirty'); btn.textContent = '✓ Gepubliceerd';
     toast('Gepubliceerd! Binnen 1-2 minuten speelt het op T.B Music');
     setTimeout(() => { if (!dirty) btn.textContent = '📡 Publiceren'; }, 3000);
   } catch (e) {
-    btn.textContent = '📡 Publiceren (wijzigingen)';
-    toast('Publiceren mislukt: ' + e.message, false);
+    btn.textContent = '📡 Publiceren (wijzigingen)'; toast('Publiceren mislukt: ' + e.message, false);
     if (/token/i.test(e.message)) askToken(publish);
   }
   btn.disabled = false;
@@ -556,23 +527,15 @@ $('publish').onclick = publish;
 
 /* ---------- Uploaden ---------- */
 const drop = $('drop');
-['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => {
-  e.preventDefault();
-  drop.classList.add('over');
-}));
-['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => {
-  e.preventDefault();
-  drop.classList.remove('over');
-}));
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
-$('files').onchange = e => {
-  handleFiles(e.target.files);
-  e.target.value = '';
-};
+$('files').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
 
+/* ---------- Titel en artiest uit het bestand lezen ---------- */
 function decText(bytes, enc) {
   try {
-    if (enc === 1) return new TextDecoder(bytes[0] === 0xFE && bytes[1] === 0xFF ? 'utf-16be' : 'utf-16le').decode(bytes).replace(/^﻿/, '');
+    if (enc === 1) { return new TextDecoder(bytes[0] === 0xFE && bytes[1] === 0xFF ? 'utf-16be' : 'utf-16le').decode(bytes).replace(/^﻿/, ''); }
     if (enc === 2) return new TextDecoder('utf-16be').decode(bytes);
     if (enc === 3) return new TextDecoder('utf-8').decode(bytes);
     return new TextDecoder('iso-8859-1').decode(bytes);
@@ -582,70 +545,47 @@ async function readTags(file) {
   const out = { title: '', artist: '' };
   try {
     const b = new Uint8Array(await file.slice(0, 600000).arrayBuffer());
-    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
+    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {                 // ID3v2 (mp3)
       const ver = b[3], size = ((b[6] & 127) << 21) | ((b[7] & 127) << 14) | ((b[8] & 127) << 7) | (b[9] & 127);
-      let p = 10;
-      const end = Math.min(10 + size, b.length);
+      let p = 10; const end = Math.min(10 + size, b.length);
       while (p + 10 < end) {
-        const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
-        if (!/^[A-Z0-9]{4}$/.test(id)) break;
-        const fs = ver === 4
-          ? ((b[p + 4] & 127) << 21) | ((b[p + 5] & 127) << 14) | ((b[p + 6] & 127) << 7) | (b[p + 7] & 127)
-          : (b[p + 4] * 16777216) + (b[p + 5] << 16) + (b[p + 6] << 8) + b[p + 7];
+        const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]); if (!/^[A-Z0-9]{4}$/.test(id)) break;
+        const fs = ver === 4 ? ((b[p + 4] & 127) << 21) | ((b[p + 5] & 127) << 14) | ((b[p + 6] & 127) << 7) | (b[p + 7] & 127)
+                             : (b[p + 4] * 16777216) + (b[p + 5] << 16) + (b[p + 6] << 8) + b[p + 7];
         if (!fs || p + 10 + fs > b.length) break;
         if (id === 'TIT2' || id === 'TPE1') {
           const t = decText(b.slice(p + 11, p + 10 + fs), b[p + 10]).replace(/\0/g, ' ').trim();
-          if (id === 'TIT2') out.title = t;
-          else out.artist = t;
+          if (id === 'TIT2') out.title = t; else out.artist = t;
         }
         p += 10 + fs;
       }
-    } else {
+    } else {                                                                   // ID3v1 (einde van mp3)
       const t = new Uint8Array(await file.slice(Math.max(0, file.size - 128)).arrayBuffer());
       if (t.length === 128 && t[0] === 0x54 && t[1] === 0x41 && t[2] === 0x47) {
-        out.title = decText(t.slice(3, 33), 0).replace(/\0/g, '').trim();
-        out.artist = decText(t.slice(33, 63), 0).replace(/\0/g, '').trim();
+        out.title = decText(t.slice(3, 33), 0).replace(/\0/g, '').trim(); out.artist = decText(t.slice(33, 63), 0).replace(/\0/g, '').trim();
       }
     }
-    if (!out.title && /\.(m4a|aac|mp4)$/i.test(file.name)) {
+    if (!out.title && /\.(m4a|aac|mp4)$/i.test(file.name)) {                    // m4a: ©nam / ©ART
       const txt = new TextDecoder('latin1').decode(b);
-      const grab = tag => {
-        const i = txt.indexOf(tag);
-        if (i < 0) return '';
-        const d = txt.indexOf('data', i);
-        if (d < 0 || d - i > 12) return '';
-        const len = ((b[i - 4] << 24) | (b[i - 3] << 16) | (b[i - 2] << 8) | b[i - 1]) - 16;
-        return len > 0 && len < 300 ? new TextDecoder('utf-8').decode(b.slice(d + 12, d + 12 + len)).trim() : '';
-      };
-      out.title = grab('\xA9nam');
-      out.artist = grab('\xA9ART');
+      const grab = tag => { const i = txt.indexOf(tag); if (i < 0) return ''; const d = txt.indexOf('data', i); if (d < 0 || d - i > 12) return '';
+        const len = ((b[i - 4] << 24) | (b[i - 3] << 16) | (b[i - 2] << 8) | b[i - 1]) - 16; return len > 0 && len < 300 ? new TextDecoder('utf-8').decode(b.slice(d + 12, d + 12 + len)).trim() : ''; };
+      out.title = grab('\xA9nam'); out.artist = grab('\xA9ART');
     }
   } catch (e) {}
-  if (!out.title) {
+  if (!out.title) {                                                            // bestandsnaam "Artiest - Titel"
     const n = file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
     const m = n.match(/^(.+?)\s+-\s+(.+)$/);
-    if (m) {
-      out.artist = out.artist || m[1].trim();
-      out.title = m[2].trim();
-    }
+    if (m) { out.artist = out.artist || m[1].trim(); out.title = m[2].trim(); }
   }
   return out;
 }
 
 function getDuration(file) {
   return new Promise(res => {
-    const a = new Audio();
-    const url = URL.createObjectURL(file);
+    const a = new Audio(); const url = URL.createObjectURL(file);
     a.preload = 'metadata';
-    a.onloadedmetadata = () => {
-      const d = a.duration;
-      URL.revokeObjectURL(url);
-      res(isFinite(d) ? d : 0);
-    };
-    a.onerror = () => {
-      URL.revokeObjectURL(url);
-      res(0);
-    };
+    a.onloadedmetadata = () => { const d = a.duration; URL.revokeObjectURL(url); res(isFinite(d) ? d : 0); };
+    a.onerror = () => { URL.revokeObjectURL(url); res(0); };
     a.src = url;
   });
 }
@@ -656,67 +596,45 @@ async function handleFiles(list) {
   const doel = dag === 'alle' ? TB.DAYS : dag === 'today' ? [TB.current(data).todayKey] : dag ? [dag] : [];
   let nieuw = 0;
   for (const f of [...list]) {
-    const row = document.createElement('div');
-    row.className = 'up';
+    const row = document.createElement('div'); row.className = 'up';
     row.innerHTML = `<span class="name">${TB.esc(f.name)}</span><progress max="100" value="0"></progress><span class="st muted">lengte bepalen…</span>`;
     $('uploads').prepend(row);
     const st = row.querySelector('.st'), pr = row.querySelector('progress');
-    const fail = msg => {
-      st.textContent = '✕ ' + msg;
-      st.style.color = 'var(--accent2)';
-    };
+    const fail = msg => { st.textContent = '✕ ' + msg; st.style.color = 'var(--accent2)'; };
     if (f.size > MAX_FILE_BYTES) { fail('bestand is groter dan 60 MB'); continue; }
     const duration = await getDuration(f);
     if (!duration) { fail('kan dit bestand niet lezen'); continue; }
     const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
     const id = Math.random().toString(36).slice(2, 10);
     const tg = await readTags(f);
-    data.library.push({
-      id,
-      file: 'muziek/' + id + '.' + ext,
-      name: f.name,
-      title: f.name.replace(/\.[^.]+$/, ''),
-      radioTitle: tg.title,
-      radioArtist: tg.artist,
-      duration: Math.round(duration * 1000) / 1000
-    });
+    data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, duration: Math.round(duration * 1000) / 1000 });
     pending.set(id, f);
     savePendingFile(id, f);
-    doel.forEach(k => data.days[k].push(id));
-    nieuw++;
-    pr.value = 100;
-    st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren';
-    st.style.color = 'var(--ok)';
-    markDirty();
-    render();
+    doel.forEach(k => data.days[k].push(id)); nieuw++;
+    pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren'; st.style.color = 'var(--ok)';
+    markDirty(); render();
   }
   if (nieuw) toast('Toegevoegd ✓ Tik rechtsboven op Publiceren');
 }
 
-function markDirty() {
-  dirty = true;
-  $('publish').classList.add('dirty');
-  $('publish').textContent = '📡 Publiceren (wijzigingen)';
-  saveDraft();
-}
-function scheduleSave() {
-  markDirty();
-  render();
-}
+function scheduleSave() { markDirty(); render(); }
 
+/* ---------- Weergave ---------- */
 function render() {
   const lib = new Map(data.library.map(t => [t.id, t]));
   const live = TB.current(data);
+
+  // Nu live
   $('nowbox').innerHTML = live.track
     ? `<span class="dot"></span> Nu live: <b>${TB.esc(live.track.title)}</b> (${TB.DAY_NAMES[live.dayKey]})`
     : '<span class="muted">Nu niets in de lucht</span>';
 
+  // Week
   $('week').innerHTML = TB.DAYS.map(k => {
     const ids = data.days[k];
     const total = ids.reduce((a, id) => a + (lib.get(id)?.duration || 0), 0);
     const items = ids.map((id, i) => {
-      const t = lib.get(id);
-      if (!t) return '';
+      const t = lib.get(id); if (!t) return '';
       const isLive = live.track && live.dayKey === k && live.index === i;
       return `<li draggable="true" data-day="${k}" data-i="${i}" class="${isLive ? 'live' : ''}">
         <div class="row1"><span class="num">${i + 1}</span><span class="tt">${TB.esc(t.title)}</span></div>
@@ -733,6 +651,7 @@ function render() {
     </div>`;
   }).join('');
 
+  // Bibliotheek
   const q = $('search').value.toLowerCase();
   const rows = data.library.filter(t => t.title.toLowerCase().includes(q));
   $('libcount').textContent = data.library.length + ' bestanden';
@@ -747,9 +666,9 @@ function render() {
 
 $('search').oninput = render;
 
+/* ---------- Acties ---------- */
 document.addEventListener('click', async e => {
-  const b = e.target.closest('button');
-  if (!b) return;
+  const b = e.target.closest('button'); if (!b) return;
   const li = b.closest('li[data-day]');
   if (li && b.dataset.act) {
     const k = li.dataset.day, i = +li.dataset.i, arr = data.days[k];
@@ -758,23 +677,13 @@ document.addEventListener('click', async e => {
     if (b.dataset.act === 'rm') arr.splice(i, 1);
     return scheduleSave();
   }
-  if (b.dataset.addto) {
-    data.days[b.dataset.addto].push(b.dataset.id);
-    toast('Toegevoegd aan ' + TB.DAY_NAMES[b.dataset.addto]);
-    return scheduleSave();
-  }
-  if (b.dataset.alldays) {
-    TB.DAYS.forEach(k => data.days[k].push(b.dataset.alldays));
-    toast('Toegevoegd aan alle dagen');
-    return scheduleSave();
-  }
+  if (b.dataset.addto) { data.days[b.dataset.addto].push(b.dataset.id); toast('Toegevoegd aan ' + TB.DAY_NAMES[b.dataset.addto]); return scheduleSave(); }
+  if (b.dataset.alldays) { TB.DAYS.forEach(k => data.days[k].push(b.dataset.alldays)); toast('Toegevoegd aan alle dagen'); return scheduleSave(); }
   if (b.dataset.copy) {
     const from = b.dataset.copy;
     const to = prompt('Naar welke dag kopiëren? Typ: ma, di, wo, do, vr, za, zo of "alle"\n(De lijst op die dag wordt vervangen.)');
     if (!to) return;
-    const targets = to.trim().toLowerCase() === 'alle'
-      ? TB.DAYS.filter(k => k !== from)
-      : [to.trim().toLowerCase().slice(0, 2)];
+    const targets = to.trim().toLowerCase() === 'alle' ? TB.DAYS.filter(k => k !== from) : [to.trim().toLowerCase().slice(0, 2)];
     if (!targets.every(k => TB.DAYS.includes(k))) return toast('Onbekende dag', false);
     targets.forEach(k => data.days[k] = [...data.days[from]]);
     return scheduleSave();
@@ -784,8 +693,7 @@ document.addEventListener('click', async e => {
     const nu = prompt('Zo staat het op de radio (Artiest - Titel).\nLaat leeg om alleen "T.B Music" te tonen:', t.radioTitle ? (t.radioArtist ? t.radioArtist + ' - ' : '') + t.radioTitle : '');
     if (nu === null) return;
     const m = nu.match(/^(.+?)\s+-\s+(.+)$/);
-    t.radioArtist = m ? m[1].trim() : '';
-    t.radioTitle = m ? m[2].trim() : nu.trim();
+    t.radioArtist = m ? m[1].trim() : ''; t.radioTitle = m ? m[2].trim() : nu.trim();
     return scheduleSave();
   }
   if (b.dataset.del) {
@@ -804,34 +712,24 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('change', e => {
   const k = e.target.dataset.add;
-  if (k && e.target.value) {
-    data.days[k].push(e.target.value);
-    scheduleSave();
-  }
+  if (k && e.target.value) { data.days[k].push(e.target.value); scheduleSave(); }
 });
 
+/* ---------- Slepen (ook tussen dagen) ---------- */
 document.addEventListener('dragstart', e => {
-  const li = e.target.closest('li[data-day]');
-  if (!li) return;
+  const li = e.target.closest('li[data-day]'); if (!li) return;
   dragInfo = { day: li.dataset.day, i: +li.dataset.i };
-  li.classList.add('dragging');
-  e.dataTransfer.effectAllowed = 'move';
+  li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move';
 });
 document.addEventListener('dragend', () => document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')));
-document.addEventListener('dragover', e => {
-  if (dragInfo && e.target.closest('.day')) e.preventDefault();
-});
+document.addEventListener('dragover', e => { if (dragInfo && e.target.closest('.day')) e.preventDefault(); });
 document.addEventListener('drop', e => {
-  const dayEl = e.target.closest('.day');
-  if (!dragInfo || !dayEl) return;
+  const dayEl = e.target.closest('.day'); if (!dragInfo || !dayEl) return;
   e.preventDefault();
   const toDay = dayEl.dataset.day;
   const overLi = e.target.closest('li[data-day]');
   let toIndex = overLi ? +overLi.dataset.i : data.days[toDay].length;
-  if (overLi) {
-    const r = overLi.getBoundingClientRect();
-    if (e.clientY > r.top + r.height / 2) toIndex++;
-  }
+  if (overLi) { const r = overLi.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) toIndex++; }
   const [id] = data.days[dragInfo.day].splice(dragInfo.i, 1);
   if (dragInfo.day === toDay && dragInfo.i < toIndex) toIndex--;
   data.days[toDay].splice(toIndex, 0, id);
@@ -839,9 +737,7 @@ document.addEventListener('drop', e => {
   scheduleSave();
 });
 
-setInterval(() => {
-  if (data && !dragInfo && document.activeElement.tagName !== 'SELECT') render();
-}, 15000);
+setInterval(() => { if (data && !dragInfo && document.activeElement.tagName !== 'SELECT') render(); }, 15000); // "Nu live" bijwerken
 init();
 </script>
 </body>
