@@ -386,13 +386,96 @@ $('gConnect').onclick = async () => {
 async function init() {
   try { data = gh.token && gh.repo ? await loadFromGitHub() : await TB.loadSchedule(); }
   catch (e) { try { data = await TB.loadSchedule(); } catch (e2) { data = TB.norm(); } }
+
+  const draft = loadDraft();
+  if (draft && (!draft.repo || !gh.repo || draft.repo === gh.owner + '/' + gh.repo)) {
+    data = TB.norm(draft.data);
+    toDelete.clear();
+    (draft.toDelete || []).forEach(file => toDelete.add(file));
+    const savedFiles = await loadPendingFiles();
+    savedFiles.forEach(file => {
+      if (data.library.some(track => track.file.endsWith(file.id) || track.file.includes(file.id))) {
+        pending.set(file.id, file.blob);
+      }
+    });
+    dirty = true;
+    $('publish').classList.add('dirty');
+    $('publish').textContent = '📡 Publiceren (wijzigingen)';
+    toast('Niet-gepubliceerde wijzigingen hersteld');
+  }
   render();
 }
 
 /* ---------- Publiceren ---------- */
 const pending = new Map();   // nieuwe muziek die bij Publiceren wordt geüpload
 const toDelete = new Set();  // bestanden die bij Publiceren van GitHub gaan
-function markDirty() { dirty = true; $('publish').classList.add('dirty'); $('publish').textContent = '📡 Publiceren (wijzigingen)'; }
+const DRAFT_KEY = 'tbmusic-admin-draft';
+
+function openDraftDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return resolve(null);
+    const r = indexedDB.open('tbmusic-admin', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('pending-files', { keyPath: 'id' });
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function savePendingFile(id, file) {
+  try {
+    const db = await openDraftDb();
+    if (!db) return;
+    const tx = db.transaction('pending-files', 'readwrite');
+    tx.objectStore('pending-files').put({ id, blob: file });
+  } catch (e) {}
+}
+async function deletePendingFile(id) {
+  try {
+    const db = await openDraftDb();
+    if (!db) return;
+    db.transaction('pending-files', 'readwrite').objectStore('pending-files').delete(id);
+  } catch (e) {}
+}
+async function loadPendingFiles() {
+  try {
+    const db = await openDraftDb();
+    if (!db) return [];
+    return await new Promise((resolve, reject) => {
+      const r = db.transaction('pending-files', 'readonly').objectStore('pending-files').getAll();
+      r.onsuccess = () => resolve(r.result.map(x => ({ id: x.id, blob: x.blob })));
+      r.onerror = () => reject(r.error);
+    });
+  } catch (e) { return []; }
+}
+async function clearPendingFiles() {
+  try {
+    const db = await openDraftDb();
+    if (!db) return;
+    db.transaction('pending-files', 'readwrite').objectStore('pending-files').clear();
+  } catch (e) {}
+}
+function saveDraft() {
+  if (!data) return;
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      repo: gh.owner && gh.repo ? gh.owner + '/' + gh.repo : '',
+      data,
+      toDelete: [...toDelete]
+    }));
+  } catch (e) {}
+}
+function loadDraft() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || null; } catch (e) { return null; }
+}
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  clearPendingFiles();
+}
+function markDirty() {
+  dirty = true;
+  $('publish').classList.add('dirty');
+  $('publish').textContent = '📡 Publiceren (wijzigingen)';
+  saveDraft();
+}
 async function publish() {
   if (!gh.token || !gh.repo) return askToken(publish);
   const btn = $('publish'); btn.disabled = true;
@@ -406,11 +489,13 @@ async function publish() {
       await ghPut(t.file, await fileB64(f), 'T.B Music: ' + f.name,
         p => { btn.textContent = `Muziek uploaden ${i}/${total} (${Math.round(p * 100)}%)`; });
       pending.delete(id);
+      await deletePendingFile(id);
     }
     for (const file of [...toDelete]) { btn.textContent = 'Opruimen…'; try { await ghDelete(file, 'T.B Music: verwijderd'); } catch (e) {} toDelete.delete(file); }
     btn.textContent = 'Publiceren…';
     const txt = '/* T.B Music planning - gepubliceerd ' + new Date().toLocaleString('nl-NL') + ' */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n';
     await ghPut('planning.js', textB64(txt), 'T.B Music: planning gepubliceerd');
+    clearDraft();
     dirty = false; btn.classList.remove('dirty'); btn.textContent = '✓ Gepubliceerd';
     toast('Gepubliceerd! Binnen 1-2 minuten speelt het op T.B Music');
     setTimeout(() => { if (!dirty) btn.textContent = '📡 Publiceren'; }, 3000);
@@ -421,7 +506,6 @@ async function publish() {
   btn.disabled = false;
 }
 $('publish').onclick = publish;
-window.addEventListener('beforeunload', e => { if (dirty || pending.size) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- Uploaden ---------- */
 const drop = $('drop');
@@ -506,6 +590,7 @@ async function handleFiles(list) {
     const tg = await readTags(f);
     data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, duration: Math.round(duration * 1000) / 1000 });
     pending.set(id, f);
+    savePendingFile(id, f);
     doel.forEach(k => data.days[k].push(id)); nieuw++;
     pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren'; st.style.color = 'var(--ok)';
     markDirty(); render();
@@ -597,7 +682,10 @@ document.addEventListener('click', async e => {
     if (!confirm(`"${t.title}" verwijderen? Het wordt ook uit alle dagen gehaald.`)) return;
     data.library = data.library.filter(x => x.id !== t.id);
     TB.DAYS.forEach(k => data.days[k] = data.days[k].filter(x => x !== t.id));
-    if (pending.has(t.id)) pending.delete(t.id); else toDelete.add(t.file);
+    if (pending.has(t.id)) {
+      pending.delete(t.id);
+      deletePendingFile(t.id);
+    } else toDelete.add(t.file);
     toast('Verwijderd. Tik op Publiceren');
     return scheduleSave();
   }
