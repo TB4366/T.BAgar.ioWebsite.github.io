@@ -1,4 +1,4 @@
-/* T.B Music planning - gepubliceerd 11-12-2026, 10:45:52 */
+/* T.B Music planning - gepubliceerd 14-12-2026, 19:06:32 */
 window.TB_PLANNING = {
  "library": [
   {
@@ -14,10 +14,19 @@ window.TB_PLANNING = {
    "name": "copy_2349FF0A-8FF0-4E1B-AA8E-BA7DFD8083FF(1).mp3",
    "title": "copy_2349FF0A-8FF0-4E1B-AA8E-BA7DFD8083FF(1)",
    "duration": 3901.858
+  },
+  {
+   "id": "ygmyopnv",
+   "file": "muziek/ygmyopnv.mp3",
+   "name": "copy_AEF0D707-667B-4DB1-A9F3-5A99D39DEBA2(1).mp3",
+   "title": "copy_AEF0D707-667B-4DB1-A9F3-5A99D39DEBA2(1)",
+   "duration": 2938.41
   }
  ],
  "days": {
-  "ma": [],
+  "ma": [
+   "ygmyopnv"
+  ],
   "di": [],
   "wo": [],
   "do": [],
