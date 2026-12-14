@@ -314,6 +314,22 @@ async function ghPut(p, base64, message, onProgress) {
     x.send(body);
   });
 }
+async function ghPutLarge(p, base64, message) {
+  const refPath = '/git/ref/heads/' + encPath(gh.branch);
+  const ref = await ghReq('GET', refPath);
+  const parent = await ghReq('GET', '/git/commits/' + encodeURIComponent(ref.object.sha));
+  const blob = await ghReq('POST', '/git/blobs', { content: base64, encoding: 'base64' });
+  const tree = await ghReq('POST', '/git/trees', {
+    base_tree: parent.tree.sha,
+    tree: [{ path: ghPath(p), mode: '100644', type: 'blob', sha: blob.sha }]
+  });
+  const commit = await ghReq('POST', '/git/commits', {
+    message,
+    tree: tree.sha,
+    parents: [ref.object.sha]
+  });
+  return ghReq('PATCH', refPath, { sha: commit.sha, force: false });
+}
 async function ghDelete(p, message) {
   const old = await ghGet(p); if (!old) return;
   await ghReq('DELETE', '/contents/' + encPath(ghPath(p)), { message, sha: old.sha, branch: gh.branch });
@@ -488,8 +504,8 @@ async function publish() {
       const t = data.library.find(x => x.id === id);
       if (!t) { pending.delete(id); continue; }
       btn.textContent = `Muziek uploaden ${i}/${total}…`;
-      await ghPut(t.file, await fileB64(f), 'T.B Music: ' + f.name,
-        p => { btn.textContent = `Muziek uploaden ${i}/${total} (${Math.round(p * 100)}%)`; });
+      btn.textContent = `Muziek uploaden ${i}/${total} (groot bestand)…`;
+      await ghPutLarge(t.file, await fileB64(f), 'T.B Music: ' + f.name);
       pending.delete(id);
       await deletePendingFile(id);
     }
