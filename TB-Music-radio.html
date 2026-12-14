@@ -199,7 +199,7 @@ const TB = (() => {
 <script>
 const $ = id => document.getElementById(id);
 const audio = $('audio'), player = $('player');
-let data = null, on = false, cur = null, tuning = false;
+let data = null, pendingData = null, on = false, cur = null, tuning = false;
 function showTrack(t) {
   const song = (t && t.radioTitle || '').trim(), artist = (t && t.radioArtist || '').trim();
   $('title').textContent = song || 'T.B Music';
@@ -211,7 +211,15 @@ audio.volume = +$('vol').value;
 $('vol').oninput = e => audio.volume = +e.target.value;
 
 async function refresh() {
-  try { data = await TB.loadSchedule();  }
+  try {
+    const latest = await TB.loadSchedule();
+    if (on && data && !audio.paused) pendingData = latest;
+    else {
+      data = latest;
+      pendingData = null;
+      if (on) tune();
+    }
+  }
   catch (e) {
     if (!data && on) {
       $('state').textContent = '⚠ Er is nog niets gepubliceerd';
@@ -268,6 +276,12 @@ async function tune() {
     tuning = false; return;
   }
   if (audio.error || fout) {
+    if (pendingData) {
+      data = pendingData;
+      pendingData = null;
+      tuning = false;
+      return tune();
+    }
     $('state').textContent = '⚠ Muziekbestand kon niet laden';
     audio.muted = false; tuning = false;
     setTimeout(tune, 15000);
@@ -286,7 +300,14 @@ async function tune() {
   
 }
 
-audio.addEventListener('ended', () => { tuning = false; tune(); });  // direct door naar het volgende nummer
+audio.addEventListener('ended', () => {
+  if (pendingData) {
+    data = pendingData;
+    pendingData = null;
+  }
+  tuning = false;
+  tune();
+});  // pas een nieuwe planning toe zodra het nummer klaar is
 audio.addEventListener('playing', () => player.classList.add('playing'));
 audio.addEventListener('pause', () => player.classList.remove('playing'));
 audio.addEventListener('waiting', () => player.classList.remove('playing'));
@@ -319,7 +340,7 @@ setInterval(() => {
   if (Math.abs(audio.currentTime - c.position) > 4) audio.currentTime = c.position; // te ver uit de pas
 }, 15000);
 
-setInterval(refresh, 60000); // wijzigingen uit de admin ophalen
+setInterval(refresh, 15000); // wijzigingen uit de admin ophalen
 
 
 refresh();
