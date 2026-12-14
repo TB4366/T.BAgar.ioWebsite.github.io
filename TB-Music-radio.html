@@ -200,6 +200,7 @@ const TB = (() => {
 const $ = id => document.getElementById(id);
 const audio = $('audio'), player = $('player');
 let data = null, pendingData = null, on = false, cur = null, tuning = false;
+let activeBlobUrl = null, activeBlobTrackId = null;
 function showTrack(t) {
   const song = (t && t.radioTitle || '').trim(), artist = (t && t.radioArtist || '').trim();
   $('title').textContent = song || 'T.B Music';
@@ -246,6 +247,32 @@ const waitFor = (events, ms) => new Promise(res => {
   events.forEach(e => audio.addEventListener(e, done));
 });
 
+async function trackSource(track) {
+  if (!Array.isArray(track.segments) || !track.segments.length) {
+    return new URL(track.file, location.href).href;
+  }
+  if (activeBlobTrackId === track.id && activeBlobUrl) return activeBlobUrl;
+  const chunks = [];
+  for (const path of track.segments) {
+    const response = await fetch(new URL(path, location.href), { cache: 'no-store' });
+    if (!response.ok) throw new Error('Muziekdeel kon niet worden geladen (' + response.status + ')');
+    chunks.push(await response.blob());
+  }
+  return URL.createObjectURL(new Blob(chunks, { type: track.mimeType || 'audio/mpeg' }));
+}
+function setTrackSource(src, track) {
+  audio.src = src;
+  if (src.startsWith('blob:')) {
+    if (activeBlobUrl && activeBlobUrl !== src) URL.revokeObjectURL(activeBlobUrl);
+    activeBlobUrl = src;
+    activeBlobTrackId = track.id;
+  } else if (activeBlobUrl) {
+    URL.revokeObjectURL(activeBlobUrl);
+    activeBlobUrl = null;
+    activeBlobTrackId = null;
+  }
+}
+
 // Stem af op het live moment.
 // Belangrijk: play() wordt METEEN aangeroepen (geen wachten ervoor), anders blokkeert iPhone/iPad het geluid.
 async function tune() {
@@ -263,12 +290,31 @@ async function tune() {
   }
   showTrack(c.track);
   $('state').textContent = 'Verbinden…';
-  const src = new URL(c.track.file, location.href).href;
-  if (audio.src !== src) audio.src = src;
+  const segmented = Array.isArray(c.track.segments) && c.track.segments.length > 0;
+  const src = segmented ? SILENT : new URL(c.track.file, location.href).href;
+  if (audio.src !== src) {
+    if (segmented) audio.src = src;
+    else setTrackSource(src, c.track);
+  }
+  audio.loop = segmented;
   audio.muted = true;                 // stil tot we op het live moment staan
   const playing = audio.play();       // direct starten
   let fout = null;
   try { await playing; blocked = false; } catch (e) { fout = e; }
+
+  if (!fout && segmented) {
+    try {
+      const fullSrc = await trackSource(c.track);
+      if (!on) {
+        if (fullSrc.startsWith('blob:') && fullSrc !== activeBlobUrl) URL.revokeObjectURL(fullSrc);
+        tuning = false;
+        return;
+      }
+      audio.loop = false;
+      setTrackSource(fullSrc, c.track);
+      await audio.play();
+    } catch (e) { fout = e; }
+  }
 
   if (fout && fout.name === 'NotAllowedError') {
     blocked = true; audio.muted = false;
@@ -276,6 +322,8 @@ async function tune() {
     tuning = false; return;
   }
   if (audio.error || fout) {
+    audio.pause();
+    audio.loop = false;
     if (pendingData) {
       data = pendingData;
       pendingData = null;
@@ -301,6 +349,7 @@ async function tune() {
 }
 
 audio.addEventListener('ended', () => {
+  if (tuning) return;
   if (pendingData) {
     data = pendingData;
     pendingData = null;
@@ -327,6 +376,8 @@ $('power').onclick = () => {
   } else {
     blocked = false;
     audio.pause(); audio.removeAttribute('src'); audio.load();
+    if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+    activeBlobUrl = null; activeBlobTrackId = null;
     $('state').textContent = 'Druk op de knop om live te luisteren';
     $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
   }
