@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+p<!DOCTYPE html>
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
@@ -72,15 +72,10 @@
     <div class="state" id="state">Druk op de knop om live te luisteren</div>
     <div class="title" id="title">—</div>
     <div class="meta" id="meta">&nbsp;</div>
-    <div class="bar"><div id="prog"></div></div>
-    <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
     <div class="eq"><b></b><b></b><b></b><b></b><b></b></div>
     <div class="vol">🔈 <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"> 🔊</div>
   </section>
 
-  <h2>Programma</h2>
-  <div class="tabs" id="tabs"></div>
-  <ol class="prog" id="list"></ol>
 
   <footer>© T.B Music</footer>
 </div>
@@ -204,18 +199,23 @@ const TB = (() => {
 <script>
 const $ = id => document.getElementById(id);
 const audio = $('audio'), player = $('player');
-let data = null, on = false, cur = null, tuning = false, viewDay = null;
+let data = null, on = false, cur = null, tuning = false;
+function showTrack(t) {
+  const song = (t && t.radioTitle || '').trim(), artist = (t && t.radioArtist || '').trim();
+  $('title').textContent = song || 'T.B Music';
+  $('meta').textContent = song ? artist : '';
+  if (!$('meta').textContent) $('meta').innerHTML = '&nbsp;';
+}
 
 audio.volume = +$('vol').value;
 $('vol').oninput = e => audio.volume = +e.target.value;
 
 async function refresh() {
-  try { data = await TB.loadSchedule(); renderProgram(); }
+  try { data = await TB.loadSchedule();  }
   catch (e) {
     if (!data && on) {
       $('state').textContent = '⚠ Er is nog niets gepubliceerd';
-      $('title').textContent = 'Geen planning';
-      $('meta').textContent = 'Open de admin, voeg muziek toe en klik rechtsboven op Publiceren.';
+      $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
     }
   }
 }
@@ -247,17 +247,13 @@ async function tune() {
   cur = c;
   if (!c.track) {
     audio.pause();
-    $('title').textContent = 'Geen uitzending';
-    $('meta').textContent = data.library.length
-      ? 'Er staat op ' + TB.DAY_NAMES[c.todayKey] + ' niets ingepland. Zet in de admin nummers op deze dag en klik op Publiceren.'
-      : 'Er staat nog geen muziek op de radio. Voeg muziek toe in de admin en klik op Publiceren.';
+    $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
     $('state').textContent = 'Wachten op muziek…';
-    tuning = false; renderProgram();
+    tuning = false; 
     setTimeout(tune, 10000);
     return;
   }
-  $('title').textContent = c.track.title;
-  $('meta').textContent = (c.overflow ? 'Afsluiter van ' : '') + TB.DAY_NAMES[c.dayKey] + ' · nummer ' + (c.index + 1) + ' van ' + c.list.length;
+  showTrack(c.track);
   $('state').textContent = 'Verbinden…';
   const src = new URL(c.track.file, location.href).href;
   if (audio.src !== src) audio.src = src;
@@ -273,7 +269,6 @@ async function tune() {
   }
   if (audio.error || fout) {
     $('state').textContent = '⚠ Muziekbestand kon niet laden';
-    $('meta').textContent = 'De radio zoekt: ' + decodeURIComponent(c.track.file) + '. Net gepubliceerd? Wacht 1-2 minuten, GitHub is dan nog bezig.';
     audio.muted = false; tuning = false;
     setTimeout(tune, 15000);
     return;
@@ -288,7 +283,7 @@ async function tune() {
   audio.muted = false;
   $('state').textContent = 'Je luistert live naar T.B Music';
   tuning = false;
-  renderProgram();
+  
 }
 
 audio.addEventListener('ended', () => { tuning = false; tune(); });  // direct door naar het volgende nummer
@@ -312,20 +307,11 @@ $('power').onclick = () => {
     blocked = false;
     audio.pause(); audio.removeAttribute('src'); audio.load();
     $('state').textContent = 'Druk op de knop om live te luisteren';
-    $('title').textContent = '—'; $('meta').innerHTML = '&nbsp;';
-    $('prog').style.width = '0'; $('pos').textContent = '0:00'; $('dur').textContent = '0:00';
+    $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
   }
 };
 
-// Voortgang + bewaken dat we live blijven
-setInterval(() => {
-  if (!on || !cur || !cur.track || tuning) return;
-  const d = audio.duration || cur.track.duration;
-  $('pos').textContent = TB.fmtTime(audio.currentTime);
-  $('dur').textContent = TB.fmtTime(d);
-  $('prog').style.width = Math.min(100, audio.currentTime / d * 100) + '%';
-}, 500);
-
+// Bewaken dat we live blijven
 setInterval(() => {
   if (!on || !data || tuning || audio.paused) return;
   const c = TB.current(data);
@@ -335,22 +321,6 @@ setInterval(() => {
 
 setInterval(refresh, 60000); // wijzigingen uit de admin ophalen
 
-// Programma per dag
-function renderProgram() {
-  if (!data) return;
-  const live = TB.current(data);
-  if (!viewDay) viewDay = live.todayKey;
-  $('tabs').innerHTML = TB.DAYS.map(k =>
-    `<button data-k="${k}" class="${k === viewDay ? 'act' : ''} ${k === live.todayKey ? 'today' : ''}">${TB.DAY_NAMES[k]}</button>`).join('');
-  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { viewDay = b.dataset.k; renderProgram(); });
-  const list = TB.playlist(data, viewDay);
-  if (!list.length) { $('list').innerHTML = '<div class="empty">Nog niets ingepland op ' + TB.DAY_NAMES[viewDay] + '</div>'; return; }
-  const total = list.reduce((a, t) => a + t.duration, 0);
-  $('list').innerHTML = list.map((t, i) => {
-    const isNow = on && live.track && live.dayKey === viewDay && live.index === i;
-    return `<li class="${isNow ? 'now' : ''}"><span class="n">${i + 1}</span><span class="t">${TB.esc(t.title)}</span><span class="d">${TB.fmtTime(t.duration)}</span></li>`;
-  }).join('') + `<li><span class="n"></span><span class="t" style="color:var(--muted)">Totaal (herhaalt de hele dag)</span><span class="d">${TB.fmtTime(total)}</span></li>`;
-}
 
 refresh();
 </script>
