@@ -1,13 +1,6 @@
-/* T.B Music planning - gepubliceerd 14-12-2026, 19:06:32 */
+/* T.B Music planning - gepubliceerd 14-12-2026, 23:03:18 */
 window.TB_PLANNING = {
  "library": [
-  {
-   "id": "5w1xowey",
-   "file": "muziek/5w1xowey.mp4",
-   "name": "ScreenRecording_12-11-2026 10-20-51_1.mp4",
-   "title": "ScreenRecording_12-11-2026 10-20-51_1",
-   "duration": 25.082
-  },
   {
    "id": "pz9of1h0",
    "file": "muziek/pz9of1h0.mp3",
@@ -21,11 +14,94 @@ window.TB_PLANNING = {
    "name": "copy_AEF0D707-667B-4DB1-A9F3-5A99D39DEBA2(1).mp3",
    "title": "copy_AEF0D707-667B-4DB1-A9F3-5A99D39DEBA2(1)",
    "duration": 2938.41
+  },
+  {
+   "id": "untvbo2q",
+   "file": "muziek/untvbo2q/deel-001.bin",
+   "name": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5.mp3",
+   "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "duration": 1737.091,
+   "segments": [
+    "muziek/untvbo2q/deel-001.bin",
+    "muziek/untvbo2q/deel-002.bin",
+    "muziek/untvbo2q/deel-003.bin",
+    "muziek/untvbo2q/deel-004.bin",
+    "muziek/untvbo2q/deel-005.bin",
+    "muziek/untvbo2q/deel-006.bin",
+    "muziek/untvbo2q/deel-007.bin",
+    "muziek/untvbo2q/deel-008.bin",
+    "muziek/untvbo2q/deel-009.bin",
+    "muziek/untvbo2q/deel-010.bin",
+    "muziek/untvbo2q/deel-011.bin",
+    "muziek/untvbo2q/deel-012.bin",
+    "muziek/untvbo2q/deel-013.bin",
+    "muziek/untvbo2q/deel-014.bin",
+    "muziek/untvbo2q/deel-015.bin",
+    "muziek/untvbo2q/deel-016.bin",
+    "muziek/untvbo2q/deel-017.bin",
+    "muziek/untvbo2q/deel-018.bin",
+    "muziek/untvbo2q/deel-019.bin",
+    "muziek/untvbo2q/deel-020.bin",
+    "muziek/untvbo2q/deel-021.bin",
+    "muziek/untvbo2q/deel-022.bin",
+    "muziek/untvbo2q/deel-023.bin",
+    "muziek/untvbo2q/deel-024.bin",
+    "muziek/untvbo2q/deel-025.bin",
+    "muziek/untvbo2q/deel-026.bin",
+    "muziek/untvbo2q/deel-027.bin",
+    "muziek/untvbo2q/deel-028.bin",
+    "muziek/untvbo2q/deel-029.bin",
+    "muziek/untvbo2q/deel-030.bin",
+    "muziek/untvbo2q/deel-031.bin",
+    "muziek/untvbo2q/deel-032.bin",
+    "muziek/untvbo2q/deel-033.bin",
+    "muziek/untvbo2q/deel-034.bin"
+   ],
+   "mimeType": "audio/mpeg"
+  },
+  {
+   "id": "6fiokey3",
+   "file": "muziek/6fiokey3.mp3",
+   "name": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2).mp3",
+   "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "duration": 1737.091
+  },
+  {
+   "id": "rtsyzt39",
+   "file": "muziek/rtsyzt39.mp3",
+   "name": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2).mp3",
+   "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "duration": 1737.091
+  },
+  {
+   "id": "72kf48ji",
+   "file": "muziek/72kf48ji/deel-001.bin",
+   "name": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2).mp3",
+   "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "duration": 1737.091,
+   "segments": [
+    "muziek/72kf48ji/deel-001.bin",
+    "muziek/72kf48ji/deel-002.bin",
+    "muziek/72kf48ji/deel-003.bin",
+    "muziek/72kf48ji/deel-004.bin",
+    "muziek/72kf48ji/deel-005.bin",
+    "muziek/72kf48ji/deel-006.bin",
+    "muziek/72kf48ji/deel-007.bin"
+   ],
+   "mimeType": "audio/mpeg"
   }
  ],
  "days": {
   "ma": [
-   "ygmyopnv"
+   "72kf48ji"
   ],
   "di": [],
   "wo": [],
