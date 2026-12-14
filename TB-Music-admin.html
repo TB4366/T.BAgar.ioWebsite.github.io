@@ -314,21 +314,9 @@ async function ghPut(p, base64, message, onProgress) {
     x.send(body);
   });
 }
-async function ghPutLarge(p, base64, message) {
-  const refPath = '/git/ref/heads/' + encPath(gh.branch);
-  const ref = await ghReq('GET', refPath);
-  const parent = await ghReq('GET', '/git/commits/' + encodeURIComponent(ref.object.sha));
-  const blob = await ghReq('POST', '/git/blobs', { content: base64, encoding: 'base64' });
-  const tree = await ghReq('POST', '/git/trees', {
-    base_tree: parent.tree.sha,
-    tree: [{ path: ghPath(p), mode: '100644', type: 'blob', sha: blob.sha }]
-  });
-  const commit = await ghReq('POST', '/git/commits', {
-    message,
-    tree: tree.sha,
-    parents: [ref.object.sha]
-  });
-  return ghReq('PATCH', refPath, { sha: commit.sha, force: false });
+function fileB64(file) {
+  return new Promise((res, rej) => { const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('Kon bestand niet lezen')); r.readAsDataURL(file); });
 }
 async function ghDelete(p, message) {
   const old = await ghGet(p); if (!old) return;
@@ -336,10 +324,6 @@ async function ghDelete(p, message) {
 }
 const textB64 = t => btoa(unescape(encodeURIComponent(t)));
 const b64Text = b => decodeURIComponent(escape(atob(b.replace(/\s/g, ''))));
-function fileB64(file) {
-  return new Promise((res, rej) => { const r = new FileReader();
-    r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('Kon bestand niet lezen')); r.readAsDataURL(file); });
-}
 
 async function loadFromGitHub() {
   const f = await ghGet('planning.js');
@@ -503,19 +487,36 @@ async function publish() {
       i++;
       const t = data.library.find(x => x.id === id);
       if (!t) { pending.delete(id); continue; }
-      btn.textContent = `Muziek uploaden ${i}/${total}…`;
-      btn.textContent = `Muziek uploaden ${i}/${total} (groot bestand)…`;
-      await ghPutLarge(t.file, await fileB64(f), 'T.B Music: ' + f.name);
+      const partCount = Math.ceil(f.size / UPLOAD_CHUNK_BYTES);
+      t.segments = Array.from({ length: partCount }, (_, part) =>
+        `muziek/${id}/deel-${String(part + 1).padStart(3, '0')}.bin`);
+      t.file = t.segments[0];
+      t.mimeType = f.type || 'audio/mpeg';
+      saveDraft();
+      for (let part = 0; part < partCount; part++) {
+        const start = part * UPLOAD_CHUNK_BYTES;
+        const chunk = f.slice(start, Math.min(start + UPLOAD_CHUNK_BYTES, f.size));
+        btn.textContent = `Muziek uploaden ${i}/${total} · deel ${part + 1}/${partCount}…`;
+        await ghPut(t.segments[part], await fileB64(chunk), `T.B Music: ${f.name} (${part + 1}/${partCount})`,
+          p => {
+            const overall = Math.round(((start + p * chunk.size) / f.size) * 100);
+            btn.textContent = `Muziek uploaden ${i}/${total} (${overall}%)`;
+          });
+      }
       pending.delete(id);
       await deletePendingFile(id);
     }
-    for (const file of [...toDelete]) { btn.textContent = 'Opruimen…'; try { await ghDelete(file, 'T.B Music: verwijderd'); } catch (e) {} toDelete.delete(file); }
+    for (const file of [...toDelete]) {
+      btn.textContent = 'Opruimen…';
+      await ghDelete(file, 'T.B Music: verwijderd');
+      toDelete.delete(file);
+    }
     btn.textContent = 'Publiceren…';
     const txt = '/* T.B Music planning - gepubliceerd ' + new Date().toLocaleString('nl-NL') + ' */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n';
     await ghPut('planning.js', textB64(txt), 'T.B Music: planning gepubliceerd');
     clearDraft();
     dirty = false; btn.classList.remove('dirty'); btn.textContent = '✓ Gepubliceerd';
-    toast('Gepubliceerd! Binnen 1-2 minuten speelt het op T.B Music');
+    toast('Gepubliceerd! De radio werkt de wijzigingen binnen maximaal 2 minuten bij.');
     setTimeout(() => { if (!dirty) btn.textContent = '📡 Publiceren'; }, 3000);
   } catch (e) {
     btn.textContent = '📡 Publiceren (wijzigingen)'; toast('Publiceren mislukt: ' + e.message, false);
@@ -590,7 +591,8 @@ function getDuration(file) {
   });
 }
 
-const MAX_FILE_BYTES = 60 * 1024 * 1024;
+const MAX_FILE_BYTES = 60 * 1000 * 1000;
+const UPLOAD_CHUNK_BYTES = 2 * 1024 * 1024;
 async function handleFiles(list) {
   const dag = $('uploadDay').value;
   const doel = dag === 'alle' ? TB.DAYS : dag === 'today' ? [TB.current(data).todayKey] : dag ? [dag] : [];
@@ -601,7 +603,10 @@ async function handleFiles(list) {
     $('uploads').prepend(row);
     const st = row.querySelector('.st'), pr = row.querySelector('progress');
     const fail = msg => { st.textContent = '✕ ' + msg; st.style.color = 'var(--accent2)'; };
-    if (f.size > MAX_FILE_BYTES) { fail('bestand is groter dan 60 MB'); continue; }
+    if (f.size > MAX_FILE_BYTES) {
+      fail(`bestand is ${(f.size / 1000000).toFixed(2)} MB; maximaal 60 MB`);
+      continue;
+    }
     const duration = await getDuration(f);
     if (!duration) { fail('kan dit bestand niet lezen'); continue; }
     const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
@@ -611,7 +616,7 @@ async function handleFiles(list) {
     pending.set(id, f);
     savePendingFile(id, f);
     doel.forEach(k => data.days[k].push(id)); nieuw++;
-    pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren'; st.style.color = 'var(--ok)';
+    pr.value = 100; st.textContent = `✓ ${TB.fmtTime(duration)} · ${(f.size / 1000000).toFixed(2)} MB · klaar om te publiceren`; st.style.color = 'var(--ok)';
     markDirty(); render();
   }
   if (nieuw) toast('Toegevoegd ✓ Tik rechtsboven op Publiceren');
@@ -704,7 +709,8 @@ document.addEventListener('click', async e => {
     if (pending.has(t.id)) {
       pending.delete(t.id);
       deletePendingFile(t.id);
-    } else toDelete.add(t.file);
+    }
+    (t.segments || [t.file]).forEach(file => toDelete.add(file));
     toast('Verwijderd. Tik op Publiceren');
     return scheduleSave();
   }
