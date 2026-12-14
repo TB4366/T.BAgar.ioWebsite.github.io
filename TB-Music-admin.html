@@ -76,21 +76,28 @@
     <button class="primary" onclick="location.reload()" style="margin-top:12px">Opnieuw proberen</button>
   </div>
 
-  <div id="setup" class="card setup" hidden style="max-width:640px;margin:6vh auto">
-    <div class="logo">T.B <span>Music</span><small>ADMIN</small></div>
-    <p class="muted" style="margin:8px 0 4px">Eenmalig instellen: koppel de admin aan de GitHub-repository van je website. Daarna zet de admin je muziek zelf op je site.</p>
-    <label>GitHub-gebruikersnaam</label><input type="text" id="gOwner" placeholder="bijv. tbagario" autocomplete="off">
-    <label>Naam van de repository</label><input type="text" id="gRepo" placeholder="bijv. tbagario.com" autocomplete="off">
-    <div class="hint">Te zien in je adres op github.com: github.com/<b>gebruikersnaam</b>/<b>repository</b></div>
-    <label>Map in de repository (meestal leeg laten)</label><input type="text" id="gMap" placeholder="leeg = hoofdmap" autocomplete="off">
-    <div class="hint">De map waar TB-Music-radio.html staat. Staat hij naast index.html? Laat dit dan leeg.</div>
-    <label>GitHub-token</label><input type="password" id="gToken" placeholder="github_pat_..." autocomplete="off">
-    <div class="hint">Maak je op github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens. Kies alleen deze repository en zet <b>Contents</b> op <b>Read and write</b>. Het token blijft alleen in deze browser.</div>
-    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="gConnect">Verbinden</button><button id="gCancel" hidden>Annuleren</button></div>
+  <div id="setup" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;overflow:auto;padding:16px">
+   <div class="card setup" style="max-width:560px;margin:8vh auto">
+    <h2>Eén keer toestemming geven</h2>
+    <p class="muted">Om je muziek op tbagario.com te zetten heeft de admin één keer een sleutel (token) van GitHub nodig. Daarna nooit meer.</p>
+    <ol class="muted" style="padding-left:18px;line-height:1.7;margin-top:8px">
+      <li>Tik op <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" style="color:var(--accent)">deze link</a> (je bent dan op GitHub).</li>
+      <li>Geef het een naam, bijv. <b>T.B Music</b>, en zet <b>Expiration</b> op <b>No expiration</b>.</li>
+      <li>Bij <b>Repository access</b>: kies <b>Only select repositories</b> en kies je website.</li>
+      <li>Bij <b>Permissions</b> → <b>Contents</b>: kies <b>Read and write</b>.</li>
+      <li>Tik op <b>Generate token</b>, kopieer hem en plak hem hieronder.</li>
+    </ol>
+    <label>Token</label><input type="password" id="gToken" placeholder="github_pat_..." autocomplete="off">
+    <div id="gExtra" hidden>
+      <label>GitHub-gebruikersnaam</label><input type="text" id="gOwner" autocomplete="off">
+      <label>Naam van de repository</label><input type="text" id="gRepo" autocomplete="off">
+    </div>
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="gConnect">Opslaan en publiceren</button><button id="gCancel">Annuleren</button></div>
     <div class="err" id="gErr" style="margin-top:10px"></div>
+   </div>
   </div>
 
-  <div id="app" hidden>
+  <div id="app">
     <div class="top">
       <div class="logo">T.B <span>Music</span><small>ADMIN</small></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -275,7 +282,7 @@ function ghFout(status, msg) {
   if (status === 403) return 'Het token mag niet schrijven. Zet bij het token "Contents" op "Read and write".';
   if (status === 404) return 'Repository niet gevonden, of het token heeft geen toegang tot deze repository.';
   if (status === 409) return 'GitHub was nog bezig. Probeer het over een paar seconden opnieuw.';
-  if (status === 413 || status === 422) return 'GitHub weigert dit bestand (te groot of ongeldig). ' + (msg || '');
+  if (status === 413 || status === 422) return 'GitHub weigert dit bestand, waarschijnlijk te groot. Splits het in 2 delen. ' + (msg || '');
   return 'GitHub-fout ' + status + ': ' + (msg || 'onbekend');
 }
 async function ghReq(method, p, body) {
@@ -301,7 +308,7 @@ async function ghPut(p, base64, message, onProgress) {
     if (onProgress) x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
     x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
       x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, j.message))); };
-    x.onerror = () => rej(new Error('Netwerkfout tijdens uploaden'));
+    x.onerror = () => rej(new Error('Uploaden mislukt. Is het bestand erg groot (boven ongeveer 75 MB)? GitHub weigert dat soms. Splits het dan in 2 delen.'));
     x.send(body);
   });
 }
@@ -324,55 +331,97 @@ async function loadFromGitHub() {
   return TB.norm(JSON.parse(t));
 }
 
-function showSetup(canCancel) {
-  $('app').hidden = true; $('setup').hidden = false; $('gCancel').hidden = !canCancel;
-  $('gOwner').value = gh.owner || ''; $('gRepo').value = gh.repo || ''; $('gMap').value = gh.map || ''; $('gToken').value = gh.token || '';
+// Zoek zelf uit welke repository bij deze website hoort
+async function findRepo() {
+  const r = await fetch('https://api.github.com/user/repos?per_page=100&sort=pushed', { cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error(ghFout(r.status));
+  const repos = (await r.json()).filter(x => !x.permissions || x.permissions.push);
+  if (!repos.length) throw new Error('Dit token heeft geen schrijftoegang tot een repository. Zet "Contents" op "Read and write" en kies je website.');
+  const host = location.hostname.replace(/^www\./, '').toLowerCase();
+  let match = repos.length === 1 ? repos[0] : null;
+  for (const x of repos) {
+    if (match) break;
+    if (x.name.toLowerCase().includes(host.split('.')[0])) { match = x; break; }
+    gh.owner = x.owner.login; gh.repo = x.name; gh.branch = x.default_branch; gh.map = '';
+    try { const c = await ghGet('CNAME'); if (c && b64Text(c.content).toLowerCase().includes(host)) match = x; } catch (e) {}
+  }
+  if (!match) return false;
+  gh.owner = match.owner.login; gh.repo = match.name; gh.branch = match.default_branch || 'main';
+  for (const m of ['', 'docs']) { gh.map = m; try { if (await ghGet('TB-Music-radio.html')) return true; } catch (e) {} }
+  gh.map = ''; return true;
 }
-$('instBtn').onclick = () => showSetup(true);
-$('gCancel').onclick = () => { $('setup').hidden = true; $('app').hidden = false; };
+
+let afterSetup = null;
+function askToken(then) {
+  afterSetup = then;
+  $('gToken').value = gh.token || ''; $('gErr').textContent = '';
+  $('setup').hidden = false;
+}
+$('instBtn').onclick = () => askToken(null);
+$('gCancel').onclick = () => { $('setup').hidden = true; };
 $('gConnect').onclick = async () => {
   const btn = $('gConnect'); $('gErr').textContent = '';
-  const val = id => $(id).value.trim();
-  let owner = val('gOwner'), repo = val('gRepo');
-  const m = (owner + '/' + repo).match(/github\.com\/([^/\s]+)\/([^/\s?#]+)/); // volledige link geplakt
-  if (m) { owner = m[1]; repo = m[2]; }
-  const next = { owner, repo: repo.replace(/\.git$/, ''), map: val('gMap'), token: val('gToken') };
-  if (!next.owner || !next.repo || !next.token) { $('gErr').textContent = 'Vul gebruikersnaam, repository en token in.'; return; }
-  btn.disabled = true; btn.textContent = 'Verbinden…';
-  const prev = gh; gh = next;
+  const token = $('gToken').value.trim();
+  if (!token) { $('gErr').textContent = 'Plak eerst je token.'; return; }
+  btn.disabled = true; btn.textContent = 'Bezig…';
+  const prev = gh; gh = { token };
   try {
-    const info = await ghReq('GET', '');
-    if (info.permissions && !info.permissions.push) throw new Error('Het token mag niet schrijven. Zet "Contents" op "Read and write".');
-    gh.branch = info.default_branch || 'main';
-    try { const pg = await ghReq('GET', '/pages'); if (pg && pg.source && pg.source.branch) { gh.branch = pg.source.branch; if (!next.map && pg.source.path && pg.source.path !== '/') gh.map = pg.source.path.replace(/^\//, ''); } } catch (e) {}
+    let ok = false;
+    if (!$('gExtra').hidden && $('gOwner').value.trim() && $('gRepo').value.trim()) {
+      gh.owner = $('gOwner').value.trim(); gh.repo = $('gRepo').value.trim().replace(/\.git$/, '');
+      const info = await ghReq('GET', ''); gh.branch = info.default_branch || 'main'; gh.map = '';
+      for (const m of ['', 'docs']) { gh.map = m; if (await ghGet('TB-Music-radio.html')) break; gh.map = ''; }
+      ok = true;
+    } else ok = await findRepo();
+    if (!ok) { $('gExtra').hidden = false; throw new Error('Ik kon je website-repository niet vinden. Vul hieronder je gebruikersnaam en de naam van de repository in.'); }
     try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch (e) {}
-    data = await loadFromGitHub();
-    $('setup').hidden = true; $('app').hidden = false; render();
-    toast('Verbonden met GitHub ✓');
-  } catch (e) { gh = prev; $('gErr').textContent = e.message; }
-  btn.disabled = false; btn.textContent = 'Verbinden';
+    $('setup').hidden = true;
+    toast('Gekoppeld aan GitHub ✓');
+    if (afterSetup) { const f = afterSetup; afterSetup = null; f(); }
+  } catch (e) { if (!gh.owner) gh = prev; $('gErr').textContent = e.message; }
+  btn.disabled = false; btn.textContent = 'Opslaan en publiceren';
 };
 
 async function init() {
-  if (!gh.token) return showSetup(false);
-  try { data = await loadFromGitHub(); $('app').hidden = false; render(); }
-  catch (e) { showSetup(true); $('gErr').textContent = e.message; }
+  try { data = gh.token && gh.repo ? await loadFromGitHub() : await TB.loadSchedule(); }
+  catch (e) { try { data = await TB.loadSchedule(); } catch (e2) { data = TB.norm(); } }
+  render();
 }
 
 /* ---------- Publiceren ---------- */
+const pending = new Map();   // nieuwe muziek die bij Publiceren wordt geüpload
+const toDelete = new Set();  // bestanden die bij Publiceren van GitHub gaan
 function markDirty() { dirty = true; $('publish').classList.add('dirty'); $('publish').textContent = '📡 Publiceren (wijzigingen)'; }
-$('publish').onclick = async () => {
-  const btn = $('publish'); btn.disabled = true; btn.textContent = 'Bezig…';
+async function publish() {
+  if (!gh.token || !gh.repo) return askToken(publish);
+  const btn = $('publish'); btn.disabled = true;
   try {
+    let i = 0; const total = pending.size;
+    for (const [id, f] of [...pending]) {
+      i++;
+      const t = data.library.find(x => x.id === id);
+      if (!t) { pending.delete(id); continue; }
+      btn.textContent = `Muziek uploaden ${i}/${total}…`;
+      await ghPut(t.file, await fileB64(f), 'T.B Music: ' + f.name,
+        p => { btn.textContent = `Muziek uploaden ${i}/${total} (${Math.round(p * 100)}%)`; });
+      pending.delete(id);
+    }
+    for (const file of [...toDelete]) { btn.textContent = 'Opruimen…'; try { await ghDelete(file, 'T.B Music: verwijderd'); } catch (e) {} toDelete.delete(file); }
+    btn.textContent = 'Publiceren…';
     const txt = '/* T.B Music planning - gepubliceerd ' + new Date().toLocaleString('nl-NL') + ' */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n';
     await ghPut('planning.js', textB64(txt), 'T.B Music: planning gepubliceerd');
     dirty = false; btn.classList.remove('dirty'); btn.textContent = '✓ Gepubliceerd';
-    toast('Gepubliceerd! Binnen ongeveer 1 minuut staat het op T.B Music');
+    toast('Gepubliceerd! Binnen 1-2 minuten speelt het op T.B Music');
     setTimeout(() => { if (!dirty) btn.textContent = '📡 Publiceren'; }, 3000);
-  } catch (e) { btn.textContent = dirty ? '📡 Publiceren (wijzigingen)' : '📡 Publiceren'; toast('Publiceren mislukt: ' + e.message, false); }
+  } catch (e) {
+    btn.textContent = '📡 Publiceren (wijzigingen)'; toast('Publiceren mislukt: ' + e.message, false);
+    if (/token/i.test(e.message)) askToken(publish);
+  }
   btn.disabled = false;
-};
-window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+}
+$('publish').onclick = publish;
+window.addEventListener('beforeunload', e => { if (dirty || pending.size) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- Uploaden ---------- */
 const drop = $('drop');
@@ -380,6 +429,54 @@ const drop = $('drop');
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
 $('files').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
+
+/* ---------- Titel en artiest uit het bestand lezen ---------- */
+function decText(bytes, enc) {
+  try {
+    if (enc === 1) { return new TextDecoder(bytes[0] === 0xFE && bytes[1] === 0xFF ? 'utf-16be' : 'utf-16le').decode(bytes).replace(/^﻿/, ''); }
+    if (enc === 2) return new TextDecoder('utf-16be').decode(bytes);
+    if (enc === 3) return new TextDecoder('utf-8').decode(bytes);
+    return new TextDecoder('iso-8859-1').decode(bytes);
+  } catch (e) { return ''; }
+}
+async function readTags(file) {
+  const out = { title: '', artist: '' };
+  try {
+    const b = new Uint8Array(await file.slice(0, 600000).arrayBuffer());
+    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {                 // ID3v2 (mp3)
+      const ver = b[3], size = ((b[6] & 127) << 21) | ((b[7] & 127) << 14) | ((b[8] & 127) << 7) | (b[9] & 127);
+      let p = 10; const end = Math.min(10 + size, b.length);
+      while (p + 10 < end) {
+        const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]); if (!/^[A-Z0-9]{4}$/.test(id)) break;
+        const fs = ver === 4 ? ((b[p + 4] & 127) << 21) | ((b[p + 5] & 127) << 14) | ((b[p + 6] & 127) << 7) | (b[p + 7] & 127)
+                             : (b[p + 4] * 16777216) + (b[p + 5] << 16) + (b[p + 6] << 8) + b[p + 7];
+        if (!fs || p + 10 + fs > b.length) break;
+        if (id === 'TIT2' || id === 'TPE1') {
+          const t = decText(b.slice(p + 11, p + 10 + fs), b[p + 10]).replace(/\0/g, ' ').trim();
+          if (id === 'TIT2') out.title = t; else out.artist = t;
+        }
+        p += 10 + fs;
+      }
+    } else {                                                                   // ID3v1 (einde van mp3)
+      const t = new Uint8Array(await file.slice(Math.max(0, file.size - 128)).arrayBuffer());
+      if (t.length === 128 && t[0] === 0x54 && t[1] === 0x41 && t[2] === 0x47) {
+        out.title = decText(t.slice(3, 33), 0).replace(/\0/g, '').trim(); out.artist = decText(t.slice(33, 63), 0).replace(/\0/g, '').trim();
+      }
+    }
+    if (!out.title && /\.(m4a|aac|mp4)$/i.test(file.name)) {                    // m4a: ©nam / ©ART
+      const txt = new TextDecoder('latin1').decode(b);
+      const grab = tag => { const i = txt.indexOf(tag); if (i < 0) return ''; const d = txt.indexOf('data', i); if (d < 0 || d - i > 12) return '';
+        const len = ((b[i - 4] << 24) | (b[i - 3] << 16) | (b[i - 2] << 8) | b[i - 1]) - 16; return len > 0 && len < 300 ? new TextDecoder('utf-8').decode(b.slice(d + 12, d + 12 + len)).trim() : ''; };
+      out.title = grab('\xA9nam'); out.artist = grab('\xA9ART');
+    }
+  } catch (e) {}
+  if (!out.title) {                                                            // bestandsnaam "Artiest - Titel"
+    const n = file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+    const m = n.match(/^(.+?)\s+-\s+(.+)$/);
+    if (m) { out.artist = out.artist || m[1].trim(); out.title = m[2].trim(); }
+  }
+  return out;
+}
 
 function getDuration(file) {
   return new Promise(res => {
@@ -402,22 +499,18 @@ async function handleFiles(list) {
     $('uploads').prepend(row);
     const st = row.querySelector('.st'), pr = row.querySelector('progress');
     const fail = msg => { st.textContent = '✕ ' + msg; st.style.color = 'var(--accent2)'; };
-    if (f.size > MAX_MB * 1024 * 1024) { fail('te groot (' + Math.round(f.size / 1048576) + ' MB). GitHub staat max ' + MAX_MB + ' MB per bestand toe. Maak het kleiner of splits het.'); continue; }
     const duration = await getDuration(f);
     if (!duration) { fail('kan dit bestand niet lezen'); continue; }
-    try {
-      st.textContent = 'voorbereiden…';
-      const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
-      const id = Math.random().toString(36).slice(2, 10);
-      const pad = 'muziek/' + id + '.' + ext;
-      await ghPut(pad, await fileB64(f), 'T.B Music: ' + f.name, p => { pr.value = p * 100; st.textContent = Math.round(p * 100) + '%'; });
-      data.library.push({ id, file: pad, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), duration: Math.round(duration * 1000) / 1000 });
-      doel.forEach(k => data.days[k].push(id)); nieuw++;
-      pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration); st.style.color = 'var(--ok)';
-      markDirty(); render();
-    } catch (e) { fail(e.message); }
+    const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
+    const id = Math.random().toString(36).slice(2, 10);
+    const tg = await readTags(f);
+    data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, duration: Math.round(duration * 1000) / 1000 });
+    pending.set(id, f);
+    doel.forEach(k => data.days[k].push(id)); nieuw++;
+    pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren'; st.style.color = 'var(--ok)';
+    markDirty(); render();
   }
-  if (nieuw) toast('Toegevoegd. Klik rechtsboven op Publiceren om het live te zetten');
+  if (nieuw) toast('Toegevoegd ✓ Tik rechtsboven op Publiceren');
 }
 
 function scheduleSave() { markDirty(); render(); }
@@ -459,7 +552,7 @@ function render() {
   const rows = data.library.filter(t => t.title.toLowerCase().includes(q));
   $('libcount').textContent = data.library.length + ' bestanden';
   $('lib').innerHTML = rows.length ? rows.map(t => `<tr>
-      <td class="t">${TB.esc(t.title)}</td><td class="muted">${TB.fmtTime(t.duration)}</td>
+      <td class="t">${TB.esc(t.title)}<div class="muted" style="font-size:11px">Radio: ${TB.esc(t.radioTitle ? (t.radioArtist ? t.radioArtist + ' - ' : '') + t.radioTitle : 'T.B Music')}</div></td><td class="muted">${TB.fmtTime(t.duration)}</td>
       <td><div class="acts">${TB.DAYS.map(k => `<button class="daybtn" data-addto="${k}" data-id="${t.id}" title="Toevoegen aan ${TB.DAY_NAMES[k]}">${k}</button>`).join('')}
         <button class="daybtn" data-alldays="${t.id}" title="Toevoegen aan alle dagen">alle</button>
         <button class="daybtn" data-rename="${t.id}">✎</button>
@@ -493,18 +586,20 @@ document.addEventListener('click', async e => {
   }
   if (b.dataset.rename) {
     const t = data.library.find(x => x.id === b.dataset.rename);
-    const name = prompt('Nieuwe titel:', t.title); if (!name) return;
-    t.title = name; return scheduleSave();
+    const nu = prompt('Zo staat het op de radio (Artiest - Titel).\nLaat leeg om alleen "T.B Music" te tonen:', t.radioTitle ? (t.radioArtist ? t.radioArtist + ' - ' : '') + t.radioTitle : '');
+    if (nu === null) return;
+    const m = nu.match(/^(.+?)\s+-\s+(.+)$/);
+    t.radioArtist = m ? m[1].trim() : ''; t.radioTitle = m ? m[2].trim() : nu.trim();
+    return scheduleSave();
   }
   if (b.dataset.del) {
     const t = data.library.find(x => x.id === b.dataset.del);
     if (!confirm(`"${t.title}" verwijderen? Het wordt ook uit alle dagen gehaald.`)) return;
     data.library = data.library.filter(x => x.id !== t.id);
     TB.DAYS.forEach(k => data.days[k] = data.days[k].filter(x => x !== t.id));
-    scheduleSave();
-    try { await ghDelete(t.file, 'T.B Music: verwijderd ' + t.title); toast('Verwijderd. Klik op Publiceren'); }
-    catch (e) { toast('Uit planning gehaald, maar bestand niet van GitHub verwijderd: ' + e.message, false); }
-    return;
+    if (pending.has(t.id)) pending.delete(t.id); else toDelete.add(t.file);
+    toast('Verwijderd. Tik op Publiceren');
+    return scheduleSave();
   }
 });
 
