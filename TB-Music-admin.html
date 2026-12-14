@@ -282,7 +282,8 @@ function ghFout(status, msg) {
   if (status === 403) return 'Het token mag niet schrijven. Zet bij het token "Contents" op "Read and write".';
   if (status === 404) return 'Repository niet gevonden, of het token heeft geen toegang tot deze repository.';
   if (status === 409) return 'GitHub was nog bezig. Probeer het over een paar seconden opnieuw.';
-  if (status === 413 || status === 422) return 'GitHub weigert dit bestand, waarschijnlijk te groot. Splits het in 2 delen. ' + (msg || '');
+  if (status === 413) return 'GitHub heeft de upload afgewezen (413: verzoek te groot). De admin staat bestanden tot 60 MB toe. GitHub-melding: ' + (msg || 'geen extra details');
+  if (status === 422) return 'GitHub heeft de upload afgewezen (422). Dit betekent niet automatisch dat het bestand te groot is. GitHub-melding: ' + (msg || 'geen extra details');
   return 'GitHub-fout ' + status + ': ' + (msg || 'onbekend');
 }
 async function ghReq(method, p, body) {
@@ -307,7 +308,8 @@ async function ghPut(p, base64, message, onProgress) {
     x.setRequestHeader('Content-Type', 'application/json');
     if (onProgress) x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
     x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
-      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, j.message))); };
+      const details = [j.message, ...(Array.isArray(j.errors) ? j.errors.map(x => typeof x === 'string' ? x : JSON.stringify(x)) : [])].filter(Boolean).join(' — ');
+      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, details))); };
     x.onerror = () => rej(new Error('Geen verbinding met GitHub tijdens upload. Controleer je internetverbinding en probeer opnieuw. Bestanden mogen maximaal 60 MB zijn.'));
     x.send(body);
   });
