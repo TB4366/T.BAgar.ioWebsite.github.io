@@ -124,7 +124,7 @@
         <input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden>
         <div style="font-size:30px">⬆</div>
         <div><b>Sleep muziekbestanden hierheen</b> of klik om te kiezen</div>
-        <div style="font-size:12px;margin-top:4px">Je kunt meerdere bestanden tegelijk kiezen (mp3, m4a, ogg, wav, flac)</div>
+        <div style="font-size:12px;margin-top:4px">Je kunt meerdere bestanden tegelijk kiezen (mp3, m4a, ogg, wav, flac) · maximaal 60 MB per bestand</div>
       </label>
       <div class="uploads" id="uploads"></div>
     </div>
@@ -308,7 +308,7 @@ async function ghPut(p, base64, message, onProgress) {
     if (onProgress) x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
     x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
       x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, j.message))); };
-    x.onerror = () => rej(new Error('Uploaden mislukt. Is het bestand erg groot (boven ongeveer 75 MB)? GitHub weigert dat soms. Splits het dan in 2 delen.'));
+    x.onerror = () => rej(new Error('Geen verbinding met GitHub tijdens upload. Controleer je internetverbinding en probeer opnieuw. Bestanden mogen maximaal 60 MB zijn.'));
     x.send(body);
   });
 }
@@ -572,7 +572,7 @@ function getDuration(file) {
   });
 }
 
-const MAX_MB = 95; // GitHub accepteert geen grotere bestanden
+const MAX_FILE_BYTES = 60 * 1024 * 1024;
 async function handleFiles(list) {
   const dag = $('uploadDay').value;
   const doel = dag === 'alle' ? TB.DAYS : dag === 'today' ? [TB.current(data).todayKey] : dag ? [dag] : [];
@@ -583,6 +583,7 @@ async function handleFiles(list) {
     $('uploads').prepend(row);
     const st = row.querySelector('.st'), pr = row.querySelector('progress');
     const fail = msg => { st.textContent = '✕ ' + msg; st.style.color = 'var(--accent2)'; };
+    if (f.size > MAX_FILE_BYTES) { fail('bestand is groter dan 60 MB'); continue; }
     const duration = await getDuration(f);
     if (!duration) { fail('kan dit bestand niet lezen'); continue; }
     const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
