@@ -1,4 +1,4 @@
-/* T.B Music planning - gepubliceerd 15-12-2026, 10:00:29 */
+/* T.B Music planning - gepubliceerd 15-12-2026, 10:13:57 */
 window.TB_PLANNING = {
  "library": [
   {
@@ -6,14 +6,16 @@ window.TB_PLANNING = {
    "file": "muziek/pz9of1h0.mp3",
    "name": "copy_2349FF0A-8FF0-4E1B-AA8E-BA7DFD8083FF(1).mp3",
    "title": "copy_2349FF0A-8FF0-4E1B-AA8E-BA7DFD8083FF(1)",
-   "duration": 3901.858
+   "duration": 3901.884,
+   "exact": true
   },
   {
    "id": "ygmyopnv",
    "file": "muziek/ygmyopnv.mp3",
    "name": "copy_AEF0D707-667B-4DB1-A9F3-5A99D39DEBA2(1).mp3",
    "title": "copy_AEF0D707-667B-4DB1-A9F3-5A99D39DEBA2(1)",
-   "duration": 2938.41
+   "duration": 2938.436,
+   "exact": true
   },
   {
    "id": "untvbo2q",
@@ -59,7 +61,8 @@ window.TB_PLANNING = {
     "muziek/untvbo2q/deel-033.bin",
     "muziek/untvbo2q/deel-034.bin"
    ],
-   "mimeType": "audio/mpeg"
+   "mimeType": "audio/mpeg",
+   "exact": true
   },
   {
    "id": "6fiokey3",
@@ -68,7 +71,8 @@ window.TB_PLANNING = {
    "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2)",
    "radioTitle": "",
    "radioArtist": "MediaConvert",
-   "duration": 1737.091
+   "duration": 1737.117,
+   "exact": true
   },
   {
    "id": "rtsyzt39",
@@ -77,7 +81,8 @@ window.TB_PLANNING = {
    "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2)",
    "radioTitle": "",
    "radioArtist": "MediaConvert",
-   "duration": 1737.091
+   "duration": 1737.117,
+   "exact": true
   },
   {
    "id": "72kf48ji",
@@ -96,7 +101,8 @@ window.TB_PLANNING = {
     "muziek/72kf48ji/deel-006.bin",
     "muziek/72kf48ji/deel-007.bin"
    ],
-   "mimeType": "audio/mpeg"
+   "mimeType": "audio/mpeg",
+   "exact": true
   },
   {
    "id": "3fsmadek",
@@ -118,7 +124,8 @@ window.TB_PLANNING = {
     "muziek/3fsmadek/deel-009.bin",
     "muziek/3fsmadek/deel-010.bin"
    ],
-   "mimeType": "audio/mpeg"
+   "mimeType": "audio/mpeg",
+   "exact": true
   },
   {
    "id": "7ltxnfx2",
@@ -140,7 +147,8 @@ window.TB_PLANNING = {
     "muziek/7ltxnfx2/deel-009.bin",
     "muziek/7ltxnfx2/deel-010.bin"
    ],
-   "mimeType": "audio/mpeg"
+   "mimeType": "audio/mpeg",
+   "exact": true
   }
  ],
  "days": {
