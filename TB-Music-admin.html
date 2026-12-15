@@ -124,7 +124,7 @@
         <input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden>
         <div style="font-size:30px">⬆</div>
         <div><b>Sleep muziekbestanden hierheen</b> of klik om te kiezen</div>
-        <div style="font-size:12px;margin-top:4px">Je kunt meerdere bestanden tegelijk kiezen (mp3, m4a, ogg, wav, flac) · maximaal 60 MB per bestand</div>
+        <div style="font-size:12px;margin-top:4px">Je kunt meerdere bestanden tegelijk kiezen (mp3, m4a, ogg, wav, flac)</div>
       </label>
       <div class="uploads" id="uploads"></div>
     </div>
@@ -282,8 +282,7 @@ function ghFout(status, msg) {
   if (status === 403) return 'Het token mag niet schrijven. Zet bij het token "Contents" op "Read and write".';
   if (status === 404) return 'Repository niet gevonden, of het token heeft geen toegang tot deze repository.';
   if (status === 409) return 'GitHub was nog bezig. Probeer het over een paar seconden opnieuw.';
-  if (status === 413) return 'GitHub heeft de upload afgewezen (413: verzoek te groot). De admin staat bestanden tot 60 MB toe. GitHub-melding: ' + (msg || 'geen extra details');
-  if (status === 422) return 'GitHub heeft de upload afgewezen (422). Dit betekent niet automatisch dat het bestand te groot is. GitHub-melding: ' + (msg || 'geen extra details');
+  if (status === 413 || status === 422) return 'GitHub weigert dit bestand, waarschijnlijk te groot. Splits het in 2 delen. ' + (msg || '');
   return 'GitHub-fout ' + status + ': ' + (msg || 'onbekend');
 }
 async function ghReq(method, p, body) {
@@ -299,7 +298,8 @@ const encPath = p => p.split('/').map(encodeURIComponent).join('/');
 async function ghGet(p) { return ghReq('GET', '/contents/' + encPath(ghPath(p)) + '?ref=' + encodeURIComponent(gh.branch) + '&_=' + Date.now()); }
 async function ghPut(p, base64, message, onProgress) {
   const old = await ghGet(p);
-  const body = JSON.stringify({ message, content: base64, branch: gh.branch, sha: old ? old.sha : undefined });
+  // geen extra kopie van het grote bestand in het geheugen: de body wordt uit stukken samengesteld
+  const body = new Blob(['{"message":' + JSON.stringify(message) + ',"branch":' + JSON.stringify(gh.branch) + (old ? ',"sha":"' + old.sha + '"' : '') + ',"content":"', base64, '"}'], { type: 'application/json' });
   return new Promise((res, rej) => {
     const x = new XMLHttpRequest();
     x.open('PUT', ghUrl('/contents/' + encPath(ghPath(p))));
@@ -308,9 +308,8 @@ async function ghPut(p, base64, message, onProgress) {
     x.setRequestHeader('Content-Type', 'application/json');
     if (onProgress) x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
     x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
-      const details = [j.message, ...(Array.isArray(j.errors) ? j.errors.map(x => typeof x === 'string' ? x : JSON.stringify(x)) : [])].filter(Boolean).join(' — ');
-      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, details))); };
-    x.onerror = () => rej(new Error('Geen verbinding met GitHub tijdens upload. Controleer je internetverbinding en probeer opnieuw. Bestanden mogen maximaal 60 MB zijn.'));
+      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, j.message) + ' [GitHub code ' + x.status + ', ' + Math.round(base64.length * 0.75 / 1048576) + ' MB]')); };
+    x.onerror = () => rej(new Error('Uploaden afgebroken zonder antwoord van GitHub [' + Math.round(base64.length * 0.75 / 1048576) + ' MB]. Dat gebeurt bij een slechte verbinding of als het geheugen van je apparaat vol raakt.'));
     x.send(body);
   });
 }
@@ -388,96 +387,13 @@ $('gConnect').onclick = async () => {
 async function init() {
   try { data = gh.token && gh.repo ? await loadFromGitHub() : await TB.loadSchedule(); }
   catch (e) { try { data = await TB.loadSchedule(); } catch (e2) { data = TB.norm(); } }
-
-  const draft = loadDraft();
-  if (draft && (!draft.repo || !gh.repo || draft.repo === gh.owner + '/' + gh.repo)) {
-    data = TB.norm(draft.data);
-    toDelete.clear();
-    (draft.toDelete || []).forEach(file => toDelete.add(file));
-    const savedFiles = await loadPendingFiles();
-    savedFiles.forEach(file => {
-      if (data.library.some(track => track.file.endsWith(file.id) || track.file.includes(file.id))) {
-        pending.set(file.id, file.blob);
-      }
-    });
-    dirty = true;
-    $('publish').classList.add('dirty');
-    $('publish').textContent = '📡 Publiceren (wijzigingen)';
-    toast('Niet-gepubliceerde wijzigingen hersteld');
-  }
   render();
 }
 
 /* ---------- Publiceren ---------- */
 const pending = new Map();   // nieuwe muziek die bij Publiceren wordt geüpload
 const toDelete = new Set();  // bestanden die bij Publiceren van GitHub gaan
-const DRAFT_KEY = 'tbmusic-admin-draft';
-
-function openDraftDb() {
-  return new Promise((resolve, reject) => {
-    if (!window.indexedDB) return resolve(null);
-    const r = indexedDB.open('tbmusic-admin', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('pending-files', { keyPath: 'id' });
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
-}
-async function savePendingFile(id, file) {
-  try {
-    const db = await openDraftDb();
-    if (!db) return;
-    const tx = db.transaction('pending-files', 'readwrite');
-    tx.objectStore('pending-files').put({ id, blob: file });
-  } catch (e) {}
-}
-async function deletePendingFile(id) {
-  try {
-    const db = await openDraftDb();
-    if (!db) return;
-    db.transaction('pending-files', 'readwrite').objectStore('pending-files').delete(id);
-  } catch (e) {}
-}
-async function loadPendingFiles() {
-  try {
-    const db = await openDraftDb();
-    if (!db) return [];
-    return await new Promise((resolve, reject) => {
-      const r = db.transaction('pending-files', 'readonly').objectStore('pending-files').getAll();
-      r.onsuccess = () => resolve(r.result.map(x => ({ id: x.id, blob: x.blob })));
-      r.onerror = () => reject(r.error);
-    });
-  } catch (e) { return []; }
-}
-async function clearPendingFiles() {
-  try {
-    const db = await openDraftDb();
-    if (!db) return;
-    db.transaction('pending-files', 'readwrite').objectStore('pending-files').clear();
-  } catch (e) {}
-}
-function saveDraft() {
-  if (!data) return;
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({
-      repo: gh.owner && gh.repo ? gh.owner + '/' + gh.repo : '',
-      data,
-      toDelete: [...toDelete]
-    }));
-  } catch (e) {}
-}
-function loadDraft() {
-  try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || null; } catch (e) { return null; }
-}
-function clearDraft() {
-  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
-  clearPendingFiles();
-}
-function markDirty() {
-  dirty = true;
-  $('publish').classList.add('dirty');
-  $('publish').textContent = '📡 Publiceren (wijzigingen)';
-  saveDraft();
-}
+function markDirty() { dirty = true; $('publish').classList.add('dirty'); $('publish').textContent = '📡 Publiceren (wijzigingen)'; }
 async function publish() {
   if (!gh.token || !gh.repo) return askToken(publish);
   const btn = $('publish'); btn.disabled = true;
@@ -487,36 +403,24 @@ async function publish() {
       i++;
       const t = data.library.find(x => x.id === id);
       if (!t) { pending.delete(id); continue; }
-      const partCount = Math.ceil(f.size / UPLOAD_CHUNK_BYTES);
-      t.segments = Array.from({ length: partCount }, (_, part) =>
-        `muziek/${id}/deel-${String(part + 1).padStart(3, '0')}.bin`);
-      t.file = t.segments[0];
-      t.mimeType = f.type || 'audio/mpeg';
-      saveDraft();
-      for (let part = 0; part < partCount; part++) {
-        const start = part * UPLOAD_CHUNK_BYTES;
-        const chunk = f.slice(start, Math.min(start + UPLOAD_CHUNK_BYTES, f.size));
-        btn.textContent = `Muziek uploaden ${i}/${total} · deel ${part + 1}/${partCount}…`;
-        await ghPut(t.segments[part], await fileB64(chunk), `T.B Music: ${f.name} (${part + 1}/${partCount})`,
-          p => {
-            const overall = Math.round(((start + p * chunk.size) / f.size) * 100);
-            btn.textContent = `Muziek uploaden ${i}/${total} (${overall}%)`;
-          });
+      btn.textContent = `Muziek uploaden ${i}/${total}…`;
+      if (t.parts) {
+        for (let k = 0; k < t.parts; k++) {
+          await ghPut(t.file + '.p' + k, await fileB64(f.slice(k * CHUNK, (k + 1) * CHUNK)), 'T.B Music: ' + f.name + ' deel ' + (k + 1),
+            p => { btn.textContent = `Muziek uploaden ${i}/${total} · deel ${k + 1}/${t.parts} (${Math.round(p * 100)}%)`; });
+        }
+      } else {
+        await ghPut(t.file, await fileB64(f), 'T.B Music: ' + f.name,
+          p => { btn.textContent = `Muziek uploaden ${i}/${total} (${Math.round(p * 100)}%)`; });
       }
       pending.delete(id);
-      await deletePendingFile(id);
     }
-    for (const file of [...toDelete]) {
-      btn.textContent = 'Opruimen…';
-      await ghDelete(file, 'T.B Music: verwijderd');
-      toDelete.delete(file);
-    }
+    for (const file of [...toDelete]) { btn.textContent = 'Opruimen…'; try { await ghDelete(file, 'T.B Music: verwijderd'); } catch (e) {} toDelete.delete(file); }
     btn.textContent = 'Publiceren…';
     const txt = '/* T.B Music planning - gepubliceerd ' + new Date().toLocaleString('nl-NL') + ' */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n';
     await ghPut('planning.js', textB64(txt), 'T.B Music: planning gepubliceerd');
-    clearDraft();
     dirty = false; btn.classList.remove('dirty'); btn.textContent = '✓ Gepubliceerd';
-    toast('Gepubliceerd! De radio werkt de wijzigingen binnen maximaal 2 minuten bij.');
+    toast('Gepubliceerd! Binnen 1-2 minuten speelt het op T.B Music');
     setTimeout(() => { if (!dirty) btn.textContent = '📡 Publiceren'; }, 3000);
   } catch (e) {
     btn.textContent = '📡 Publiceren (wijzigingen)'; toast('Publiceren mislukt: ' + e.message, false);
@@ -525,6 +429,7 @@ async function publish() {
   btn.disabled = false;
 }
 $('publish').onclick = publish;
+window.addEventListener('beforeunload', e => { if (dirty || pending.size) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- Uploaden ---------- */
 const drop = $('drop');
@@ -591,8 +496,7 @@ function getDuration(file) {
   });
 }
 
-const MAX_FILE_BYTES = 60 * 1000 * 1000;
-const UPLOAD_CHUNK_BYTES = 2 * 1024 * 1024;
+const CHUNK = 20 * 1024 * 1024; // grotere bestanden gaan in stukken van 20 MB naar GitHub (betrouwbaarder)
 async function handleFiles(list) {
   const dag = $('uploadDay').value;
   const doel = dag === 'alle' ? TB.DAYS : dag === 'today' ? [TB.current(data).todayKey] : dag ? [dag] : [];
@@ -603,20 +507,16 @@ async function handleFiles(list) {
     $('uploads').prepend(row);
     const st = row.querySelector('.st'), pr = row.querySelector('progress');
     const fail = msg => { st.textContent = '✕ ' + msg; st.style.color = 'var(--accent2)'; };
-    if (f.size > MAX_FILE_BYTES) {
-      fail(`bestand is ${(f.size / 1000000).toFixed(2)} MB; maximaal 60 MB`);
-      continue;
-    }
     const duration = await getDuration(f);
     if (!duration) { fail('kan dit bestand niet lezen'); continue; }
     const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
     const id = Math.random().toString(36).slice(2, 10);
     const tg = await readTags(f);
     data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, duration: Math.round(duration * 1000) / 1000 });
+    if (f.size > CHUNK) data.library[data.library.length - 1].parts = Math.ceil(f.size / CHUNK);
     pending.set(id, f);
-    savePendingFile(id, f);
     doel.forEach(k => data.days[k].push(id)); nieuw++;
-    pr.value = 100; st.textContent = `✓ ${TB.fmtTime(duration)} · ${(f.size / 1000000).toFixed(2)} MB · klaar om te publiceren`; st.style.color = 'var(--ok)';
+    pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren'; st.style.color = 'var(--ok)';
     markDirty(); render();
   }
   if (nieuw) toast('Toegevoegd ✓ Tik rechtsboven op Publiceren');
@@ -706,11 +606,7 @@ document.addEventListener('click', async e => {
     if (!confirm(`"${t.title}" verwijderen? Het wordt ook uit alle dagen gehaald.`)) return;
     data.library = data.library.filter(x => x.id !== t.id);
     TB.DAYS.forEach(k => data.days[k] = data.days[k].filter(x => x !== t.id));
-    if (pending.has(t.id)) {
-      pending.delete(t.id);
-      deletePendingFile(t.id);
-    }
-    (t.segments || [t.file]).forEach(file => toDelete.add(file));
+    if (pending.has(t.id)) pending.delete(t.id); else if (t.parts) { for (let k = 0; k < t.parts; k++) toDelete.add(t.file + '.p' + k); } else toDelete.add(t.file);
     toast('Verwijderd. Tik op Publiceren');
     return scheduleSave();
   }
