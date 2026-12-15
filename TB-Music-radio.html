@@ -1,4 +1,4 @@
-p<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
@@ -199,8 +199,7 @@ const TB = (() => {
 <script>
 const $ = id => document.getElementById(id);
 const audio = $('audio'), player = $('player');
-let data = null, pendingData = null, on = false, cur = null, tuning = false;
-let activeBlobUrl = null, activeBlobTrackId = null;
+let data = null, on = false, cur = null, tuning = false;
 function showTrack(t) {
   const song = (t && t.radioTitle || '').trim(), artist = (t && t.radioArtist || '').trim();
   $('title').textContent = song || 'T.B Music';
@@ -212,15 +211,7 @@ audio.volume = +$('vol').value;
 $('vol').oninput = e => audio.volume = +e.target.value;
 
 async function refresh() {
-  try {
-    const latest = await TB.loadSchedule();
-    if (on && data && !audio.paused) pendingData = latest;
-    else {
-      data = latest;
-      pendingData = null;
-      if (on) tune();
-    }
-  }
+  try { data = await TB.loadSchedule();  }
   catch (e) {
     if (!data && on) {
       $('state').textContent = '⚠ Er is nog niets gepubliceerd';
@@ -241,37 +232,31 @@ const SILENT = (() => {
 })();
 
 let blocked = false;
+// Grote nummers staan in delen op de site: haal ze op en plak ze aan elkaar. Het volgende nummer wordt alvast klaargezet.
+const blobs = new Map();
+function trackUrl(t) {
+  if (!t.parts) return Promise.resolve(new URL(t.file, location.href).href);
+  if (!blobs.has(t.id)) blobs.set(t.id, (async () => {
+    const parts = [];
+    for (let k = 0; k < t.parts; k++) {
+      const res = await fetch(new URL(t.file + '.p' + k, location.href).href, { cache: 'force-cache' });
+      if (!res.ok) throw new Error('deel ' + k);
+      parts.push(await res.blob());
+    }
+    return URL.createObjectURL(new Blob(parts, { type: /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg' }));
+  })().catch(e => { blobs.delete(t.id); throw e; }));
+  return blobs.get(t.id);
+}
+function prefetchNext(c) {
+  const next = c.list && c.list[(c.index + 1) % c.list.length];
+  if (next && next.parts) trackUrl(next).catch(() => {});
+  for (const [id, p] of blobs) if (id !== c.track.id && (!next || id !== next.id)) { blobs.delete(id); p.then(u => URL.revokeObjectURL(u)).catch(() => {}); }
+}
 const waitFor = (events, ms) => new Promise(res => {
   const done = () => { clearTimeout(t); events.forEach(e => audio.removeEventListener(e, done)); res(); };
   const t = setTimeout(done, ms);
   events.forEach(e => audio.addEventListener(e, done));
 });
-
-async function trackSource(track) {
-  if (!Array.isArray(track.segments) || !track.segments.length) {
-    return new URL(track.file, location.href).href;
-  }
-  if (activeBlobTrackId === track.id && activeBlobUrl) return activeBlobUrl;
-  const chunks = [];
-  for (const path of track.segments) {
-    const response = await fetch(new URL(path, location.href), { cache: 'no-store' });
-    if (!response.ok) throw new Error('Muziekdeel kon niet worden geladen (' + response.status + ')');
-    chunks.push(await response.blob());
-  }
-  return URL.createObjectURL(new Blob(chunks, { type: track.mimeType || 'audio/mpeg' }));
-}
-function setTrackSource(src, track) {
-  audio.src = src;
-  if (src.startsWith('blob:')) {
-    if (activeBlobUrl && activeBlobUrl !== src) URL.revokeObjectURL(activeBlobUrl);
-    activeBlobUrl = src;
-    activeBlobTrackId = track.id;
-  } else if (activeBlobUrl) {
-    URL.revokeObjectURL(activeBlobUrl);
-    activeBlobUrl = null;
-    activeBlobTrackId = null;
-  }
-}
 
 // Stem af op het live moment.
 // Belangrijk: play() wordt METEEN aangeroepen (geen wachten ervoor), anders blokkeert iPhone/iPad het geluid.
@@ -290,31 +275,20 @@ async function tune() {
   }
   showTrack(c.track);
   $('state').textContent = 'Verbinden…';
-  const segmented = Array.isArray(c.track.segments) && c.track.segments.length > 0;
-  const src = segmented ? SILENT : new URL(c.track.file, location.href).href;
-  if (audio.src !== src) {
-    if (segmented) audio.src = src;
-    else setTrackSource(src, c.track);
+  let src;
+  if (c.track.parts && !blobs.has(c.track.id)) {
+    audio.src = SILENT; audio.play().catch(() => {});      // geluid vrijgeven terwijl de delen binnenkomen
+    $('state').textContent = 'Laden…';
   }
-  audio.loop = segmented;
+  try { src = await trackUrl(c.track); }
+  catch (e) { $('state').textContent = '⚠ Muziekbestand kon niet laden'; tuning = false; setTimeout(tune, 15000); return; }
+  if (!on) { tuning = false; return; }
+  if (audio.src !== src) audio.src = src;
+  prefetchNext(c);
   audio.muted = true;                 // stil tot we op het live moment staan
   const playing = audio.play();       // direct starten
   let fout = null;
   try { await playing; blocked = false; } catch (e) { fout = e; }
-
-  if (!fout && segmented) {
-    try {
-      const fullSrc = await trackSource(c.track);
-      if (!on) {
-        if (fullSrc.startsWith('blob:') && fullSrc !== activeBlobUrl) URL.revokeObjectURL(fullSrc);
-        tuning = false;
-        return;
-      }
-      audio.loop = false;
-      setTrackSource(fullSrc, c.track);
-      await audio.play();
-    } catch (e) { fout = e; }
-  }
 
   if (fout && fout.name === 'NotAllowedError') {
     blocked = true; audio.muted = false;
@@ -322,14 +296,6 @@ async function tune() {
     tuning = false; return;
   }
   if (audio.error || fout) {
-    audio.pause();
-    audio.loop = false;
-    if (pendingData) {
-      data = pendingData;
-      pendingData = null;
-      tuning = false;
-      return tune();
-    }
     $('state').textContent = '⚠ Muziekbestand kon niet laden';
     audio.muted = false; tuning = false;
     setTimeout(tune, 15000);
@@ -348,15 +314,7 @@ async function tune() {
   
 }
 
-audio.addEventListener('ended', () => {
-  if (tuning) return;
-  if (pendingData) {
-    data = pendingData;
-    pendingData = null;
-  }
-  tuning = false;
-  tune();
-});  // pas een nieuwe planning toe zodra het nummer klaar is
+audio.addEventListener('ended', () => { tuning = false; tune(); });  // direct door naar het volgende nummer
 audio.addEventListener('playing', () => player.classList.add('playing'));
 audio.addEventListener('pause', () => player.classList.remove('playing'));
 audio.addEventListener('waiting', () => player.classList.remove('playing'));
@@ -376,8 +334,6 @@ $('power').onclick = () => {
   } else {
     blocked = false;
     audio.pause(); audio.removeAttribute('src'); audio.load();
-    if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
-    activeBlobUrl = null; activeBlobTrackId = null;
     $('state').textContent = 'Druk op de knop om live te luisteren';
     $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
   }
@@ -391,7 +347,7 @@ setInterval(() => {
   if (Math.abs(audio.currentTime - c.position) > 4) audio.currentTime = c.position; // te ver uit de pas
 }, 15000);
 
-setInterval(refresh, 15000); // wijzigingen uit de admin ophalen
+setInterval(refresh, 60000); // wijzigingen uit de admin ophalen
 
 
 refresh();
