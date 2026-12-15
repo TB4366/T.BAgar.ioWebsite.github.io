@@ -276,7 +276,8 @@ const waitFor = (events, ms) => new Promise(res => {
 // Stem af op het live moment.
 // Belangrijk: play() wordt METEEN aangeroepen (geen wachten ervoor), anders blokkeert iPhone/iPad het geluid.
 let attempt = 0, lastTune = 0;
-const realDur = {};   // echte lengtes, gemeten tijdens het afspelen
+let realDur = {};   // echte lengtes, gemeten tijdens het afspelen (onthouden, ook na verversen)
+try { realDur = JSON.parse(localStorage.getItem('tbmusic-dur')) || {}; } catch (e) {}
 function fixDurations() { if (data) data.library.forEach(t => { if (realDur[t.id]) t.duration = realDur[t.id]; }); }
 async function tune() {
   if (!on || !data || tuning) return;
@@ -331,12 +332,17 @@ async function tuneNow() {
   if (audio.readyState < 1) await waitFor(['loadedmetadata', 'error'], 15000);
   // klopt de opgegeven lengte met het echte bestand? Zo niet: corrigeren, anders blijft de radio steeds opnieuw starten
   const echt = audio.duration;
-  if (isFinite(echt) && echt > 1 && Math.abs(echt - c.track.duration) > 0.5) { realDur[c.track.id] = echt; fixDurations(); }
+  if (isFinite(echt) && echt > 1 && Math.abs(echt - c.track.duration) > 0.5) { realDur[c.track.id] = echt; fixDurations(); try { localStorage.setItem('tbmusic-dur', JSON.stringify(realDur)); } catch (e) {} }
   // naar het live moment springen
   const again = TB.current(data);
   if (again.track && again.track.id !== c.track.id) { audio.muted = false; audio.pause(); tuning = false; setTimeout(tune, 50); return; }
-  if (again.track && again.track.id === c.track.id && again.position > 1) {
-    try { audio.currentTime = Math.min(again.position, Math.max(0, (audio.duration || again.track.duration) - 0.5)); } catch (e) {}
+  // naar het live moment springen (zo nodig opnieuw proberen als de telefoon de sprong negeert)
+  for (let k = 0; k < 3; k++) {
+    const n = TB.current(data);
+    if (!n.track || n.track.id !== c.track.id || n.position <= 1) break;
+    const target = Math.min(n.position + 0.3, Math.max(0, (audio.duration || n.track.duration) - 0.5));
+    if (Math.abs(audio.currentTime - target) < 2) break;
+    try { audio.currentTime = target; } catch (e) {}
     await waitFor(['seeked'], 4000);
   }
   audio.muted = false;
