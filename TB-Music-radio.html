@@ -226,7 +226,7 @@ audio.volume = +$('vol').value;
 $('vol').oninput = e => audio.volume = +e.target.value;
 
 async function refresh() {
-  try { data = await TB.loadSchedule();  }
+  try { data = await TB.loadSchedule(); fixDurations(); }
   catch (e) {
     if (!data && on) {
       $('state').textContent = '⚠ Er is nog niets gepubliceerd';
@@ -275,10 +275,12 @@ const waitFor = (events, ms) => new Promise(res => {
 
 // Stem af op het live moment.
 // Belangrijk: play() wordt METEEN aangeroepen (geen wachten ervoor), anders blokkeert iPhone/iPad het geluid.
-let attempt = 0;
+let attempt = 0, lastTune = 0;
+const realDur = {};   // echte lengtes, gemeten tijdens het afspelen
+function fixDurations() { if (data) data.library.forEach(t => { if (realDur[t.id]) t.duration = realDur[t.id]; }); }
 async function tune() {
   if (!on || !data || tuning) return;
-  tuning = true;
+  tuning = true; lastTune = Date.now();
   try { await tuneNow(); }
   catch (e) { $('state').textContent = 'Verbinden…'; setTimeout(() => { tuning = false; tune(); }, 5000); return; }
   finally { if (on) setTimeout(() => { if (tuning && !audio.paused) tuning = false; audio.muted = false; }, 25000); }
@@ -327,8 +329,12 @@ async function tuneNow() {
   }
   attempt = 0;
   if (audio.readyState < 1) await waitFor(['loadedmetadata', 'error'], 15000);
+  // klopt de opgegeven lengte met het echte bestand? Zo niet: corrigeren, anders blijft de radio steeds opnieuw starten
+  const echt = audio.duration;
+  if (isFinite(echt) && echt > 1 && Math.abs(echt - c.track.duration) > 0.5) { realDur[c.track.id] = echt; fixDurations(); }
   // naar het live moment springen
   const again = TB.current(data);
+  if (again.track && again.track.id !== c.track.id) { audio.muted = false; audio.pause(); tuning = false; setTimeout(tune, 50); return; }
   if (again.track && again.track.id === c.track.id && again.position > 1) {
     try { audio.currentTime = Math.min(again.position, Math.max(0, (audio.duration || again.track.duration) - 0.5)); } catch (e) {}
     await waitFor(['seeked'], 4000);
@@ -339,7 +345,7 @@ async function tuneNow() {
   
 }
 
-audio.addEventListener('ended', () => { tuning = false; tune(); });  // direct door naar het volgende nummer
+audio.addEventListener('ended', () => { tuning = false; setTimeout(tune, Date.now() - lastTune < 3000 ? 2000 : 0); });  // nooit sneller dan 1x per paar seconden herstarten  // direct door naar het volgende nummer
 audio.addEventListener('playing', () => player.classList.add('playing'));
 audio.addEventListener('pause', () => player.classList.remove('playing'));
 audio.addEventListener('waiting', () => player.classList.remove('playing'));
