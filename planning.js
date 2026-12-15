@@ -1,4 +1,4 @@
-/* T.B Music planning - gepubliceerd 15-12-2026, 09:21:01 */
+/* T.B Music planning - gepubliceerd 15-12-2026, 09:26:28 */
 window.TB_PLANNING = {
  "library": [
   {
@@ -119,6 +119,28 @@ window.TB_PLANNING = {
     "muziek/3fsmadek/deel-010.bin"
    ],
    "mimeType": "audio/mpeg"
+  },
+  {
+   "id": "7ltxnfx2",
+   "file": "muziek/7ltxnfx2/deel-001.bin",
+   "name": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(3).mp3",
+   "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "duration": 1737.091,
+   "segments": [
+    "muziek/7ltxnfx2/deel-001.bin",
+    "muziek/7ltxnfx2/deel-002.bin",
+    "muziek/7ltxnfx2/deel-003.bin",
+    "muziek/7ltxnfx2/deel-004.bin",
+    "muziek/7ltxnfx2/deel-005.bin",
+    "muziek/7ltxnfx2/deel-006.bin",
+    "muziek/7ltxnfx2/deel-007.bin",
+    "muziek/7ltxnfx2/deel-008.bin",
+    "muziek/7ltxnfx2/deel-009.bin",
+    "muziek/7ltxnfx2/deel-010.bin"
+   ],
+   "mimeType": "audio/mpeg"
   }
  ],
  "days": {
@@ -126,7 +148,7 @@ window.TB_PLANNING = {
    "72kf48ji"
   ],
   "di": [
-   "3fsmadek"
+   "7ltxnfx2"
   ],
   "wo": [],
   "do": [],
