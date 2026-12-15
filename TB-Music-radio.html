@@ -205,7 +205,22 @@ function showTrack(t) {
   $('title').textContent = song || 'T.B Music';
   $('meta').textContent = song ? artist : '';
   if (!$('meta').textContent) $('meta').innerHTML = '&nbsp;';
+  try {   // naam op het vergrendelscherm en in de meldingen van je telefoon
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: song || 'T.B Music', artist: artist || 'T.B Music', album: 'T.B Music Live' });
+      navigator.mediaSession.playbackState = 'playing';
+      if (navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState({ duration: Infinity, playbackRate: 1, position: 0 }); // live: geen lengte
+    }
+  } catch (e) {}
 }
+try {
+  if ('mediaSession' in navigator) {
+    const ms = navigator.mediaSession, no = a => { try { ms.setActionHandler(a, null); } catch (e) {} };
+    ['seekto', 'seekforward', 'seekbackward', 'previoustrack', 'nexttrack'].forEach(no);   // live radio: niet spoelen
+    ms.setActionHandler('play', () => { if (on) { audio.muted = false; tuning = false; tune(); } });  // na pauze weer live
+    ms.setActionHandler('pause', () => { audio.pause(); });
+  }
+} catch (e) {}
 
 audio.volume = +$('vol').value;
 $('vol').oninput = e => audio.volume = +e.target.value;
@@ -260,9 +275,15 @@ const waitFor = (events, ms) => new Promise(res => {
 
 // Stem af op het live moment.
 // Belangrijk: play() wordt METEEN aangeroepen (geen wachten ervoor), anders blokkeert iPhone/iPad het geluid.
+let attempt = 0;
 async function tune() {
   if (!on || !data || tuning) return;
   tuning = true;
+  try { await tuneNow(); }
+  catch (e) { $('state').textContent = 'Verbinden…'; setTimeout(() => { tuning = false; tune(); }, 5000); return; }
+  finally { if (on) setTimeout(() => { if (tuning && !audio.paused) tuning = false; audio.muted = false; }, 25000); }
+}
+async function tuneNow() {
   const c = TB.current(data);
   cur = c;
   if (!c.track) {
@@ -281,9 +302,10 @@ async function tune() {
     $('state').textContent = 'Laden…';
   }
   try { src = await trackUrl(c.track); }
-  catch (e) { $('state').textContent = '⚠ Muziekbestand kon niet laden'; tuning = false; setTimeout(tune, 15000); return; }
+  catch (e) { $('state').textContent = 'Muziek wordt klaargezet…'; attempt++; tuning = false; setTimeout(async () => { await refresh(); tune(); }, 8000); return; }
   if (!on) { tuning = false; return; }
-  if (audio.src !== src) audio.src = src;
+  const bust = attempt ? (src.startsWith('blob:') ? '' : '?r=' + Date.now()) : '';
+  if (audio.src !== src + bust) audio.src = src + bust;
   prefetchNext(c);
   audio.muted = true;                 // stil tot we op het live moment staan
   const playing = audio.play();       // direct starten
@@ -296,11 +318,14 @@ async function tune() {
     tuning = false; return;
   }
   if (audio.error || fout) {
-    $('state').textContent = '⚠ Muziekbestand kon niet laden';
-    audio.muted = false; tuning = false;
-    setTimeout(tune, 15000);
+    // net gepubliceerd? GitHub is dan nog bezig: vers planning ophalen en over een paar seconden opnieuw proberen
+    $('state').textContent = 'Muziek wordt klaargezet…';
+    audio.muted = false; audio.pause(); audio.removeAttribute('src'); audio.load();
+    attempt++; tuning = false;
+    setTimeout(async () => { await refresh(); tune(); }, 8000);
     return;
   }
+  attempt = 0;
   if (audio.readyState < 1) await waitFor(['loadedmetadata', 'error'], 15000);
   // naar het live moment springen
   const again = TB.current(data);
@@ -348,6 +373,9 @@ setInterval(() => {
 }, 15000);
 
 setInterval(refresh, 60000); // wijzigingen uit de admin ophalen
+document.addEventListener('visibilitychange', () => {   // telefoon weer aan: meteen weer live
+  if (!document.hidden && on && data && !tuning) { const c = TB.current(data); if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id || Math.abs(audio.currentTime - c.position) > 4 || audio.paused) { if (audio.paused) audio.muted = false; tune(); } }
+});
 
 
 refresh();
