@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="All Agar.io seasons on T.B Agar.io, with descriptions and countdowns.">
+  <title>Agar.io Seasons — T.B Agar.io</title>
+  <link rel="icon" href="/IMG_0561.jpeg" type="image/jpeg">
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --text: #f4f8ff;
+      --muted: #aab9ca;
+      --ice: #a9e3ff;
+      --blue: #58b9ed;
+      --border: rgba(169, 227, 255, .18);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      padding-top: 68px;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(ellipse at 50% -20%, rgba(88, 185, 237, .2), transparent 55%),
+        linear-gradient(180deg, #07111f, #091625 55%, #07111f);
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; }
+    button { font: inherit; }
+
+    .snow {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: .35;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 55%),
+        radial-gradient(2px 2px at 80px 120px, #bceaff 50%, transparent 55%),
+        radial-gradient(3px 3px at 150px 70px, #fff 50%, transparent 55%);
+      background-size: 190px 190px;
+      animation: snowfall 18s linear infinite;
+    }
+
+    @keyframes snowfall {
+      to { background-position: 0 190px, 80px 310px, 150px 260px; }
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 10px max(22px, calc((100vw - 1180px) / 2));
+      background: rgba(7, 17, 31, .92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-size: 18px;
+      font-weight: 850;
+      letter-spacing: -.3px;
+      white-space: nowrap;
+    }
+
+    .brand img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+    }
+
+    .top-links { display: flex; gap: 10px; }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 16px;
+      color: #fff;
+      font-weight: 800;
+      text-decoration: none;
+      background: rgba(255,255,255,.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: transform .2s ease, background .2s ease, border-color .2s ease;
+      white-space: nowrap;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,.1);
+      border-color: rgba(169, 227, 255, .55);
+    }
+
+    main {
+      position: relative;
+      z-index: 2;
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 30px 0 70px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ===== Overview ===== */
+    .page-heading { margin: 26px 0 28px; }
+
+    .page-heading h1 {
+      margin: 0 0 8px;
+      font-size: clamp(34px, 6vw, 56px);
+      letter-spacing: -2px;
+    }
+
+    .page-heading h1 span { color: var(--ice); }
+    .page-heading p { margin: 0; color: var(--muted); line-height: 1.6; }
+
+    .season-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 22px;
+    }
+
+    .season-card {
+      position: relative;
+      display: block;
+      aspect-ratio: 1 / 1;
+      padding: 6px;
+      overflow: hidden;
+      text-decoration: none;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #e8f9ff, #58b9ed 35%, #1f6d9c 60%, #d7f4ff);
+      box-shadow:
+        0 0 0 2px rgba(7, 17, 31, .8),
+        0 0 0 4px rgba(169, 227, 255, .45),
+        0 0 24px rgba(88, 185, 237, .3),
+        0 16px 36px rgba(0, 0, 0, .45);
+      transition: transform .25s ease, box-shadow .25s ease;
+    }
+
+    .season-card:hover {
+      transform: translateY(-5px);
+      box-shadow:
+        0 0 0 2px rgba(7, 17, 31, .8),
+        0 0 0 4px rgba(220, 246, 255, .9),
+        0 0 38px rgba(88, 185, 237, .65),
+        0 20px 42px rgba(0, 0, 0, .5);
+    }
+
+    .season-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 15px;
+      border: 2px solid rgba(7, 17, 31, .85);
+      background: linear-gradient(145deg, #1b4a6e, #0c1a2c);
+    }
+
+    .season-card-inner img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .season-card-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 40px 14px 13px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, .8);
+      background: linear-gradient(180deg, transparent, rgba(4, 10, 20, .94));
+    }
+
+    .season-card-caption strong { display: block; color: var(--ice); font-size: 16px; }
+    .season-card-caption small {
+      display: -webkit-box;
+      margin-top: 3px;
+      overflow: hidden;
+      color: #dbe8f5;
+      font-size: 12px;
+      line-height: 1.4;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 2;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      border-radius: 8px;
+      background: rgba(7, 17, 31, .8);
+      border: 1px solid rgba(255,255,255,.25);
+    }
+
+    .status-pill.live {
+      background: #e62117;
+      border-color: #ff746d;
+      animation: live-blink 2.4s ease-in-out infinite;
+    }
+
+    /* ===== Detail ===== */
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      color: var(--ice);
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .back-link:hover { text-decoration: underline; }
+
+    .detail-banner {
+      position: relative;
+      overflow: hidden;
+      min-height: 300px;
+      border: 1px solid rgba(169, 227, 255, .35);
+      border-radius: 22px;
+      box-shadow: 0 0 34px rgba(88, 185, 237, .16), 0 20px 50px rgba(0, 0, 0, .35);
+      background-color: #0b1c30;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .detail-banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(7, 17, 31, .1), rgba(7, 17, 31, .72));
+    }
+
+    .detail-banner-fallback {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, #123a5c, #0b1c30 60%, #1c4a6e);
+    }
+
+    .detail-banner-content {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 2;
+      padding: 28px 34px;
+    }
+
+    .detail-banner-content .live-badge { margin-top: 4px; }
+
+    .detail-name {
+      margin: 26px 0 12px;
+      font-size: clamp(32px, 5.5vw, 54px);
+      line-height: 1.05;
+      letter-spacing: -2px;
+    }
+
+    .detail-name span { color: var(--ice); }
+
+    .detail-description {
+      max-width: 760px;
+      margin: 0 0 30px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.8;
+      white-space: pre-line;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: #e62117;
+      border: 1px solid #ff746d;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(230, 33, 23, .55);
+      animation: live-blink 2.4s ease-in-out infinite;
+    }
+
+    .live-badge::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      background: #fff;
+      border-radius: 50%;
+    }
+
+    .live-badge.ended {
+      background: #3a4756;
+      border-color: #6c7b8d;
+      box-shadow: none;
+      animation: none;
+    }
+
+    @keyframes live-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .45; }
+    }
+
+    /* Countdown */
+    .countdown-wrap {
+      padding: 26px;
+      background: linear-gradient(145deg, rgba(20, 53, 78, .9), rgba(12, 26, 44, .9));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, .25);
+    }
+
+    .countdown-title {
+      margin: 0 0 16px;
+      color: var(--ice);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .countdown-box {
+      padding: 18px 8px;
+      text-align: center;
+      background: rgba(7, 17, 31, .6);
+      border: 1px solid rgba(169, 227, 255, .3);
+      border-radius: 14px;
+    }
+
+    .countdown-box b {
+      display: block;
+      font-size: clamp(28px, 6vw, 46px);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .countdown-box span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .countdown-ended {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    footer {
+      position: relative;
+      z-index: 2;
+      padding: 26px 20px;
+      color: var(--muted);
+      text-align: center;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    footer a { color: var(--ice); text-decoration: none; }
+
+    @media (max-width: 560px) {
+      body { padding-top: 60px; }
+      header { height: 60px; padding: 8px 16px; }
+      main { width: min(100% - 32px, 1120px); }
+      .brand { font-size: 15px; }
+      .brand img { width: 38px; height: 38px; }
+      .top-links .button { padding: 0 12px; min-height: 38px; font-size: 14px; }
+      .detail-banner { min-height: 220px; }
+      .detail-banner-content { padding: 18px; }
+      .countdown { gap: 8px; }
+      .countdown-wrap { padding: 18px; }
+      .season-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="snow" aria-hidden="true"></div>
+
+  <header>
+    <a class="brand" href="/" aria-label="T.B Agar.io home">
+      <img src="/IMG_0561.jpeg" alt="T.B Agar.io logo">
+      <span>T.B <span style="color:var(--ice)">AGAR.IO</span></span>
+    </a>
+    <div class="top-links">
+      <a class="button" href="/index.html">Home</a>
+      <a class="button" href="/agar.ioseizoenen.html">All seasons</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Overview of all seasons -->
+    <div id="overview">
+      <div class="page-heading">
+        <h1>Agar.io <span>Seasons</span></h1>
+        <p>Pick a season to see its banner, description and countdown.</p>
+      </div>
+      <div class="season-grid" id="season-grid"></div>
+    </div>
+
+    <!-- Detail of one season -->
+    <div id="detail" class="hidden">
+      <a class="back-link" href="#">← All seasons</a>
+
+      <div class="detail-banner" id="detail-banner">
+        <div class="detail-banner-fallback"></div>
+        <div class="detail-banner-content">
+          <div class="live-badge" id="detail-status">Live</div>
+        </div>
+      </div>
+
+      <h1 class="detail-name" id="detail-name"></h1>
+      <p class="detail-description" id="detail-description"></p>
+
+      <div class="countdown-wrap">
+        <p class="countdown-title" id="countdown-title">Season ends in</p>
+        <div class="countdown" id="countdown">
+          <div class="countdown-box"><b id="cd-days">0</b><span>Days</span></div>
+          <div class="countdown-box"><b id="cd-hours">00</b><span>Hours</span></div>
+          <div class="countdown-box"><b id="cd-minutes">00</b><span>Minutes</span></div>
+          <div class="countdown-box"><b id="cd-seconds">00</b><span>Seconds</span></div>
+        </div>
+        <p class="countdown-ended hidden" id="countdown-ended">This season has ended.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2026 T.B Agar.io ·
+      <a href="https://www.youtube.com/@T.B6" target="_blank" rel="noopener noreferrer">YouTube Channel</a>
+    </p>
+  </footer>
+
+  <script>
+    /*
+     * ============================================================
+     *  ADD NEW SEASONS HERE
+     *  Copy one block, change the values and put it at the TOP of the list.
+     *
+     *  id          : unique id, used in the link (page.html#seizoen-65)
+     *  number      : season number
+     *  banner      : banner background image (upload it to your site)
+     *  photo       : square photo shown on the card
+     *  description : text on the detail page
+     *  end         : end date and time  (YYYY-MM-DDTHH:MM:SS, local time)
+     * ============================================================
+     */
+    const SEASONS = [
+      {
+        id: 'seizoen-65',
+        number: 65,
+        name: 'Agar.io Season 65',
+        banner: '/seizoen-banner.jpg',
+        photo: '/seizoen-65-foto.jpg',
+        description: 'Welcome to Agar.io Season 65! Replace this text with the real description of the season: the rewards, the new features and everything players need to know.',
+        end: '2027-01-17T23:59:59'   // <- change to the real end date of season 65
+      }
+      /* Example of a next/older season:
+      ,{
+        id: 'seizoen-64',
+        number: 64,
+        name: 'Agar.io Season 64',
+        banner: '/seizoen-64-banner.jpg',
+        photo: '/seizoen-64-foto.jpg',
+        description: 'Description of season 64.',
+        end: '2026-11-15T23:59:59'
+      }
+      */
+    ];
+
+    const overview = document.getElementById('overview');
+    const detail = document.getElementById('detail');
+    const grid = document.getElementById('season-grid');
+    let timer = null;
+
+    function isLive(season) {
+      return new Date(season.end).getTime() > Date.now();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    /* Overview cards */
+    function renderOverview() {
+      grid.innerHTML = SEASONS.map(season => {
+        const live = isLive(season);
+        return `
+          <a class="season-card" href="#${encodeURIComponent(season.id)}" aria-label="Open ${escapeHtml(season.name)}">
+            <span class="status-pill ${live ? 'live' : ''}">${live ? 'Live' : 'Ended'}</span>
+            <div class="season-card-inner">
+              <img src="${escapeHtml(season.photo)}" alt="" onerror="this.style.display='none'">
+              <div class="season-card-caption">
+                <strong>Season ${season.number}</strong>
+                <small>${escapeHtml(season.description)}</small>
+              </div>
+            </div>
+          </a>`;
+      }).join('');
+    }
+
+    /* Countdown */
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function tick(season) {
+      const diff = new Date(season.end).getTime() - Date.now();
+      const status = document.getElementById('detail-status');
+      const countdown = document.getElementById('countdown');
+      const ended = document.getElementById('countdown-ended');
+      const title = document.getElementById('countdown-title');
+
+      if (diff <= 0) {
+        window.clearInterval(timer);
+        status.textContent = 'Ended';
+        status.classList.add('ended');
+        countdown.classList.add('hidden');
+        ended.classList.remove('hidden');
+        title.textContent = 'Season status';
+        return;
+      }
+
+      const total = Math.floor(diff / 1000);
+      document.getElementById('cd-days').textContent = Math.floor(total / 86400);
+      document.getElementById('cd-hours').textContent = pad(Math.floor((total % 86400) / 3600));
+      document.getElementById('cd-minutes').textContent = pad(Math.floor((total % 3600) / 60));
+      document.getElementById('cd-seconds').textContent = pad(total % 60);
+    }
+
+    function showDetail(season) {
+      overview.classList.add('hidden');
+      detail.classList.remove('hidden');
+      document.title = season.name + ' — T.B Agar.io';
+
+      const banner = document.getElementById('detail-banner');
+      banner.style.backgroundImage = `url("${season.banner}")`;
+
+      const status = document.getElementById('detail-status');
+      status.textContent = 'Live';
+      status.classList.remove('ended');
+
+      document.getElementById('detail-name').innerHTML =
+        'Agar.io <span>Season ' + season.number + '</span>';
+      document.getElementById('detail-description').textContent = season.description;
+
+      document.getElementById('countdown').classList.remove('hidden');
+      document.getElementById('countdown-ended').classList.add('hidden');
+      document.getElementById('countdown-title').textContent = 'Season ends in';
+
+      window.clearInterval(timer);
+      tick(season);
+      timer = window.setInterval(() => tick(season), 1000);
+      window.scrollTo({ top: 0 });
+    }
+
+    function showOverview() {
+      window.clearInterval(timer);
+      detail.classList.add('hidden');
+      overview.classList.remove('hidden');
+      document.title = 'Agar.io Seasons — T.B Agar.io';
+      renderOverview();
+    }
+
+    function route() {
+      const id = decodeURIComponent(location.hash.replace('#', ''));
+      const season = SEASONS.find(s => s.id === id);
+      if (season) {
+        showDetail(season);
+      } else {
+        showOverview();
+      }
+    }
+
+    window.addEventListener('hashchange', route);
+    route();
+  </script>
+</body>
+</html>
