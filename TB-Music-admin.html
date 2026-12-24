@@ -388,15 +388,15 @@ async function measureTrack(t) {
   const urls = t.parts ? Array.from({ length: t.parts }, (_, k) => t.file + '.p' + k) : [t.file];
   const blobs = [];
   for (const u of urls) { const r = await fetch(u + '?m=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return 0; blobs.push(await r.blob()); }
-  const f = new File(blobs, t.file.replace(/^.*\//, '').replace(/\.p\d+$/, ''));
-  return (await mp3Exact(f)) || (await getDuration(f));
+  const f = new File(blobs, t.name || t.file.replace(/^.*\//, '').replace(/\.p\d+$/, ''));
+  return { duration: (await mp3Exact(f)) || (await getDuration(f)), tags: await readTags(f) };
 }
 
 async function init() {
   try { data = gh.token && gh.repo ? await loadFromGitHub() : await TB.loadSchedule(); }
   catch (e) { try { data = await TB.loadSchedule(); } catch (e2) { data = TB.norm(); } }
   render();
-  if (data.library.some(t => !t.exact)) { markDirty(); toast('Lengtes van je nummers worden gecontroleerd bij Publiceren'); }
+  if (data.library.some(t => !t.exact || !t.tagged)) { markDirty(); toast('Nummers worden gecontroleerd bij Publiceren'); }
 }
 
 /* ---------- Publiceren ---------- */
@@ -425,10 +425,15 @@ async function publish() {
       pending.delete(id);
     }
     for (const file of [...toDelete]) { btn.textContent = 'Opruimen…'; try { await ghDelete(file, 'T.B Music: verwijderd'); } catch (e) {} toDelete.delete(file); }
-    const need = data.library.filter(t => !t.exact && !pending.has(t.id)); let q = 0;
+    const need = data.library.filter(t => (!t.exact || !t.tagged) && !pending.has(t.id)); let q = 0;
     for (const t of need) {
-      q++; btn.textContent = `Lengtes controleren ${q}/${need.length}…`;
-      try { const d = await measureTrack(t); if (d > 0) { t.duration = Math.round(d * 1000) / 1000; t.exact = true; } } catch (e) {}
+      q++; btn.textContent = `Nummers controleren ${q}/${need.length}…`;
+      try {
+        const m = await measureTrack(t);
+        if (m && m.duration > 0) { t.duration = Math.round(m.duration * 1000) / 1000; t.exact = true; }
+        if (m && !t.radioTitle && m.tags.title) { t.radioTitle = m.tags.title; t.radioArtist = m.tags.artist || ''; }
+        if (m) t.tagged = true;
+      } catch (e) {}
     }
     btn.textContent = 'Publiceren…';
     const txt = '/* T.B Music planning - gepubliceerd ' + new Date().toLocaleString('nl-NL') + ' */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n';
@@ -551,7 +556,7 @@ async function handleFiles(list) {
     const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
     const id = Math.random().toString(36).slice(2, 10);
     const tg = await readTags(f);
-    data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, exact, duration: Math.round(duration * 1000) / 1000 });
+    data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, exact, tagged: true, duration: Math.round(duration * 1000) / 1000 });
     if (f.size > CHUNK) data.library[data.library.length - 1].parts = Math.ceil(f.size / CHUNK);
     pending.set(id, f);
     doel.forEach(k => data.days[k].push(id)); nieuw++;
