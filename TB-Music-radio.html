@@ -79,9 +79,7 @@
   .tv-mode .player { display:block; position:static; padding:0; border:0; background:none; box-shadow:none; }
   .tv-mode .player > :not(.power), .tv-mode footer { display:none; }
   .tv-mode .tv-stage { display:block; position:fixed; top:0; right:0; bottom:0; left:0; background:#000; }
-  .tv-mode .power { position:fixed; z-index:10; top:24px; right:28px; width:72px; height:72px; margin:0; opacity:0; pointer-events:none; transition:opacity .4s ease; }
-  .tv-mode .tv-controls-visible .power { opacity:1; pointer-events:auto; }
-  .tv-mode .power:hover { transform:none; }
+  .tv-mode .power { display:none; }
 </style>
 </head>
 <body>
@@ -133,14 +131,12 @@
   if (!tv) return;
 
   document.documentElement.className += ' tv-mode';
-  var body = document.body;
   var brand = document.getElementById('tvBrandSlide');
   var clock = document.getElementById('tvClockSlide');
   var brandPanel = document.getElementById('tvBrandPanel');
   var clockPanel = document.getElementById('tvClockPanel');
   var time = document.getElementById('tvTime');
   var date = document.getElementById('tvDate');
-  var hideControls;
   var showBrand = true;
   var positions = ['pos-top-right', 'pos-bottom', 'pos-top-left'];
   var positionIndex = 1;
@@ -166,16 +162,6 @@
     }
   }
 
-  function setControlsVisible() {
-    body.className = (body.className + ' tv-controls-visible').replace(/\s+/g, ' ');
-    if (hideControls) window.clearTimeout(hideControls);
-    hideControls = window.setTimeout(function () {
-      body.className = (' ' + body.className + ' ')
-        .replace(' tv-controls-visible ', ' ')
-        .replace(/^\s+|\s+$/g, '');
-    }, 5000);
-  }
-
   function showNextScreen() {
     var current = showBrand ? brand : clock;
     var next = showBrand ? clock : brand;
@@ -195,10 +181,6 @@
   updateClock();
   window.setInterval(updateClock, 1000);
   window.setTimeout(showNextScreen, 5000);
-  ['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach(function (eventName) {
-    document.addEventListener(eventName, setControlsVisible, false);
-  });
-  setControlsVisible();
 })();
 </script>
 <script>
