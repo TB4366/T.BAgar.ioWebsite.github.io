@@ -57,20 +57,22 @@
   .empty { padding:18px; color:#9a9ab0; color:var(--muted); text-align:center; }
   footer { text-align:center; color:#9a9ab0; color:var(--muted); font-size:12px; margin-top:40px; }
   .tv-stage { display:none; }
-  .tv-slide { position:absolute; top:0; right:0; bottom:0; left:0; overflow:hidden; opacity:0; transition:opacity 1s ease; background:#087f8c; background:linear-gradient(135deg,#075985 0%,#0e7490 38%,#0f766e 72%,#14532d 100%); }
+  .tv-slide { position:absolute; top:0; right:0; bottom:0; left:0; overflow:hidden; opacity:0; transition:opacity 1s ease; background:#000; }
   .tv-slide.show { opacity:1; }
-  .tv-panel { position:absolute; width:48%; padding:28px; color:#fff; text-align:center; text-shadow:0 3px 22px rgba(0,0,0,.4); }
+  .tv-panel { position:absolute; padding:28px; color:#fff; text-align:center; text-shadow:0 3px 22px rgba(0,0,0,.4); }
+  .tv-brand-panel { padding:18px 28px; border-radius:18px; background:#087f8c; background:linear-gradient(135deg,#075985,#0e7490 50%,#0f766e); }
+  .tv-clock-panel { width:80%; }
   .tv-panel.pos-top-right { top:7%; right:7%; }
   .tv-panel.pos-bottom { bottom:7%; left:26%; }
   .tv-panel.pos-top-left { top:7%; left:7%; }
+  .tv-clock-panel.pos-bottom { left:10%; }
   .tv-brand { font-size:72px; font-size:clamp(48px,8vw,112px); font-weight:800; letter-spacing:2px; }
   .tv-tagline { margin-top:12px; color:#e0ffff; font-size:22px; font-size:clamp(18px,3vw,30px); letter-spacing:5px; text-transform:uppercase; }
   .tv-clock { font-size:96px; font-size:clamp(72px,12vw,160px); font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:3px; }
   .tv-date { margin-top:14px; color:#e0ffff; font-size:30px; font-size:clamp(24px,4vw,42px); text-transform:capitalize; }
   .tv-mode { background:#000 !important; color:#fff !important; padding:0; min-height:100vh; overflow:hidden; }
   .tv-mode .wrap { max-width:none; min-height:100vh; }
-  .tv-mode header { position:fixed; z-index:5; top:42px; left:0; width:100%; margin:0; opacity:0; pointer-events:none; transition:opacity .5s ease; }
-  .tv-mode .tv-controls-visible header { opacity:1; }
+  .tv-mode header { display:none; }
   .tv-mode .logo { font-size:38px; letter-spacing:2px; }
   .tv-mode .logo span { color:#ffb020; background:none; }
   .tv-mode .sub { margin-top:8px; font-size:15px; letter-spacing:5px; }
@@ -91,13 +93,13 @@
 
   <div class="tv-stage" id="tvStage" aria-live="off">
     <div class="tv-slide show" id="tvBrandSlide">
-      <div class="tv-panel pos-top-right" id="tvBrandPanel">
+      <div class="tv-panel tv-brand-panel pos-top-right" id="tvBrandPanel">
         <div class="tv-brand">T.B MUSIC</div>
         <div class="tv-tagline">LIVE RADIO · 24/7</div>
       </div>
     </div>
     <div class="tv-slide" id="tvClockSlide">
-      <div class="tv-panel pos-bottom" id="tvClockPanel">
+      <div class="tv-panel tv-clock-panel pos-bottom" id="tvClockPanel">
         <div class="tv-clock" id="tvTime">--:--:--</div>
         <div class="tv-date" id="tvDate">Nederland</div>
       </div>
@@ -180,12 +182,13 @@
     var panel = showBrand ? clockPanel : brandPanel;
     current.className = 'tv-slide';
     window.setTimeout(function () {
-      panel.className = 'tv-panel ' + positions[positionIndex];
+      panel.className = showBrand ? 'tv-panel tv-clock-panel ' + positions[positionIndex] :
+        'tv-panel tv-brand-panel ' + positions[positionIndex];
       positionIndex = (positionIndex + 1) % positions.length;
       if (!showBrand) updateClock();
       next.className = 'tv-slide show';
       showBrand = !showBrand;
-      window.setTimeout(showNextScreen, 5000);
+      window.setTimeout(showNextScreen, showBrand ? 5000 : 7000);
     }, 4000);
   }
 
