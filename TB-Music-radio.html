@@ -217,8 +217,8 @@ try {
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession, no = a => { try { ms.setActionHandler(a, null); } catch (e) {} };
     ['seekto', 'seekforward', 'seekbackward', 'previoustrack', 'nexttrack'].forEach(no);   // live radio: niet spoelen
-    ms.setActionHandler('play', () => { if (on) { audio.muted = false; tuning = false; tune(); } });  // na pauze weer live
-    ms.setActionHandler('pause', () => { audio.pause(); });
+    ms.setActionHandler('play', () => { userPaused = false; if (on) { audio.muted = false; tuning = false; tune(); } });  // na pauze weer live
+    ms.setActionHandler('pause', () => { userPaused = true; audio.pause(); });
   }
 } catch (e) {}
 
@@ -249,6 +249,9 @@ const SILENT = (() => {
 let blocked = false;
 // Grote nummers staan in delen op de site: haal ze op en plak ze aan elkaar. Het volgende nummer wordt alvast klaargezet.
 const blobs = new Map();
+const ready = {};   // id -> klaarstaande blob-url van grote nummers
+let userPaused = false;
+function syncUrl(t) { return t.parts ? ready[t.id] : new URL(t.file, location.href).href; }
 function trackUrl(t) {
   if (!t.parts) return Promise.resolve(new URL(t.file, location.href).href);
   if (!blobs.has(t.id)) blobs.set(t.id, (async () => {
@@ -258,14 +261,14 @@ function trackUrl(t) {
       if (!res.ok) throw new Error('deel ' + k);
       parts.push(await res.blob());
     }
-    return URL.createObjectURL(new Blob(parts, { type: /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg' }));
+    return (ready[t.id] = URL.createObjectURL(new Blob(parts, { type: /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg' })));
   })().catch(e => { blobs.delete(t.id); throw e; }));
   return blobs.get(t.id);
 }
 function prefetchNext(c) {
   const next = c.list && c.list[(c.index + 1) % c.list.length];
   if (next && next.parts) trackUrl(next).catch(() => {});
-  for (const [id, p] of blobs) if (id !== c.track.id && (!next || id !== next.id)) { blobs.delete(id); p.then(u => URL.revokeObjectURL(u)).catch(() => {}); }
+  for (const [id, p] of blobs) if (id !== c.track.id && (!next || id !== next.id)) { blobs.delete(id); p.then(u => { URL.revokeObjectURL(u); delete ready[id]; }).catch(() => {}); }
 }
 const waitFor = (events, ms) => new Promise(res => {
   const done = () => { clearTimeout(t); events.forEach(e => audio.removeEventListener(e, done)); res(); };
@@ -351,9 +354,30 @@ async function tuneNow() {
   
 }
 
-audio.addEventListener('ended', () => { tuning = false; setTimeout(tune, Date.now() - lastTune < 3000 ? 2000 : 0); });  // nooit sneller dan 1x per paar seconden herstarten  // direct door naar het volgende nummer
+audio.addEventListener('ended', () => {
+  if (!on || !data) return;
+  const snel = Date.now() - lastTune < 3000;           // nooit in een herstart-lus
+  let n = null, u = null;
+  try { n = TB.current(data, TB.now() + 1000); u = n && n.track && syncUrl(n.track); } catch (e) {}   // het bestand eindigt iets voor de klok: kijk 1 sec vooruit
+  if (u && !snel) {
+    // meteen doorgaan met het volgende nummer / de volgende dag, zonder te wachten (werkt ook met uitgeschakeld scherm)
+    lastTune = Date.now(); cur = n; tuning = false;
+    showTrack(n.track);
+    if (audio.src === u) audio.currentTime = 0; else audio.src = u;
+    audio.muted = false;
+    audio.play().then(() => { $('state').textContent = 'Je luistert live naar T.B Music'; })
+      .catch(() => { setTimeout(tune, 300); });
+    prefetchNext(n);
+    return;
+  }
+  tuning = false; setTimeout(tune, snel ? 2000 : 0);
+});
 audio.addEventListener('playing', () => player.classList.add('playing'));
-audio.addEventListener('pause', () => player.classList.remove('playing'));
+audio.addEventListener('pause', () => {
+  player.classList.remove('playing');
+  // schermvergrendeling of een melding stopte het geluid (niet jij zelf): na een paar tellen weer verder, live
+  if (on && !userPaused && document.hidden) setTimeout(() => { if (on && !userPaused && audio.paused && !audio.ended) { tuning = false; tune(); } }, 1000);
+});
 audio.addEventListener('waiting', () => player.classList.remove('playing'));
 
 $('power').onclick = () => {
@@ -369,7 +393,7 @@ $('power').onclick = () => {
       refresh().then(tune);
     }
   } else {
-    blocked = false;
+    blocked = false; userPaused = false;
     audio.pause(); audio.removeAttribute('src'); audio.load();
     $('state').textContent = 'Druk op de knop om live te luisteren';
     $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
