@@ -210,7 +210,6 @@ const TB = (() => {
   const DAY_SEC = 86400;
   const clockOffset = 0;
 
-  // Leest de planning uit planning.js (geen server of PHP nodig)
   function norm(p) {
     p = p || {};
     const d = { library: Array.isArray(p.library) ? p.library : [], days: {} };
@@ -238,7 +237,7 @@ const TB = (() => {
     for (const x of fmt.formatToParts(new Date(ms))) p[x.type] = x.value;
     const dayNum = Math.floor(Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5);
     const sec = (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second) + (ms % 1000) / 1000;
-    return { dayNum, sec, dayIdx: ((dayNum + 3) % 7 + 7) % 7 }; // 0 = maandag
+    return { dayNum, sec, dayIdx: ((dayNum + 3) % 7 + 7) % 7 };
   }
 
   function playlist(data, key) {
@@ -246,7 +245,6 @@ const TB = (() => {
     return (data.days[key] || []).map(id => lib.get(id)).filter(t => t && t.duration > 0);
   }
 
-  // Simuleer één dag die op seconde `s` na middernacht begint.
   function simDay(list, s) {
     const total = list.reduce((a, t) => a + t.duration, 0);
     if (!list.length || total <= 0 || s >= DAY_SEC) {
@@ -260,7 +258,7 @@ const TB = (() => {
       const d = list[i].duration;
       if (pos < acc + d) {
         const trackStart = s + cycles * total + acc;
-        if (trackStart >= DAY_SEC - 0.001) break; // precies op middernacht: wissel direct
+        if (trackStart >= DAY_SEC - 0.001) break;
         return { start: s, list, total, last: { index: i, startSec: trackStart }, nextOffset: trackStart + d - DAY_SEC };
       }
       acc += d;
@@ -268,15 +266,13 @@ const TB = (() => {
     return { start: s, list, total, last: null, nextOffset: 0 };
   }
 
-  // Wat speelt er nu? -> { track, position, index, dayKey, list }
   function current(data, ms = now()) {
     const { sec, dayIdx } = tzParts(ms);
     let offset = 0, prev = null, today = null;
-    for (let k = 7; k >= 0; k--) { // reken een week terug zodat de overloop klopt
+    for (let k = 7; k >= 0; k--) {
       const sim = simDay(playlist(data, DAYS[((dayIdx - k) % 7 + 7) % 7]), offset);
       if (k === 0) today = sim; else { prev = sim; offset = sim.nextOffset; }
     }
-    // Nummer van gisteren wordt nog afgemaakt
     if (sec < today.start && prev && prev.last) {
       const i = prev.last.index;
       return { track: prev.list[i], position: sec + DAY_SEC - prev.last.startSec, index: i,
@@ -333,7 +329,7 @@ function showTrack(t) {
   $('title').textContent = song || 'T.B Music';
   $('meta').textContent = song ? artist : '';
   if (!$('meta').textContent) $('meta').innerHTML = '&nbsp;';
-  try {   // naam op het vergrendelscherm en in de meldingen van je telefoon
+  try {
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({ title: song || 'T.B Music', artist: artist || 'T.B Music', album: 'T.B Music Live' });
       navigator.mediaSession.playbackState = 'playing';
@@ -363,7 +359,6 @@ async function refresh() {
   }
 }
 
-// Een heel kort stil geluidje: maakt het geluid vrij op iPhone/iPad
 const SILENT = (() => {
   const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
   const w = (o, t) => [...t].forEach((ch, i) => b[o + i] = ch.charCodeAt(0));
@@ -401,7 +396,10 @@ function trackUrl(t) {
 function prefetchNext(c) {
   const next = c.list && c.list[(c.index + 1) % c.list.length];
   if (next && isChunked(next)) trackUrl(next).catch(() => {});
-  for (const [id, p] of blobs) if (id !== c.track.id && (!next || id !== next.id)) { blobs.delete(id); p.then(u => { URL.revokeObjectURL(u); delete ready[id]; }).catch(() => {}); }
+  for (const [id, p] of blobs) if (id !== c.track.id && (!next || id !== next.id)) {
+    blobs.delete(id);
+    p.then(u => { URL.revokeObjectURL(u); delete ready[id]; }).catch(() => {});
+  }
 }
 const waitFor = (events, ms) => new Promise(res => {
   const done = () => { clearTimeout(t); events.forEach(e => audio.removeEventListener(e, done)); res(); };
@@ -438,7 +436,12 @@ async function tuneNow() {
     $('state').textContent = 'Laden…';
   }
   try { src = await trackUrl(c.track); }
-  catch (e) { $('state').textContent = 'Muziek wordt klaargezet…'; attempt++; tuning = false; setTimeout(async () => { await refresh(); tune(); }, 8000); return; }
+  catch (e) {
+    $('state').textContent = 'Muziek wordt klaargezet…';
+    attempt++; tuning = false;
+    setTimeout(async () => { await refresh(); tune(); }, 8000);
+    return;
+  }
   if (!on) { tuning = false; return; }
   const bust = attempt ? (src.startsWith('blob:') ? '' : '?r=' + Date.now()) : '';
   if (audio.src !== src + bust) audio.src = src + bust;
