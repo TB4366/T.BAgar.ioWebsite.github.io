@@ -1,4 +1,4 @@
-/* T.B Music planning - gepubliceerd 24-12-2026, 12:31:22 */
+/* T.B Music planning - gepubliceerd 24-12-2026, 14:20:42 */
 window.TB_PLANNING = {
  "library": [
   {
@@ -7,7 +7,8 @@ window.TB_PLANNING = {
    "name": "copy_2349FF0A-8FF0-4E1B-AA8E-BA7DFD8083FF(1).mp3",
    "title": "copy_2349FF0A-8FF0-4E1B-AA8E-BA7DFD8083FF(1)",
    "duration": 3901.884,
-   "exact": true
+   "exact": true,
+   "tagged": true
   },
   {
    "id": "ygmyopnv",
@@ -15,7 +16,8 @@ window.TB_PLANNING = {
    "name": "copy_AEF0D707-667B-4DB1-A9F3-5A99D39DEBA2(1).mp3",
    "title": "copy_AEF0D707-667B-4DB1-A9F3-5A99D39DEBA2(1)",
    "duration": 2938.436,
-   "exact": true
+   "exact": true,
+   "tagged": true
   },
   {
    "id": "untvbo2q",
@@ -24,7 +26,7 @@ window.TB_PLANNING = {
    "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5",
    "radioTitle": "",
    "radioArtist": "MediaConvert",
-   "duration": 1737.091,
+   "duration": 52.062,
    "segments": [
     "muziek/untvbo2q/deel-001.bin",
     "muziek/untvbo2q/deel-002.bin",
@@ -62,7 +64,8 @@ window.TB_PLANNING = {
     "muziek/untvbo2q/deel-034.bin"
    ],
    "mimeType": "audio/mpeg",
-   "exact": true
+   "exact": true,
+   "tagged": true
   },
   {
    "id": "6fiokey3",
@@ -72,7 +75,8 @@ window.TB_PLANNING = {
    "radioTitle": "",
    "radioArtist": "MediaConvert",
    "duration": 1737.117,
-   "exact": true
+   "exact": true,
+   "tagged": true
   },
   {
    "id": "rtsyzt39",
@@ -82,7 +86,8 @@ window.TB_PLANNING = {
    "radioTitle": "",
    "radioArtist": "MediaConvert",
    "duration": 1737.117,
-   "exact": true
+   "exact": true,
+   "tagged": true
   },
   {
    "id": "72kf48ji",
@@ -91,7 +96,7 @@ window.TB_PLANNING = {
    "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2)",
    "radioTitle": "",
    "radioArtist": "MediaConvert",
-   "duration": 1737.091,
+   "duration": 260.31,
    "segments": [
     "muziek/72kf48ji/deel-001.bin",
     "muziek/72kf48ji/deel-002.bin",
@@ -102,7 +107,8 @@ window.TB_PLANNING = {
     "muziek/72kf48ji/deel-007.bin"
    ],
    "mimeType": "audio/mpeg",
-   "exact": true
+   "exact": true,
+   "tagged": true
   },
   {
    "id": "3fsmadek",
@@ -111,7 +117,7 @@ window.TB_PLANNING = {
    "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(3)",
    "radioTitle": "",
    "radioArtist": "MediaConvert",
-   "duration": 1737.091,
+   "duration": 173.531,
    "segments": [
     "muziek/3fsmadek/deel-001.bin",
     "muziek/3fsmadek/deel-002.bin",
@@ -125,7 +131,8 @@ window.TB_PLANNING = {
     "muziek/3fsmadek/deel-010.bin"
    ],
    "mimeType": "audio/mpeg",
-   "exact": true
+   "exact": true,
+   "tagged": true
   },
   {
    "id": "7ltxnfx2",
@@ -134,7 +141,7 @@ window.TB_PLANNING = {
    "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(3)",
    "radioTitle": "",
    "radioArtist": "MediaConvert",
-   "duration": 1737.091,
+   "duration": 173.531,
    "segments": [
     "muziek/7ltxnfx2/deel-001.bin",
     "muziek/7ltxnfx2/deel-002.bin",
@@ -148,7 +155,8 @@ window.TB_PLANNING = {
     "muziek/7ltxnfx2/deel-010.bin"
    ],
    "mimeType": "audio/mpeg",
-   "exact": true
+   "exact": true,
+   "tagged": true
   }
  ],
  "days": {
