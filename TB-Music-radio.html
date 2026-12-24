@@ -314,6 +314,7 @@ try {
 const $ = id => document.getElementById(id);
 const audio = $('audio'), player = $('player');
 let data = null, on = false, cur = null, tuning = false;
+let autoStartPending = true;
 function playAudio() {
   try {
     const result = audio.play();
@@ -348,7 +349,18 @@ audio.volume = +$('vol').value;
 $('vol').oninput = e => audio.volume = +e.target.value;
 
 async function refresh() {
-  try { data = await TB.loadSchedule(); fixDurations(); }
+  try {
+    data = await TB.loadSchedule();
+    fixDurations();
+    if (autoStartPending) {
+      autoStartPending = false;
+      if (!on && !document.hidden) {
+        on = true;
+        player.classList.add('on');
+        tune();
+      }
+    }
+  }
   catch (e) {
     if (!data && on) {
       $('state').textContent = '⚠ Er is nog niets gepubliceerd';
@@ -376,16 +388,15 @@ function syncUrl(t) { return isChunked(t) ? ready[t.id] : new URL(t.file, locati
 function trackUrl(t) {
   if (!isChunked(t)) return Promise.resolve(new URL(t.file, location.href).href);
   if (!blobs.has(t.id)) blobs.set(t.id, (async () => {
-    const parts = [];
     const files = Array.isArray(t.segments) && t.segments.length ? t.segments : [];
     if (!files.length) {
       for (let k = 0; k < t.parts; k++) files.push(t.file + '.p' + k);
     }
-    for (const file of files) {
+    const parts = await Promise.all(files.map(async file => {
       const res = await fetch(new URL(file, location.href).href, { cache: 'force-cache' });
       if (!res.ok) throw new Error('deel ' + file);
-      parts.push(await res.blob());
-    }
+      return res.blob();
+    }));
     const mimeType = t.mimeType || (/\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg');
     return (ready[t.id] = URL.createObjectURL(new Blob(parts, { type: mimeType })));
   })().catch(e => { blobs.delete(t.id); throw e; }));
@@ -850,9 +861,12 @@ window.TB_RADIO_READY = true;
     pending[track.id] = [callback];
     var files = chunkFiles(track);
     var blobs = [];
-    var index = 0;
+    var remaining = 0;
+    var finished = false;
 
     function finish(error, url) {
+      if (finished) return;
+      finished = true;
       var queued = pending[track.id] || [];
       var i;
       delete pending[track.id];
@@ -860,33 +874,44 @@ window.TB_RADIO_READY = true;
       for (i = 0; i < queued.length; i++) queued[i](error, url);
     }
 
-    function next() {
-      if (index >= files.length) {
-        if (!urlApi || !urlApi.createObjectURL || !window.Blob) {
-          finish(new Error('Deze tv-browser ondersteunt geen samengestelde audiobestanden'));
-          return;
-        }
-        var mime = track.mimeType || 'audio/mpeg';
-        finish(null, urlApi.createObjectURL(new Blob(blobs, { type: mime })));
-        return;
-      }
+    function loadPart(index) {
+      var file = files[index];
       var request = new XMLHttpRequest();
-      var file = files[index++];
       try { request.responseType = 'arraybuffer'; } catch (e) {}
       request.onreadystatechange = function () {
-        if (request.readyState !== 4) return;
+        if (request.readyState !== 4 || finished) return;
         if (request.status < 200 || request.status >= 300 || !request.response) {
           finish(new Error('Audiodeel kon niet worden geladen: ' + file));
           return;
         }
-        blobs.push(request.response);
-        next();
+        blobs[index] = request.response;
+        remaining--;
+        if (remaining === 0) createAudioBlob();
       };
-      request.onerror = function () { finish(new Error('Audiodeel kon niet worden geladen: ' + file)); };
+      request.onerror = function () {
+        finish(new Error('Audiodeel kon niet worden geladen: ' + file));
+      };
       request.open('GET', absoluteUrl(file), true);
       request.send(null);
     }
-    next();
+
+    function createAudioBlob() {
+      if (!urlApi || !urlApi.createObjectURL || !window.Blob) {
+        finish(new Error('Deze tv-browser ondersteunt geen samengestelde audiobestanden'));
+        return;
+      }
+      var mime = track.mimeType || 'audio/mpeg';
+      finish(null, urlApi.createObjectURL(new Blob(blobs, { type: mime })));
+    }
+
+    if (!files.length) {
+      finish(new Error('Er zijn geen audiodelen gevonden'));
+      return;
+    }
+    remaining = files.length;
+    for (var i = 0; i < files.length; i++) {
+      loadPart(i);
+    }
   }
 
   function onPlayError(error) {
@@ -1046,7 +1071,13 @@ window.TB_RADIO_READY = true;
     }
   }, 15000);
 
-  loadSchedule(function () {});
+  loadSchedule(function () {
+    if (!isOn) {
+      isOn = true;
+      setPowered(true);
+      playCurrent();
+    }
+  });
 })();
 </script>
 </body>
