@@ -76,7 +76,6 @@
     <div class="vol">🔈 <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"> 🔊</div>
   </section>
 
-
   <footer>© T.B Music</footer>
 </div>
 
@@ -194,8 +193,8 @@ const TB = (() => {
 
   return { DAYS, DAY_NAMES, norm, loadSchedule, now, current, playlist, fmtTime, esc };
 })();
-
 </script>
+
 <script>
 const $ = id => document.getElementById(id);
 const audio = $('audio'), player = $('player');
@@ -217,15 +216,15 @@ function showTrack(t) {
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({ title: song || 'T.B Music', artist: artist || 'T.B Music', album: 'T.B Music Live' });
       navigator.mediaSession.playbackState = 'playing';
-      if (navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState({ duration: Infinity, playbackRate: 1, position: 0 }); // live: geen lengte
+      if (navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState({ duration: Infinity, playbackRate: 1, position: 0 });
     }
   } catch (e) {}
 }
 try {
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession, no = a => { try { ms.setActionHandler(a, null); } catch (e) {} };
-    ['seekto', 'seekforward', 'seekbackward', 'previoustrack', 'nexttrack'].forEach(no);   // live radio: niet spoelen
-    ms.setActionHandler('play', () => { userPaused = false; if (on) { audio.muted = false; tuning = false; tune(); } });  // na pauze weer live
+    ['seekto', 'seekforward', 'seekbackward', 'previoustrack', 'nexttrack'].forEach(no);
+    ms.setActionHandler('play', () => { userPaused = false; if (on) { audio.muted = false; tuning = false; tune(); } });
     ms.setActionHandler('pause', () => { userPaused = true; audio.pause(); });
   }
 } catch (e) {}
@@ -255,9 +254,8 @@ const SILENT = (() => {
 })();
 
 let blocked = false;
-// Grote nummers staan in delen op de site: haal ze op en plak ze aan elkaar. Het volgende nummer wordt alvast klaargezet.
 const blobs = new Map();
-const ready = {};   // id -> klaarstaande blob-url van grote nummers
+const ready = {};
 let userPaused = false;
 function isChunked(t) { return !!(t.parts || (Array.isArray(t.segments) && t.segments.length)); }
 function syncUrl(t) { return isChunked(t) ? ready[t.id] : new URL(t.file, location.href).href; }
@@ -290,10 +288,8 @@ const waitFor = (events, ms) => new Promise(res => {
   events.forEach(e => audio.addEventListener(e, done));
 });
 
-// Stem af op het live moment.
-// Belangrijk: play() wordt METEEN aangeroepen (geen wachten ervoor), anders blokkeert iPhone/iPad het geluid.
 let attempt = 0, lastTune = 0;
-let realDur = {};   // echte lengtes, gemeten tijdens het afspelen (onthouden, ook na verversen)
+let realDur = {};
 try { realDur = JSON.parse(localStorage.getItem('tbmusic-dur')) || {}; } catch (e) {}
 function fixDurations() { if (data) data.library.forEach(t => { if (realDur[t.id]) t.duration = realDur[t.id]; }); }
 async function tune() {
@@ -310,7 +306,7 @@ async function tuneNow() {
     audio.pause();
     $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
     $('state').textContent = 'Wachten op muziek…';
-    tuning = false; 
+    tuning = false;
     setTimeout(tune, 10000);
     return;
   }
@@ -318,7 +314,7 @@ async function tuneNow() {
   $('state').textContent = 'Verbinden…';
   let src;
   if (isChunked(c.track) && !blobs.has(c.track.id)) {
-    audio.src = SILENT; playAudio().catch(() => {});      // geluid vrijgeven terwijl de delen binnenkomen
+    audio.src = SILENT; playAudio().catch(() => {});
     $('state').textContent = 'Laden…';
   }
   try { src = await trackUrl(c.track); }
@@ -327,8 +323,8 @@ async function tuneNow() {
   const bust = attempt ? (src.startsWith('blob:') ? '' : '?r=' + Date.now()) : '';
   if (audio.src !== src + bust) audio.src = src + bust;
   prefetchNext(c);
-  audio.muted = true;                 // stil tot we op het live moment staan
-  const playing = playAudio();       // direct starten
+  audio.muted = true;
+  const playing = playAudio();
   let fout = null;
   try { await playing; blocked = false; } catch (e) { fout = e; }
 
@@ -338,7 +334,6 @@ async function tuneNow() {
     tuning = false; return;
   }
   if (audio.error || fout) {
-    // net gepubliceerd? GitHub is dan nog bezig: vers planning ophalen en over een paar seconden opnieuw proberen
     $('state').textContent = 'Muziek wordt klaargezet…';
     audio.muted = false; audio.pause(); audio.removeAttribute('src'); audio.load();
     attempt++; tuning = false;
@@ -347,13 +342,15 @@ async function tuneNow() {
   }
   attempt = 0;
   if (audio.readyState < 1) await waitFor(['loadedmetadata', 'error'], 15000);
-  // klopt de opgegeven lengte met het echte bestand? Zo niet: corrigeren, anders blijft de radio steeds opnieuw starten
   const echt = audio.duration;
-  if (isFinite(echt) && echt > 1 && Math.abs(echt - c.track.duration) > 0.5) { realDur[c.track.id] = echt; fixDurations(); try { localStorage.setItem('tbmusic-dur', JSON.stringify(realDur)); } catch (e) {} }
-  // naar het live moment springen
+  if (isFinite(echt) && echt > 1 && Math.abs(echt - c.track.duration) > 0.5) {
+    realDur[c.track.id] = echt; fixDurations();
+    try { localStorage.setItem('tbmusic-dur', JSON.stringify(realDur)); } catch (e) {}
+  }
   const again = TB.current(data);
-  if (again.track && again.track.id !== c.track.id) { audio.muted = false; audio.pause(); tuning = false; setTimeout(tune, 50); return; }
-  // naar het live moment springen (zo nodig opnieuw proberen als de telefoon de sprong negeert)
+  if (again.track && again.track.id !== c.track.id) {
+    audio.muted = false; audio.pause(); tuning = false; setTimeout(tune, 50); return;
+  }
   for (let k = 0; k < 3; k++) {
     const n = TB.current(data);
     if (!n.track || n.track.id !== c.track.id || n.position <= 1) break;
@@ -365,16 +362,14 @@ async function tuneNow() {
   audio.muted = false;
   $('state').textContent = 'Je luistert live naar T.B Music';
   tuning = false;
-  
 }
 
 audio.addEventListener('ended', () => {
   if (!on || !data) return;
-  const snel = Date.now() - lastTune < 3000;           // nooit in een herstart-lus
+  const snel = Date.now() - lastTune < 3000;
   let n = null, u = null;
-  try { n = TB.current(data, TB.now() + 1000); u = n && n.track && syncUrl(n.track); } catch (e) {}   // het bestand eindigt iets voor de klok: kijk 1 sec vooruit
+  try { n = TB.current(data, TB.now() + 1000); u = n && n.track && syncUrl(n.track); } catch (e) {}
   if (u && !snel) {
-    // meteen doorgaan met het volgende nummer / de volgende dag, zonder te wachten (werkt ook met uitgeschakeld scherm)
     lastTune = Date.now(); cur = n; tuning = false;
     showTrack(n.track);
     if (audio.src === u) audio.currentTime = 0; else audio.src = u;
@@ -389,13 +384,14 @@ audio.addEventListener('ended', () => {
 audio.addEventListener('playing', () => player.classList.add('playing'));
 audio.addEventListener('pause', () => {
   player.classList.remove('playing');
-  // schermvergrendeling of een melding stopte het geluid (niet jij zelf): na een paar tellen weer verder, live
-  if (on && !userPaused && document.hidden) setTimeout(() => { if (on && !userPaused && audio.paused && !audio.ended) { tuning = false; tune(); } }, 1000);
+  if (on && !userPaused && document.hidden) setTimeout(() => {
+    if (on && !userPaused && audio.paused && !audio.ended) { tuning = false; tune(); }
+  }, 1000);
 });
 audio.addEventListener('waiting', () => player.classList.remove('playing'));
 
 $('power').onclick = () => {
-  if (on && blocked) { blocked = false; tuning = false; tune(); return; } // tweede tik: geluid vrijgeven
+  if (on && blocked) { blocked = false; tuning = false; tune(); return; }
   on = !on;
   player.classList.toggle('on', on);
   if (on) {
@@ -408,10 +404,9 @@ $('power').onclick = () => {
         playAudio().catch(() => {});
       }
       tune();
-    }                                       // start audio tijdens de klik
-    else {
+    } else {
       $('state').textContent = 'Verbinden…';
-      audio.src = SILENT; playAudio().catch(() => {}); // geluid alvast vrijgeven
+      audio.src = SILENT; playAudio().catch(() => {});
       refresh().then(tune);
     }
   } else {
@@ -422,19 +417,23 @@ $('power').onclick = () => {
   }
 };
 
-// Bewaken dat we live blijven
 setInterval(() => {
   if (!on || !data || tuning || audio.paused) return;
   const c = TB.current(data);
   if (!c.track || !cur.track || c.track.id !== cur.track.id) return tune();
-  if (Math.abs(audio.currentTime - c.position) > 4) audio.currentTime = c.position; // te ver uit de pas
+  if (Math.abs(audio.currentTime - c.position) > 4) audio.currentTime = c.position;
 }, 15000);
 
-setInterval(refresh, 60000); // wijzigingen uit de admin ophalen
-document.addEventListener('visibilitychange', () => {   // telefoon weer aan: meteen weer live
-  if (!document.hidden && on && data && !tuning) { const c = TB.current(data); if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id || Math.abs(audio.currentTime - c.position) > 4 || audio.paused) { if (audio.paused) audio.muted = false; tune(); } }
+setInterval(refresh, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && on && data && !tuning) {
+    const c = TB.current(data);
+    if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id || Math.abs(audio.currentTime - c.position) > 4 || audio.paused) {
+      if (audio.paused) audio.muted = false;
+      tune();
+    }
+  }
 });
-
 
 refresh();
 </script>
