@@ -200,6 +200,14 @@ const TB = (() => {
 const $ = id => document.getElementById(id);
 const audio = $('audio'), player = $('player');
 let data = null, on = false, cur = null, tuning = false;
+function playAudio() {
+  try {
+    const result = audio.play();
+    return result && typeof result.then === 'function' ? result : Promise.resolve();
+  } catch (e) {
+    return Promise.reject(e);
+  }
+}
 function showTrack(t) {
   const song = (t && t.radioTitle || '').trim(), artist = (t && t.radioArtist || '').trim();
   $('title').textContent = song || 'T.B Music';
@@ -251,23 +259,29 @@ let blocked = false;
 const blobs = new Map();
 const ready = {};   // id -> klaarstaande blob-url van grote nummers
 let userPaused = false;
-function syncUrl(t) { return t.parts ? ready[t.id] : new URL(t.file, location.href).href; }
+function isChunked(t) { return !!(t.parts || (Array.isArray(t.segments) && t.segments.length)); }
+function syncUrl(t) { return isChunked(t) ? ready[t.id] : new URL(t.file, location.href).href; }
 function trackUrl(t) {
-  if (!t.parts) return Promise.resolve(new URL(t.file, location.href).href);
+  if (!isChunked(t)) return Promise.resolve(new URL(t.file, location.href).href);
   if (!blobs.has(t.id)) blobs.set(t.id, (async () => {
     const parts = [];
-    for (let k = 0; k < t.parts; k++) {
-      const res = await fetch(new URL(t.file + '.p' + k, location.href).href, { cache: 'force-cache' });
-      if (!res.ok) throw new Error('deel ' + k);
+    const files = Array.isArray(t.segments) && t.segments.length ? t.segments : [];
+    if (!files.length) {
+      for (let k = 0; k < t.parts; k++) files.push(t.file + '.p' + k);
+    }
+    for (const file of files) {
+      const res = await fetch(new URL(file, location.href).href, { cache: 'force-cache' });
+      if (!res.ok) throw new Error('deel ' + file);
       parts.push(await res.blob());
     }
-    return (ready[t.id] = URL.createObjectURL(new Blob(parts, { type: /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg' })));
+    const mimeType = t.mimeType || (/\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg');
+    return (ready[t.id] = URL.createObjectURL(new Blob(parts, { type: mimeType })));
   })().catch(e => { blobs.delete(t.id); throw e; }));
   return blobs.get(t.id);
 }
 function prefetchNext(c) {
   const next = c.list && c.list[(c.index + 1) % c.list.length];
-  if (next && next.parts) trackUrl(next).catch(() => {});
+  if (next && isChunked(next)) trackUrl(next).catch(() => {});
   for (const [id, p] of blobs) if (id !== c.track.id && (!next || id !== next.id)) { blobs.delete(id); p.then(u => { URL.revokeObjectURL(u); delete ready[id]; }).catch(() => {}); }
 }
 const waitFor = (events, ms) => new Promise(res => {
@@ -303,8 +317,8 @@ async function tuneNow() {
   showTrack(c.track);
   $('state').textContent = 'Verbinden…';
   let src;
-  if (c.track.parts && !blobs.has(c.track.id)) {
-    audio.src = SILENT; audio.play().catch(() => {});      // geluid vrijgeven terwijl de delen binnenkomen
+  if (isChunked(c.track) && !blobs.has(c.track.id)) {
+    audio.src = SILENT; playAudio().catch(() => {});      // geluid vrijgeven terwijl de delen binnenkomen
     $('state').textContent = 'Laden…';
   }
   try { src = await trackUrl(c.track); }
@@ -314,7 +328,7 @@ async function tuneNow() {
   if (audio.src !== src + bust) audio.src = src + bust;
   prefetchNext(c);
   audio.muted = true;                 // stil tot we op het live moment staan
-  const playing = audio.play();       // direct starten
+  const playing = playAudio();       // direct starten
   let fout = null;
   try { await playing; blocked = false; } catch (e) { fout = e; }
 
@@ -365,7 +379,7 @@ audio.addEventListener('ended', () => {
     showTrack(n.track);
     if (audio.src === u) audio.currentTime = 0; else audio.src = u;
     audio.muted = false;
-    audio.play().then(() => { $('state').textContent = 'Je luistert live naar T.B Music'; })
+    playAudio().then(() => { $('state').textContent = 'Je luistert live naar T.B Music'; })
       .catch(() => { setTimeout(tune, 300); });
     prefetchNext(n);
     return;
@@ -386,10 +400,18 @@ $('power').onclick = () => {
   player.classList.toggle('on', on);
   if (on) {
     tuning = false;
-    if (data) tune();                       // speelt meteen, binnen de tik
+    if (data) {
+      const current = TB.current(data);
+      if (current.track && !isChunked(current.track)) {
+        audio.src = new URL(current.track.file, location.href).href;
+        audio.muted = true;
+        playAudio().catch(() => {});
+      }
+      tune();
+    }                                       // start audio tijdens de klik
     else {
-      audio.src = SILENT; audio.play().catch(() => {}); // geluid alvast vrijgeven
       $('state').textContent = 'Verbinden…';
+      audio.src = SILENT; playAudio().catch(() => {}); // geluid alvast vrijgeven
       refresh().then(tune);
     }
   } else {
