@@ -79,7 +79,8 @@
   .tv-mode .player { display:block; position:static; padding:0; border:0; background:none; box-shadow:none; }
   .tv-mode .player > :not(.power), .tv-mode footer { display:none; }
   .tv-mode .tv-stage { display:block; position:fixed; top:0; right:0; bottom:0; left:0; background:#000; }
-  .tv-mode .power { display:none; }
+  .tv-mode .power { position:fixed; z-index:20; top:24px; right:28px; width:72px; height:72px; margin:0; display:flex; }
+  .tv-mode .power.tv-power-hidden { display:none; }
 </style>
 </head>
 <body>
@@ -128,9 +129,20 @@
   var tv = /SmartTV|SMART-TV|Tizen|Web0S|webOS|HbbTV|NetCast|BRAVIA|AFT[A-Z0-9]*|Android TV|GoogleTV|AppleTV|Viera|PhilipsTV|Roku|TV Safari/i.test(ua) ||
     /(?:\?|&)tv=1(?:&|$)/i.test(query);
   if (/(?:\?|&)tv=0(?:&|$)/i.test(query)) tv = false;
+  window.TB_TV_MODE = tv;
   if (!tv) return;
 
   document.documentElement.className += ' tv-mode';
+  window.TB_TV_POWER_USED = false;
+  window.TB_HIDE_TV_POWER = function () {
+    if (window.TB_TV_POWER_USED) return false;
+    window.TB_TV_POWER_USED = true;
+    window.setTimeout(function () {
+      var power = document.getElementById('power');
+      power.className += ' tv-power-hidden';
+    }, 5000);
+    return true;
+  };
   var brand = document.getElementById('tvBrandSlide');
   var clock = document.getElementById('tvClockSlide');
   var brandPanel = document.getElementById('tvBrandPanel');
@@ -181,10 +193,6 @@
   updateClock();
   window.setInterval(updateClock, 1000);
   window.setTimeout(showNextScreen, 5000);
-  document.getElementById('tvStage').addEventListener('click', function () {
-    var power = document.getElementById('power');
-    if (power.onclick) power.onclick();
-  }, false);
 })();
 </script>
 <script>
@@ -403,8 +411,11 @@ function trackUrl(t) {
   return blobs.get(t.id);
 }
 function prefetchNext(c) {
-  const next = c.list && c.list[(c.index + 1) % c.list.length];
-  if (next && isChunked(next)) trackUrl(next).catch(() => {});
+  const live = TB.current(data);
+  const current = live.track && live.track.id === c.track.id ? live : c;
+  const remaining = current.track.duration - current.position;
+  const next = TB.current(data, TB.now() + Math.max(0, remaining + 0.5) * 1000).track;
+  if (next && next.id !== c.track.id && isChunked(next)) trackUrl(next).catch(() => {});
   for (const [id, p] of blobs) if (id !== c.track.id && (!next || id !== next.id)) {
     blobs.delete(id);
     p.then(u => { URL.revokeObjectURL(u); delete ready[id]; }).catch(() => {});
@@ -424,7 +435,7 @@ async function tune() {
   if (!on || !data || tuning) return;
   tuning = true; lastTune = Date.now();
   try { await tuneNow(); }
-  catch (e) { $('state').textContent = 'Verbinden…'; setTimeout(() => { tuning = false; tune(); }, 5000); return; }
+  catch (e) { $('state').textContent = 'Verbinden…'; setTimeout(() => { tuning = false; tune(); }, 2000); return; }
 }
 async function tuneNow() {
   const c = TB.current(data);
@@ -448,13 +459,12 @@ async function tuneNow() {
   catch (e) {
     $('state').textContent = 'Muziek wordt klaargezet…';
     attempt++; tuning = false;
-    setTimeout(async () => { await refresh(); tune(); }, 8000);
+    setTimeout(async () => { await refresh(); tune(); }, 3000);
     return;
   }
   if (!on) { tuning = false; return; }
   const bust = attempt ? (src.startsWith('blob:') ? '' : '?r=' + Date.now()) : '';
   if (audio.src !== src + bust) audio.src = src + bust;
-  prefetchNext(c);
   audio.muted = true;
   const playing = playAudio();
   let fout = null;
@@ -469,7 +479,7 @@ async function tuneNow() {
     $('state').textContent = 'Muziek wordt klaargezet…';
     audio.muted = false; audio.pause(); audio.removeAttribute('src'); audio.load();
     attempt++; tuning = false;
-    setTimeout(async () => { await refresh(); tune(); }, 8000);
+    setTimeout(async () => { await refresh(); tune(); }, 3000);
     return;
   }
   attempt = 0;
@@ -512,6 +522,7 @@ async function tuneNow() {
     setTimeout(tune, 1000);
     return;
   }
+  prefetchNext(c);
   audio.muted = false;
   $('state').textContent = 'Je luistert live naar T.B Music';
   tuning = false;
@@ -520,8 +531,14 @@ async function tuneNow() {
 audio.addEventListener('ended', () => {
   if (!on || !data) return;
   const snel = Date.now() - lastTune < 3000;
+  if (cur && cur.track && isFinite(audio.duration) && audio.duration > 1 &&
+      Math.abs(audio.duration - cur.track.duration) > 0.5) {
+    realDur[cur.track.id] = audio.duration;
+    fixDurations();
+    try { localStorage.setItem('tbmusic-dur', JSON.stringify(realDur)); } catch (e) {}
+  }
   let n = null, u = null;
-  try { n = TB.current(data, TB.now() + 1000); u = n && n.track && syncUrl(n.track); } catch (e) {}
+  try { n = TB.current(data, TB.now()); u = n && n.track && syncUrl(n.track); } catch (e) {}
   if (u && !snel) {
     lastTune = Date.now(); cur = n; tuning = false;
     showTrack(n.track);
@@ -544,6 +561,24 @@ audio.addEventListener('pause', () => {
 audio.addEventListener('waiting', () => player.classList.remove('playing'));
 
 $('power').onclick = () => {
+  if (window.TB_TV_MODE) {
+    if (!window.TB_HIDE_TV_POWER()) return;
+    if (!audio.getAttribute('src')) audio.src = SILENT;
+    audio.muted = false;
+    playAudio().catch(() => {});
+    userPaused = false;
+    if (!on) {
+      on = true;
+      player.classList.add('on');
+    }
+    if (blocked) {
+      blocked = false;
+      tuning = false;
+    }
+    if (!data) refresh().then(tune);
+    else if (!tuning) tune();
+    return;
+  }
   if (on && blocked) { blocked = false; tuning = false; tune(); return; }
   on = !on;
   player.classList.toggle('on', on);
@@ -573,15 +608,14 @@ $('power').onclick = () => {
 setInterval(() => {
   if (!on || !data || tuning || audio.paused) return;
   const c = TB.current(data);
-  if (!c.track || !cur.track || c.track.id !== cur.track.id) return tune();
-  if (Math.abs(audio.currentTime - c.position) > 4) audio.currentTime = c.position;
+  if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id) tune();
 }, 15000);
 
 setInterval(refresh, 60000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && on && data && !tuning) {
     const c = TB.current(data);
-    if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id || Math.abs(audio.currentTime - c.position) > 4 || audio.paused) {
+    if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id || audio.paused) {
       if (audio.paused) audio.muted = false;
       tune();
     }
@@ -785,8 +819,8 @@ window.TB_RADIO_READY = true;
     return { start: start, list: list, total: total, last: null, nextOffset: 0 };
   }
 
-  function getCurrent() {
-    var clock = clockParts(new Date().getTime());
+  function getCurrent(ms) {
+    var clock = clockParts(typeof ms === 'number' ? ms : new Date().getTime());
     var offset = 0;
     var previous = null;
     var today = null;
@@ -914,6 +948,17 @@ window.TB_RADIO_READY = true;
     }
   }
 
+  function prefetchNext(current) {
+    if (!current || !current.track) return;
+    var remaining = Math.max(0, current.track.duration - current.position);
+    var next = getCurrent(new Date().getTime() + (remaining + 0.5) * 1000).track;
+    if (next && next.id !== current.track.id && isChunked(next)) {
+      loadChunks(next, function (error) {
+        if (error && isOn) setStatus('De volgende track wordt klaargezet…');
+      });
+    }
+  }
+
   function onPlayError(error) {
     if (error && error.name === 'NotAllowedError') {
       blocked = true;
@@ -939,6 +984,7 @@ window.TB_RADIO_READY = true;
         window.setTimeout(seekLive, 500);
         return;
       }
+      if (Math.abs(audio.duration - track.duration) > 0.5) track.duration = audio.duration;
       var target = Math.min(current.position + 0.3, Math.max(0, audio.duration - 0.5));
       if (Math.abs(audio.currentTime - target) < 2 || current.position <= 2) {
         audio.muted = false;
@@ -1006,11 +1052,13 @@ window.TB_RADIO_READY = true;
         audio.src = url;
         try { audio.currentTime = latest.position; } catch (e) {}
         startAudio(current.track);
+        prefetchNext(latest);
       });
     } else {
       audio.src = absoluteUrl(current.track.file);
       try { audio.currentTime = current.position; } catch (e) {}
       startAudio(current.track);
+      prefetchNext(current);
     }
   }
 
@@ -1035,6 +1083,22 @@ window.TB_RADIO_READY = true;
   });
 
   power.onclick = function () {
+    if (window.TB_TV_MODE) {
+      if (!window.TB_HIDE_TV_POWER()) return;
+      if (!audio.getAttribute('src') && silentUrl) audio.src = silentUrl;
+      audio.muted = false;
+      playAudio(null, onPlayError);
+      blocked = false;
+      if (!isOn) {
+        isOn = true;
+        setPowered(true);
+      }
+      if (!currentTrackId || audio.paused) {
+        currentTrackId = null;
+        loadSchedule(function () { playCurrent(); });
+      }
+      return;
+    }
     if (isOn && blocked) {
       blocked = false;
       playCurrent();
@@ -1066,8 +1130,6 @@ window.TB_RADIO_READY = true;
     if (!current.track || current.track.id !== currentTrackId) {
       currentTrackId = null;
       playCurrent();
-    } else if (!isChunked(current.track) && Math.abs(audio.currentTime - current.position) > 4) {
-      try { audio.currentTime = current.position; } catch (e) {}
     }
   }, 15000);
 
