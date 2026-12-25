@@ -92,7 +92,7 @@
   </div>
 </div>
 
-<audio id="audio" preload="auto"></audio>
+<audio id="audio" preload="auto" playsinline></audio>
 
 <script>
 /* T.B Music - live radio. Bewust in "oude" JavaScript (ES5) geschreven,
@@ -250,7 +250,14 @@
 
   /* ---------- afspelen ---------- */
   var on = false, userPaused = false, blocked = false, token = 0, cur = null, lastSwitch = 0, userVol = 0.8;
-  function setVol() { userVol = parseFloat(volEl.value); if (isNaN(userVol)) userVol = 0.8; try { audio.volume = userVol; } catch (e) {} }
+  function setVol() {
+    userVol = parseFloat(volEl.value);
+    if (isNaN(userVol)) userVol = 0.8;
+    try {
+      audio.volume = userVol;
+      if (isTV) audio.muted = false;
+    } catch (e) {}
+  }
   setVol();
   volEl.oninput = volEl.onchange = setVol;
 
@@ -261,8 +268,27 @@
   }
   function play(onErr) {
     var r;
-    try { r = audio.play(); } catch (e) { if (onErr) onErr(e); return; }
-    if (r && typeof r.then === 'function') r.then(null, function (e) { if (onErr) onErr(e); });
+    /* Op tv's moet audio expliciet door een echte knopdruk worden gestart.
+       Zet de audio-uitgang telkens expliciet open voordat play() wordt aangeroepen. */
+    try {
+      audio.muted = false;
+      audio.volume = userVol;
+      r = audio.play();
+    } catch (e) {
+      if (onErr) onErr(e);
+      return;
+    }
+    if (r && typeof r.then === 'function') {
+      r.then(function () {
+        blocked = false;
+      }, function (e) {
+        if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+          blocked = true;
+          if (isTV) tvMsg('Druk op de aan/uitknop om het tv-geluid toe te staan');
+        }
+        if (onErr) onErr(e);
+      });
+    }
   }
   function showTrack(t) {
     var song = ((t && t.radioTitle) || '').replace(/^\s+|\s+$/g, ''), artist = ((t && t.radioArtist) || '').replace(/^\s+|\s+$/g, '');
@@ -431,7 +457,18 @@
   }
   $('power').onclick = function () {
     wake();
-    if (on && blocked) { blocked = false; quiet(true); tune(); return; }
+    if (on && blocked) {
+      /* Tweede bewuste druk: probeer de echte stream opnieuw vanuit de
+         gebruikersactie. Dit is nodig bij tv-browsers met autoplay-beveiliging. */
+      blocked = false;
+      try {
+        audio.pause();
+        audio.muted = false;
+        audio.volume = userVol;
+      } catch (e) {}
+      tune();
+      return;
+    }
     if (on) powerOff(); else powerOn();
     wake();
   };
