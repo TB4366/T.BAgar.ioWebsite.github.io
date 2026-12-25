@@ -1,4 +1,4 @@
-/* T.B Music planning - gepubliceerd 24-12-2026, 17:49:07 */
+/* T.B Music planning - gepubliceerd 25-12-2026, 10:01:49 */
 window.TB_PLANNING = {
  "library": [
   {
@@ -138,7 +138,9 @@ window.TB_PLANNING = {
    "fr38x4z1"
   ],
   "vr": [
-   "pz9of1h0"
+   "rbllbnqs",
+   "fr38x4z1",
+   "rtsyzt39"
   ],
   "za": [],
   "zo": []
