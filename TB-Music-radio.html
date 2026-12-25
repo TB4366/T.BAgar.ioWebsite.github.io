@@ -4,1662 +4,515 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>T.B Music - Live Radio</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b0b12; --card:#151522; --line:#262638; --text:#f2f2f7; --muted:#9a9ab0; --accent:#ffb020; --accent2:#ff4d6d; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:'Montserrat',system-ui,sans-serif; background:#0b0b12; background:radial-gradient(circle at 50% -10%, #2a1a3a 0%, var(--bg) 60%); color:#f2f2f7; color:var(--text); min-height:100vh; padding:24px 16px 60px; }
+  html, body { background:#0b0b12; }
+  body { font-family:'Montserrat',Arial,sans-serif; background:#0b0b12; background:radial-gradient(circle at 50% -10%, #2a1a3a 0%, #0b0b12 60%); color:#f2f2f7; min-height:100vh; padding:24px 16px 60px; }
   .wrap { max-width:720px; margin:0 auto; }
   header { text-align:center; margin-bottom:28px; }
-  .logo { font-size:clamp(36px,8vw,56px); font-weight:800; letter-spacing:-1px; }
-  .logo span { color:#ffb020; background:linear-gradient(90deg,#ffb020,#ff4d6d); background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; }
-  .sub { color:var(--muted); margin-top:4px; letter-spacing:3px; font-size:13px; text-transform:uppercase; }
-  .player { background:#151522; background:var(--card); border:1px solid #262638; border:1px solid var(--line); border-radius:24px; padding:32px 24px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.4); }
-  .live { display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:13px; letter-spacing:2px; padding:6px 14px; border-radius:99px; background:#2a2a3c; color:#9a9ab0; background:#2a2a3c; color:var(--muted); }
-  .live i { width:9px; height:9px; border-radius:50%; background:#9a9ab0; background:var(--muted); }
-  .on .live { background:rgba(255,77,109,.15); color:#ff4d6d; background:rgba(255,77,109,.15); color:var(--accent2); }
-  .on .live i { background:#ff4d6d; background:var(--accent2); animation:pulse 1.2s infinite; }
-  @keyframes pulse { 50% { opacity:.25; } }
-  .power { width:150px; height:150px; border-radius:50%; border:none; margin:28px auto; display:flex; align-items:center; justify-content:center; cursor:pointer;
-           background:#22222f; color:#9a9ab0; box-shadow:inset 0 0 0 4px #262638; transition:.25s; }
-  .power { background:#22222f; color:var(--muted); box-shadow:inset 0 0 0 4px var(--line); }
-  .power:hover { transform:scale(1.04); }
-  .power svg { width:62px; height:62px; }
-  .on .power { background:linear-gradient(135deg,#ffb020,#ff4d6d); background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 0 50px rgba(255,120,60,.45); }
-  .state { font-weight:600; color:#9a9ab0; color:var(--muted); font-size:14px; margin-bottom:18px; }
-  .title { font-size:22px; font-weight:800; min-height:30px; word-break:break-word; }
-  .meta { color:#9a9ab0; color:var(--muted); font-size:14px; margin-top:6px; }
-  .bar { height:6px; background:#26263a; border-radius:9px; margin:22px 0 8px; overflow:hidden; }
-  .bar div { height:100%; width:0; background:linear-gradient(90deg,#ffb020,#ff4d6d); background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .5s linear; }
-  .times { display:flex; justify-content:space-between; color:#9a9ab0; color:var(--muted); font-size:12px; }
-  .vol { display:flex; align-items:center; gap:12px; justify-content:center; margin-top:22px; color:#9a9ab0; color:var(--muted); }
-  .vol input { width:180px; accent-color:var(--accent); }
-  .eq { display:flex; gap:4px; justify-content:center; height:26px; align-items:flex-end; margin-top:14px; }
-  .eq b { width:5px; background:#ffb020; background:var(--accent); border-radius:3px; height:4px; }
-  .on.playing .eq b { animation:eq 0.9s ease-in-out infinite; }
-  .eq b:nth-child(2){animation-delay:.2s} .eq b:nth-child(3){animation-delay:.4s} .eq b:nth-child(4){animation-delay:.1s} .eq b:nth-child(5){animation-delay:.3s}
-  @keyframes eq { 0%,100%{height:4px} 50%{height:26px} }
-  h2 { margin:36px 0 14px; font-size:18px; }
-  .tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; }
-  .tabs button { flex:0 0 auto; border:1px solid #262638; border:1px solid var(--line); background:#151522; background:var(--card); color:#9a9ab0; color:var(--muted); font:600 13px inherit; font-family:inherit; padding:8px 14px; border-radius:99px; cursor:pointer; }
-  .tabs button.act { background:#ffb020; background:var(--accent); color:#111; border-color:#ffb020; border-color:var(--accent); }
-  .tabs button.today::after { content:' •'; color:#ff4d6d; color:var(--accent2); }
-  ol.prog { list-style:none; margin-top:12px; background:#151522; background:var(--card); border:1px solid #262638; border:1px solid var(--line); border-radius:16px; overflow:hidden; }
-  ol.prog li { display:flex; gap:12px; padding:12px 16px; border-bottom:1px solid #262638; border-bottom:1px solid var(--line); font-size:14px; align-items:center; }
-  ol.prog li:last-child { border-bottom:none; }
-  ol.prog .n { color:#9a9ab0; color:var(--muted); width:24px; text-align:right; }
-  ol.prog .t { flex:1; word-break:break-word; }
-  ol.prog .d { color:#9a9ab0; color:var(--muted); font-variant-numeric:tabular-nums; }
-  ol.prog li.now { background:rgba(255,176,32,.1); }
-  ol.prog li.now .t { color:#ffb020; color:var(--accent); font-weight:700; }
-  ol.prog li.now .t::before { content:'▶ '; }
-  .empty { padding:18px; color:#9a9ab0; color:var(--muted); text-align:center; }
-  footer { text-align:center; color:#9a9ab0; color:var(--muted); font-size:12px; margin-top:40px; }
-  .tv-stage { display:none; }
-  .tv-slide { position:absolute; top:0; right:0; bottom:0; left:0; overflow:hidden; opacity:0; transition:opacity 1s ease; background:#000; }
-  .tv-slide.show { opacity:1; }
-  .tv-panel { position:absolute; padding:28px; color:#fff; text-align:center; text-shadow:0 3px 22px rgba(0,0,0,.4); }
-  .tv-brand-panel { padding:18px 28px; border-radius:18px; background:#087f8c; background:linear-gradient(135deg,#075985,#0e7490 50%,#0f766e); }
-  .tv-clock-panel { width:80%; }
-  .tv-panel.pos-top-right { top:7%; right:7%; }
-  .tv-panel.pos-bottom { bottom:7%; left:26%; }
-  .tv-panel.pos-top-left { top:7%; left:7%; }
-  .tv-clock-panel.pos-bottom { left:10%; }
-  .tv-brand { font-size:72px; font-size:clamp(48px,8vw,112px); font-weight:800; letter-spacing:2px; }
-  .tv-tagline { margin-top:12px; color:#e0ffff; font-size:22px; font-size:clamp(18px,3vw,30px); letter-spacing:5px; text-transform:uppercase; }
-  .tv-clock { font-size:96px; font-size:clamp(72px,12vw,160px); font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:3px; }
-  .tv-date { margin-top:14px; color:#e0ffff; font-size:30px; font-size:clamp(24px,4vw,42px); text-transform:capitalize; }
-  .tv-mode { background:#000 !important; color:#fff !important; padding:0; min-height:100vh; overflow:hidden; }
-  .tv-mode .wrap { max-width:none; min-height:100vh; }
-  .tv-mode header { display:none; }
-  .tv-mode .logo { font-size:38px; letter-spacing:2px; }
-  .tv-mode .logo span { color:#ffb020; background:none; }
-  .tv-mode .sub { margin-top:8px; font-size:15px; letter-spacing:5px; }
-  .tv-mode .player { display:block; position:static; padding:0; border:0; background:none; box-shadow:none; }
-  .tv-mode .player > :not(.power), .tv-mode footer { display:none; }
-  .tv-mode .tv-stage { display:block; position:fixed; top:0; right:0; bottom:0; left:0; background:#000; }
-  .tv-mode .power { position:fixed; z-index:20; top:24px; right:28px; width:72px; height:72px; margin:0; display:flex; }
-  .tv-mode .power.tv-power-hidden { display:none; }
+  .logo { font-size:48px; font-weight:800; letter-spacing:-1px; }
+  .logo span { color:#ffb020; }
+  .sub { color:#9a9ab0; margin-top:4px; letter-spacing:3px; font-size:13px; text-transform:uppercase; }
+  .player { background:#151522; border:1px solid #262638; border-radius:24px; padding:32px 24px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  .live { display:inline-block; font-weight:800; font-size:13px; letter-spacing:2px; padding:6px 14px; border-radius:99px; background:#2a2a3c; color:#9a9ab0; }
+  .live i { display:inline-block; width:9px; height:9px; border-radius:50%; background:#9a9ab0; margin-right:8px; }
+  .on .live { background:rgba(255,77,109,.15); color:#ff4d6d; }
+  .on .live i { background:#ff4d6d; }
+  .power { width:150px; height:150px; border-radius:50%; border:none; margin:28px auto; display:block; cursor:pointer; background:#22222f; color:#9a9ab0; box-shadow:inset 0 0 0 4px #262638; outline:none; padding:44px; }
+  .power svg { width:62px; height:62px; display:block; }
+  .power:focus { box-shadow:inset 0 0 0 4px #ffb020; }
+  .on .power { background:#ff7a3c; background:linear-gradient(135deg,#ffb020,#ff4d6d); color:#fff; box-shadow:0 0 50px rgba(255,120,60,.45); }
+  .state { font-weight:600; color:#9a9ab0; font-size:14px; margin-bottom:18px; min-height:20px; }
+  .title { font-size:22px; font-weight:800; min-height:30px; word-wrap:break-word; }
+  .meta { color:#9a9ab0; font-size:14px; margin-top:6px; min-height:20px; }
+  .vol { margin-top:22px; color:#9a9ab0; }
+  .vol input { width:180px; }
+  footer { text-align:center; color:#9a9ab0; font-size:12px; margin-top:40px; }
+
+  /* ---------- TV-modus ---------- */
+  #tvStage { display:none; }
+  .tv-mode, .tv-mode body { background:#000; }
+  .tv-mode body { padding:0; min-height:100vh; overflow:hidden; }
+  .tv-mode .wrap { max-width:none; margin:0; }
+  .tv-mode footer, .tv-mode .player > *:not(.power) { display:none; }
+  .tv-mode .player { background:none; border:0; box-shadow:none; padding:0; }
+  .tv-mode.debug .player .state { display:block; position:fixed; left:12px; bottom:8px; z-index:30; font-size:14px; }
+  .tv-mode header { position:fixed; top:22px; left:0; right:0; margin:0; z-index:20; transition:opacity 1.2s ease; opacity:1; }
+  .tv-mode .logo { font-size:44px; letter-spacing:3px; text-transform:uppercase; color:#fff; }
+  .tv-mode .logo span { color:#fff; }
+  .tv-mode .sub { font-size:17px; letter-spacing:6px; color:#cfd6e4; }
+  .tv-mode .power { position:fixed; top:22px; right:28px; width:84px; height:84px; margin:0; padding:20px; z-index:25; transition:opacity 1.2s ease; opacity:1; }
+  .tv-mode .power svg { width:44px; height:44px; }
+  .tv-mode.ui-hidden header, .tv-mode.ui-hidden .power { opacity:0; }
+  .tv-mode #tvStage { display:block; position:fixed; top:0; right:0; bottom:0; left:0; background:#000; z-index:10; opacity:0; visibility:hidden; transition:opacity 1.2s ease, visibility 0s linear 1.2s; }
+  .tv-mode.saver #tvStage { opacity:1; visibility:visible; transition:opacity 1.2s ease; }
+  .scene { position:absolute; top:0; right:0; bottom:0; left:0; opacity:0; transition:opacity 1.6s ease; text-align:center; }
+  .scene.show { opacity:1; }
+  .star-h, .star-v { position:absolute; left:50%; top:50%; border-radius:50%; }
+  .star-h { width:70vw; height:12vh; margin-left:-35vw; margin-top:-6vh; background:radial-gradient(ellipse at center, rgba(70,255,90,.95) 0%, rgba(30,200,80,.55) 35%, rgba(0,0,0,0) 70%); }
+  .star-v { width:9vw; height:72vh; margin-left:-4.5vw; margin-top:-36vh; background:radial-gradient(ellipse at center, rgba(60,160,255,.95) 0%, rgba(30,100,230,.5) 35%, rgba(0,0,0,0) 70%); }
+  .big { font-weight:800; color:#fff; text-shadow:0 0 28px rgba(120,200,255,.8), 0 0 60px rgba(60,160,255,.6); position:absolute; left:0; right:0; }
+  #sceneBrand .big { font-size:96px; letter-spacing:4px; top:50%; margin-top:-70px; }
+  #sceneBrand .tag { position:absolute; left:0; right:0; top:50%; margin-top:48px; color:#d8f4ff; font-size:26px; letter-spacing:8px; font-weight:600; }
+  #sceneClock .big { font-size:150px; top:50%; margin-top:-130px; }
+  #sceneClock .date { position:absolute; left:0; right:0; top:50%; margin-top:40px; color:#fff; font-size:48px; font-weight:800; text-shadow:0 0 20px rgba(0,0,0,.7); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header id="tvBrand">
+  <header id="head">
     <div class="logo">T.B <span>Music</span></div>
     <div class="sub">Live Radio · 24/7</div>
   </header>
 
-  <div class="tv-stage" id="tvStage" aria-live="off">
-    <div class="tv-slide show" id="tvBrandSlide">
-      <div class="tv-panel tv-brand-panel pos-top-right" id="tvBrandPanel">
-        <div class="tv-brand">T.B MUSIC</div>
-        <div class="tv-tagline">LIVE RADIO · 24/7</div>
-      </div>
-    </div>
-    <div class="tv-slide" id="tvClockSlide">
-      <div class="tv-panel tv-clock-panel pos-bottom" id="tvClockPanel">
-        <div class="tv-clock" id="tvTime">--:--:--</div>
-        <div class="tv-date" id="tvDate">Nederland</div>
-      </div>
-    </div>
-  </div>
-
   <section class="player" id="player">
     <div class="live"><i></i>LIVE</div>
-    <button class="power" id="power" aria-label="Aan/uit">
+    <button class="power" id="power" type="button" aria-label="Aan/uit">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
     </button>
     <div class="state" id="state">Druk op de knop om live te luisteren</div>
-    <div class="title" id="title">—</div>
+    <div class="title" id="title">T.B Music</div>
     <div class="meta" id="meta">&nbsp;</div>
-    <div class="eq"><b></b><b></b><b></b><b></b><b></b></div>
     <div class="vol">🔈 <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"> 🔊</div>
   </section>
-
   <footer>© T.B Music</footer>
 </div>
 
+<div id="tvStage">
+  <div class="scene" id="sceneBrand">
+    <div class="star-h"></div><div class="star-v"></div>
+    <div class="big">T.B MUSIC</div>
+    <div class="tag">LIVE RADIO · 24/7</div>
+  </div>
+  <div class="scene" id="sceneClock">
+    <div class="star-h"></div><div class="star-v"></div>
+    <div class="big" id="tvTime">00:00</div>
+    <div class="date" id="tvDate"></div>
+  </div>
+</div>
+
 <audio id="audio" preload="auto"></audio>
-<script>window.TB_RADIO_READY = false;</script>
+
 <script>
+/* T.B Music - live radio. Bewust in "oude" JavaScript (ES5) geschreven,
+   zodat het ook op oudere tv-browsers (LG webOS, Samsung, ...) werkt. */
 (function () {
-  var ua = navigator.userAgent || '';
-  var query = window.location.search || '';
-  var tv = /SmartTV|SMART-TV|Tizen|Web0S|webOS|HbbTV|NetCast|BRAVIA|AFT[A-Z0-9]*|Android TV|GoogleTV|AppleTV|Viera|PhilipsTV|Roku|TV Safari/i.test(ua) ||
-    /(?:\?|&)tv=1(?:&|$)/i.test(query);
-  if (/(?:\?|&)tv=0(?:&|$)/i.test(query)) tv = false;
-  window.TB_TV_MODE = tv;
-  if (!tv) return;
+  var doc = document, root = doc.documentElement;
+  function $(id) { return doc.getElementById(id); }
+  var ua = navigator.userAgent || '', qs = location.search || '';
+  var isTV = /SmartTV|SMART-TV|Tizen|Web0S|webOS|HbbTV|NetCast|BRAVIA|Android TV|GoogleTV|AppleTV|Viera|PhilipsTV|Roku|TV Safari|AFTB|AFTM|AFTS/i.test(ua) || /[?&]tv=1/.test(qs);
+  if (/[?&]tv=0/.test(qs)) isTV = false;
+  if (isTV) root.className += ' tv-mode';
+  if (/[?&]debug=1/.test(qs)) root.className += ' debug';
+  function hasCls(el, c) { return (' ' + el.className + ' ').indexOf(' ' + c + ' ') > -1; }
+  function addCls(el, c) { if (!hasCls(el, c)) el.className += ' ' + c; }
+  function delCls(el, c) { el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, ''); }
 
-  document.documentElement.className += ' tv-mode';
-  window.TB_TV_POWER_USED = false;
-  window.TB_HIDE_TV_POWER = function () {
-    if (window.TB_TV_POWER_USED) return false;
-    window.TB_TV_POWER_USED = true;
-    window.setTimeout(function () {
-      var power = document.getElementById('power');
-      power.className += ' tv-power-hidden';
-    }, 5000);
-    return true;
-  };
-  var brand = document.getElementById('tvBrandSlide');
-  var clock = document.getElementById('tvClockSlide');
-  var brandPanel = document.getElementById('tvBrandPanel');
-  var clockPanel = document.getElementById('tvClockPanel');
-  var time = document.getElementById('tvTime');
-  var date = document.getElementById('tvDate');
-  var showBrand = true;
-  var positions = ['pos-top-right', 'pos-bottom', 'pos-top-left'];
-  var positionIndex = 1;
+  var audio = $('audio'), player = $('player'), stateEl = $('state'), titleEl = $('title'), metaEl = $('meta');
+  var volEl = $('vol');
+  function setState(t) { stateEl.textContent = t; }
 
-  function updateClock() {
-    var now = new Date();
+  /* ---------- Nederlandse tijd (zonder Intl, werkt overal) ---------- */
+  var DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+  var MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  function lastSunday(y, m) {
+    var last = new Date(Date.UTC(y, m + 1, 0));
+    return Date.UTC(y, m, last.getUTCDate() - last.getUTCDay(), 1);
+  }
+  function nlOffset(ms) {
+    var y = new Date(ms).getUTCFullYear();
+    return (ms >= lastSunday(y, 2) && ms < lastSunday(y, 9)) ? 7200000 : 3600000;
+  }
+  function nlParts(ms) {
+    var l = ms + nlOffset(ms), dn = Math.floor(l / 86400000), d = new Date(l);
+    return { dayNum: dn, sec: (l - dn * 86400000) / 1000, dayIdx: ((dn + 3) % 7 + 7) % 7,
+             h: d.getUTCHours(), m: d.getUTCMinutes(), day: d.getUTCDate(), mon: d.getUTCMonth(), year: d.getUTCFullYear() };
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ---------- planning ---------- */
+  var data = null;
+  function norm(p) {
+    var d = { library: (p && p.library && p.library.length !== undefined) ? p.library : [], days: {} }, i;
+    for (i = 0; i < DAYS.length; i++) d.days[DAYS[i]] = (p && p.days && p.days[DAYS[i]] && p.days[DAYS[i]].length !== undefined) ? p.days[DAYS[i]] : [];
+    return d;
+  }
+  var realDur = {};
+  try { realDur = JSON.parse(localStorage.getItem('tbmusic-dur')) || {}; } catch (e) { realDur = {}; }
+  function saveDur(id, v) {
+    realDur[id] = v;
+    try { localStorage.setItem('tbmusic-dur', JSON.stringify(realDur)); } catch (e) {}
+    fixDurations();
+  }
+  function fixDurations() {
+    if (!data) return;
+    for (var i = 0; i < data.library.length; i++) if (realDur[data.library[i].id]) data.library[i].duration = realDur[data.library[i].id];
+  }
+  function loadSchedule(cb) {
+    var s = doc.createElement('script');
+    s.src = 'planning.js?_=' + new Date().getTime();
+    s.onload = function () {
+      if (s.parentNode) s.parentNode.removeChild(s);
+      if (window.TB_PLANNING) { data = norm(window.TB_PLANNING); fixDurations(); cb(true); } else cb(false);
+    };
+    s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); cb(false); };
+    doc.getElementsByTagName('head')[0].appendChild(s);
+  }
+  function playlist(key) {
+    var lib = {}, out = [], i, ids = data.days[key] || [];
+    for (i = 0; i < data.library.length; i++) lib[data.library[i].id] = data.library[i];
+    for (i = 0; i < ids.length; i++) if (lib[ids[i]] && lib[ids[i]].duration > 0) out.push(lib[ids[i]]);
+    return out;
+  }
+  function simDay(list, s) {
+    var total = 0, i;
+    for (i = 0; i < list.length; i++) total += list[i].duration;
+    if (!list.length || total <= 0 || s >= 86400) return { start: s, list: list, total: total, last: null, nextOffset: Math.max(0, s - 86400) };
+    var elapsed = 86400 - s, cycles = Math.floor(elapsed / total), pos = elapsed - cycles * total, acc = 0;
+    for (i = 0; i < list.length; i++) {
+      var d = list[i].duration;
+      if (pos < acc + d) {
+        var ts = s + cycles * total + acc;
+        if (ts >= 86400 - 0.001) break;
+        return { start: s, list: list, total: total, last: { index: i, startSec: ts }, nextOffset: ts + d - 86400 };
+      }
+      acc += d;
+    }
+    return { start: s, list: list, total: total, last: null, nextOffset: 0 };
+  }
+  /* welk nummer speelt op tijdstip ms en op welke seconde */
+  function current(ms) {
+    if (typeof ms !== 'number') ms = new Date().getTime();
+    var p = nlParts(ms), offset = 0, prev = null, today = null, k;
+    for (k = 7; k >= 0; k--) {
+      var sim = simDay(playlist(DAYS[((p.dayIdx - k) % 7 + 7) % 7]), offset);
+      if (k === 0) today = sim; else { prev = sim; offset = sim.nextOffset; }
+    }
+    if (p.sec < today.start && prev && prev.last) {
+      return { track: prev.list[prev.last.index], position: p.sec + 86400 - prev.last.startSec };
+    }
+    if (!today.total) return { track: null, position: 0 };
+    var q = (p.sec - today.start) % today.total, acc = 0, i;
+    for (i = 0; i < today.list.length; i++) {
+      var d = today.list[i].duration;
+      if (q < acc + d) return { track: today.list[i], position: q - acc };
+      acc += d;
+    }
+    return { track: today.list[0], position: 0 };
+  }
+
+  /* ---------- grote bestanden (in delen) ---------- */
+  var ready = {}, pending = {};
+  function isChunked(t) { return !!t.parts; }
+  function absUrl(path) { var a = doc.createElement('a'); a.href = path; return a.href; }
+  function loadChunks(t, cb) {
+    if (ready[t.id]) { cb(null, ready[t.id]); return; }
+    if (pending[t.id]) { pending[t.id].push(cb); return; }
+    pending[t.id] = [cb];
+    var n = t.parts, got = [], left = n, done = false, k;
+    var URLAPI = window.URL || window.webkitURL;
+    function finish(err, url) {
+      if (done) return; done = true;
+      var q = pending[t.id] || [], i; delete pending[t.id];
+      if (!err) ready[t.id] = url;
+      for (i = 0; i < q.length; i++) q[i](err, url);
+    }
+    function part(i) {
+      var x = new XMLHttpRequest();
+      x.open('GET', absUrl(t.file + '.p' + i), true);
+      x.responseType = 'arraybuffer';
+      x.onload = function () {
+        if (x.status < 200 || x.status >= 300 || !x.response) { finish(new Error('deel')); return; }
+        got[i] = x.response; left--;
+        if (left === 0) {
+          var m = /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg';
+          try { finish(null, URLAPI.createObjectURL(new Blob(got, { type: m }))); } catch (e) { finish(e); }
+        }
+      };
+      x.onerror = function () { finish(new Error('deel')); };
+      x.send(null);
+    }
+    for (k = 0; k < n; k++) part(k);
+  }
+  function directUrl(t) { return absUrl(t.file); }
+  function prefetchNext(c) {
+    if (!c || !c.track) return;
+    var rest = Math.max(0, c.track.duration - c.position);
+    var nx = current(new Date().getTime() + (rest + 0.5) * 1000).track;
+    if (nx && nx.id !== c.track.id && isChunked(nx)) loadChunks(nx, function () {});
+  }
+
+  /* ---------- stille wav (houdt de audio-speler "open") ---------- */
+  var SILENT = null;
+  try {
+    var nB = 800, bb = new Uint8Array(44 + nB), vv = new DataView(bb.buffer), wr = function (o, s) { for (var i = 0; i < s.length; i++) bb[o + i] = s.charCodeAt(i); };
+    wr(0, 'RIFF'); vv.setUint32(4, 36 + nB, true); wr(8, 'WAVE'); wr(12, 'fmt ');
+    vv.setUint32(16, 16, true); vv.setUint16(20, 1, true); vv.setUint16(22, 1, true);
+    vv.setUint32(24, 8000, true); vv.setUint32(28, 8000, true); vv.setUint16(32, 1, true); vv.setUint16(34, 8, true);
+    wr(36, 'data'); vv.setUint32(40, nB, true);
+    for (var z = 44; z < bb.length; z++) bb[z] = 128;
+    SILENT = (window.URL || window.webkitURL).createObjectURL(new Blob([bb], { type: 'audio/wav' }));
+  } catch (e) { SILENT = null; }
+
+  /* ---------- afspelen ---------- */
+  var on = false, userPaused = false, blocked = false, token = 0, cur = null, lastSwitch = 0, userVol = 0.8;
+  function setVol() { userVol = parseFloat(volEl.value); if (isNaN(userVol)) userVol = 0.8; try { audio.volume = userVol; } catch (e) {} }
+  setVol();
+  volEl.oninput = volEl.onchange = setVol;
+
+  function quiet(q) {
+    try { audio.muted = !!q; } catch (e) {}
+    try { audio.volume = q ? 0 : userVol; } catch (e) {}
+  }
+  function play(onErr) {
+    var r;
+    try { r = audio.play(); } catch (e) { if (onErr) onErr(e); return; }
+    if (r && typeof r.then === 'function') r.then(null, function (e) { if (onErr) onErr(e); });
+  }
+  function showTrack(t) {
+    var song = ((t && t.radioTitle) || '').replace(/^\s+|\s+$/g, ''), artist = ((t && t.radioArtist) || '').replace(/^\s+|\s+$/g, '');
+    titleEl.textContent = song || 'T.B Music';
+    metaEl.innerHTML = '&nbsp;';
+    if (song && artist) metaEl.textContent = artist;
     try {
-      var timeText = new Intl.DateTimeFormat('nl-NL', {
-        timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit',
-        second: '2-digit', hourCycle: 'h23'
-      }).format(now);
-      var dateText = new Intl.DateTimeFormat('nl-NL', {
-        timeZone: 'Europe/Amsterdam', weekday: 'long', day: 'numeric',
-        month: 'long', year: 'numeric'
-      }).format(now);
-      time.textContent = timeText;
-      date.textContent = dateText;
-    } catch (e) {
-      time.textContent = now.toLocaleTimeString('nl-NL');
-      date.textContent = now.toLocaleDateString('nl-NL', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      if ('mediaSession' in navigator && window.MediaMetadata) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: song || 'T.B Music', artist: artist || 'T.B Music', album: 'T.B Music Live' });
+        navigator.mediaSession.playbackState = 'playing';
+        if (navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState({ duration: Infinity, playbackRate: 1, position: 0 });
+      }
+    } catch (e) {}
+  }
+  try {
+    if ('mediaSession' in navigator) {
+      var msn = navigator.mediaSession, no = ['seekto', 'seekforward', 'seekbackward', 'previoustrack', 'nexttrack'];
+      for (var q = 0; q < no.length; q++) { try { msn.setActionHandler(no[q], null); } catch (e) {} }
+      msn.setActionHandler('play', function () { userPaused = false; if (on) { tune(); } });
+      msn.setActionHandler('pause', function () { userPaused = true; audio.pause(); });
+    }
+  } catch (e) {}
+
+  /* Start (of her-start) live afspelen. */
+  function tune() {
+    if (!on || !data) return;
+    var my = ++token, c = current();
+    cur = c; lastSwitch = new Date().getTime();
+    if (!c.track) {
+      try { audio.pause(); } catch (e) {}
+      titleEl.textContent = 'T.B Music'; metaEl.innerHTML = '&nbsp;';
+      setState('Wachten op muziek…');
+      setTimeout(function () { if (my === token) tune(); }, 10000);
+      return;
+    }
+    showTrack(c.track);
+    setState('Verbinden…');
+    quiet(true);
+    var t = c.track;
+    function begin(url, withFragment) {
+      if (my !== token) return;
+      var now = current();
+      var pos = (now.track && now.track.id === t.id) ? now.position : c.position;
+      audio.src = url + (withFragment && pos > 1 ? '#t=' + pos.toFixed(1) : '');
+      play(function (e) {
+        if (my !== token) return;
+        if (e && e.name === 'NotAllowedError') {
+          blocked = true; quiet(false);
+          setState('🔇 Tik nog één keer op de knop om het geluid aan te zetten');
+        }
       });
+      sync(my, t, new Date().getTime());
+    }
+    if (isChunked(t)) {
+      if (!ready[t.id] && SILENT) { audio.src = SILENT; play(); setState('Laden…'); }
+      loadChunks(t, function (err, url) {
+        if (my !== token) return;
+        if (err) {
+          setState('Muziek wordt klaargezet…');
+          setTimeout(function () { if (my === token) { token++; refresh(function () { tune(); }); } }, 3000);
+          return;
+        }
+        begin(url, false);
+      });
+    } else {
+      begin(directUrl(t), true);
     }
   }
 
-  function showNextScreen() {
-    var current = showBrand ? brand : clock;
-    var next = showBrand ? clock : brand;
-    var panel = showBrand ? clockPanel : brandPanel;
-    current.className = 'tv-slide';
-    window.setTimeout(function () {
-      panel.className = showBrand ? 'tv-panel tv-clock-panel ' + positions[positionIndex] :
-        'tv-panel tv-brand-panel ' + positions[positionIndex];
-      positionIndex = (positionIndex + 1) % positions.length;
-      if (!showBrand) updateClock();
-      next.className = 'tv-slide show';
-      showBrand = !showBrand;
-      window.setTimeout(showNextScreen, showBrand ? 5000 : 7000);
-    }, 4000);
+  /* Controleert elke 200 ms of we op de live-seconde zitten; zet anders goed. */
+  function sync(my, t, started) {
+    var lastSeek = 0, failed = false;
+    function step() {
+      if (my !== token || !on) return;
+      var nowMs = new Date().getTime(), waited = (nowMs - started) / 1000;
+      var c = current();
+      if (!c.track || c.track.id !== t.id) { tune(); return; }
+      if (audio.error) {
+        if (!failed) { failed = true; setState('Muziek wordt klaargezet…'); }
+        if (waited > 2) { token++; setTimeout(function () { refresh(function () { tune(); }); }, 1500); return; }
+      }
+      if (audio.paused && !blocked && !userPaused) play();
+      var dur = audio.duration;
+      if (audio.readyState >= 1 && isFinite(dur) && dur > 1) {
+        if (!t.exact && !t.measured && Math.abs(dur - t.duration) > 0.5) {
+          t.measured = true; saveDur(t.id, dur); c = current();
+          if (!c.track || c.track.id !== t.id) { tune(); return; }
+        }
+        var target = Math.min(c.position + 0.3, Math.max(0, dur - 0.5));
+        if (Math.abs(audio.currentTime - target) < 1.5 || c.position <= 1.5) { finishLive(my, c); return; }
+        if (nowMs - lastSeek > 700) { lastSeek = nowMs; try { audio.currentTime = target; } catch (e) {} }
+      }
+      /* nooit langer dan 6 seconden stil blijven: dan horen we het gewoon */
+      if (waited > 6 && !audio.paused && audio.currentTime > 0) { finishLive(my, c); return; }
+      setTimeout(step, 200);
+    }
+    setTimeout(step, 150);
+  }
+  function finishLive(my, c) {
+    if (my !== token) return;
+    quiet(false);
+    setState('Je luistert live naar T.B Music');
+    cur = c;
+    prefetchNext(c);
   }
 
-  updateClock();
-  window.setInterval(updateClock, 1000);
-  window.setTimeout(showNextScreen, 5000);
-})();
-</script>
-<script>
-/* =========================================================
-   T.B Music - gedeelde planningslogica
-   Berekent op basis van de klok (Nederlandse tijd) welk nummer
-   NU speelt en op welke seconde. Daardoor hoort iedere
-   luisteraar precies hetzelfde moment: echt live.
+  /* nummer afgelopen: meteen het volgende (ook bij uitgezet scherm) */
+  audio.addEventListener('ended', function () {
+    if (!on || !data) return;
+    var fast = new Date().getTime() - lastSwitch < 3000;
+    if (cur && cur.track && isFinite(audio.duration) && audio.duration > 1 && Math.abs(audio.duration - cur.track.duration) > 0.5) saveDur(cur.track.id, audio.duration);
+    var n = current(new Date().getTime() + 1000), u = null;
+    if (n.track) u = isChunked(n.track) ? ready[n.track.id] : directUrl(n.track);
+    if (u && !fast) {
+      token++;
+      var my = token;
+      lastSwitch = new Date().getTime(); cur = n;
+      showTrack(n.track);
+      quiet(false);
+      audio.src = u;
+      play(function () { setTimeout(function () { if (my === token) tune(); }, 300); });
+      prefetchNext(n);
+      sync(my, n.track, new Date().getTime());
+      return;
+    }
+    token++;
+    setTimeout(function () { tune(); }, fast ? 2000 : 0);
+  });
+  audio.addEventListener('playing', function () { addCls(player, 'playing'); });
+  audio.addEventListener('waiting', function () { delCls(player, 'playing'); });
+  audio.addEventListener('pause', function () {
+    delCls(player, 'playing');
+    if (on && !userPaused && doc.hidden) setTimeout(function () { if (on && !userPaused && audio.paused && !audio.ended) tune(); }, 1000);
+  });
 
-   Regels:
-   - Elke dag speelt zijn eigen lijst in volgorde en herhaalt die.
-   - Is een nummer afgelopen, dan direct het volgende.
-   - Na het laatste nummer weer terug naar nummer 1.
-   - Om middernacht wordt het lopende nummer eerst netjes
-     afgemaakt, daarna start de lijst van de nieuwe dag.
-   ========================================================= */
-const TB = (() => {
-  const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
-  const DAY_NAMES = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag', za: 'Zaterdag', zo: 'Zondag' };
-  const TZ = 'Europe/Amsterdam';
-  const DAY_SEC = 86400;
-  const clockOffset = 0;
-
-  function norm(p) {
-    p = p || {};
-    const d = { library: Array.isArray(p.library) ? p.library : [], days: {} };
-    DAYS.forEach(k => d.days[k] = Array.isArray(p.days && p.days[k]) ? p.days[k] : []);
-    return d;
-  }
-  function loadSchedule() {
-    return new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = 'planning.js?_=' + Date.now();
-      s.onload = () => { s.remove(); window.TB_PLANNING ? res(norm(window.TB_PLANNING)) : rej(new Error('planning.js is leeg')); };
-      s.onerror = () => { s.remove(); rej(new Error('planning.js niet gevonden')); };
-      document.head.appendChild(s);
+  function refresh(cb) {
+    loadSchedule(function (ok) {
+      if (!ok && !data && on) setState('⚠ Er is nog niets gepubliceerd');
+      if (cb) cb(ok);
     });
   }
 
-  const now = () => Date.now() + clockOffset;
-
-  const fmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
-  });
-  function tzParts(ms) {
-    const p = {};
-    for (const x of fmt.formatToParts(new Date(ms))) p[x.type] = x.value;
-    const dayNum = Math.floor(Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5);
-    const sec = (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second) + (ms % 1000) / 1000;
-    return { dayNum, sec, dayIdx: ((dayNum + 3) % 7 + 7) % 7 };
-  }
-
-  function playlist(data, key) {
-    const lib = new Map(data.library.map(t => [t.id, t]));
-    return (data.days[key] || []).map(id => lib.get(id)).filter(t => t && t.duration > 0);
-  }
-
-  function simDay(list, s) {
-    const total = list.reduce((a, t) => a + t.duration, 0);
-    if (!list.length || total <= 0 || s >= DAY_SEC) {
-      return { start: s, list, total, last: null, nextOffset: Math.max(0, s - DAY_SEC) };
-    }
-    const elapsed = DAY_SEC - s;
-    const cycles = Math.floor(elapsed / total);
-    const pos = elapsed - cycles * total;
-    let acc = 0;
-    for (let i = 0; i < list.length; i++) {
-      const d = list[i].duration;
-      if (pos < acc + d) {
-        const trackStart = s + cycles * total + acc;
-        if (trackStart >= DAY_SEC - 0.001) break;
-        return { start: s, list, total, last: { index: i, startSec: trackStart }, nextOffset: trackStart + d - DAY_SEC };
-      }
-      acc += d;
-    }
-    return { start: s, list, total, last: null, nextOffset: 0 };
-  }
-
-  function current(data, ms = now()) {
-    const { sec, dayIdx } = tzParts(ms);
-    let offset = 0, prev = null, today = null;
-    for (let k = 7; k >= 0; k--) {
-      const sim = simDay(playlist(data, DAYS[((dayIdx - k) % 7 + 7) % 7]), offset);
-      if (k === 0) today = sim; else { prev = sim; offset = sim.nextOffset; }
-    }
-    if (sec < today.start && prev && prev.last) {
-      const i = prev.last.index;
-      return { track: prev.list[i], position: sec + DAY_SEC - prev.last.startSec, index: i,
-               dayKey: DAYS[(dayIdx + 6) % 7], list: prev.list, overflow: true, todayKey: DAYS[dayIdx] };
-    }
-    if (!today.total) return { track: null, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: [] };
-    const p = (sec - today.start) % today.total;
-    let acc = 0;
-    for (let i = 0; i < today.list.length; i++) {
-      const d = today.list[i].duration;
-      if (p < acc + d) return { track: today.list[i], position: p - acc, index: i, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: today.list };
-      acc += d;
-    }
-    return { track: today.list[0], position: 0, index: 0, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: today.list };
-  }
-
-  function fmtTime(s) {
-    s = Math.max(0, Math.floor(s || 0));
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
-  }
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-  return { DAYS, DAY_NAMES, norm, loadSchedule, now, current, playlist, fmtTime, esc };
-})();
-</script>
-
-<script>
-try {
-  if (typeof TB === 'undefined' || typeof Promise !== 'function' ||
-      typeof Map !== 'function' || typeof fetch !== 'function' ||
-      typeof Blob !== 'function' || typeof URL !== 'function' ||
-      typeof Intl === 'undefined' ||
-      typeof new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam' }).formatToParts !== 'function') {
-    throw new Error('Gebruik de tv-browser-compatibele speler');
-  }
-} catch (e) {
-  window.TB_RADIO_READY = false;
-  throw e;
-}
-const $ = id => document.getElementById(id);
-const audio = $('audio'), player = $('player');
-let data = null, on = false, cur = null, tuning = false;
-let autoStartPending = true;
-function playAudio() {
-  try {
-    const result = audio.play();
-    return result && typeof result.then === 'function' ? result : Promise.resolve();
-  } catch (e) {
-    return Promise.reject(e);
-  }
-}
-function showTrack(t) {
-  const song = (t && t.radioTitle || '').trim(), artist = (t && t.radioArtist || '').trim();
-  $('title').textContent = song || 'T.B Music';
-  $('meta').textContent = song ? artist : '';
-  if (!$('meta').textContent) $('meta').innerHTML = '&nbsp;';
-  try {
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: song || 'T.B Music', artist: artist || 'T.B Music', album: 'T.B Music Live' });
-      navigator.mediaSession.playbackState = 'playing';
-      if (navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState({ duration: Infinity, playbackRate: 1, position: 0 });
-    }
-  } catch (e) {}
-}
-try {
-  if ('mediaSession' in navigator) {
-    const ms = navigator.mediaSession, no = a => { try { ms.setActionHandler(a, null); } catch (e) {} };
-    ['seekto', 'seekforward', 'seekbackward', 'previoustrack', 'nexttrack'].forEach(no);
-    ms.setActionHandler('play', () => { userPaused = false; if (on) { audio.muted = false; tuning = false; tune(); } });
-    ms.setActionHandler('pause', () => { userPaused = true; audio.pause(); });
-  }
-} catch (e) {}
-
-audio.volume = +$('vol').value;
-$('vol').oninput = e => audio.volume = +e.target.value;
-
-async function refresh() {
-  try {
-    data = await TB.loadSchedule();
-    fixDurations();
-    if (autoStartPending) {
-      autoStartPending = false;
-      if (!on && !document.hidden) {
-        on = true;
-        player.classList.add('on');
-        tune();
-      }
-    }
-  }
-  catch (e) {
-    if (!data && on) {
-      $('state').textContent = '⚠ Er is nog niets gepubliceerd';
-      $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
-    }
-  }
-}
-
-const SILENT = (() => {
-  const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
-  const w = (o, t) => [...t].forEach((ch, i) => b[o + i] = ch.charCodeAt(0));
-  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
-  w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
-  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
-})();
-
-let blocked = false;
-const blobs = new Map();
-const ready = {};
-let userPaused = false;
-function isChunked(t) { return !!(t.parts || (Array.isArray(t.segments) && t.segments.length)); }
-function syncUrl(t) { return isChunked(t) ? ready[t.id] : new URL(t.file, location.href).href; }
-function trackUrl(t) {
-  if (!isChunked(t)) return Promise.resolve(new URL(t.file, location.href).href);
-  if (!blobs.has(t.id)) blobs.set(t.id, (async () => {
-    const files = Array.isArray(t.segments) && t.segments.length ? t.segments : [];
-    if (!files.length) {
-      for (let k = 0; k < t.parts; k++) files.push(t.file + '.p' + k);
-    }
-    const parts = await Promise.all(files.map(async file => {
-      const res = await fetch(new URL(file, location.href).href, { cache: 'force-cache' });
-      if (!res.ok) throw new Error('deel ' + file);
-      return res.blob();
-    }));
-    const mimeType = t.mimeType || (/\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg');
-    return (ready[t.id] = URL.createObjectURL(new Blob(parts, { type: mimeType })));
-  })().catch(e => { blobs.delete(t.id); throw e; }));
-  return blobs.get(t.id);
-}
-function prefetchNext(c) {
-  const live = TB.current(data);
-  const current = live.track && live.track.id === c.track.id ? live : c;
-  const remaining = current.track.duration - current.position;
-  const next = TB.current(data, TB.now() + Math.max(0, remaining + 0.5) * 1000).track;
-  if (next && next.id !== c.track.id && isChunked(next)) trackUrl(next).catch(() => {});
-  for (const [id, p] of blobs) if (id !== c.track.id && (!next || id !== next.id)) {
-    blobs.delete(id);
-    p.then(u => { URL.revokeObjectURL(u); delete ready[id]; }).catch(() => {});
-  }
-}
-const waitFor = (events, ms) => new Promise(res => {
-  const done = () => { clearTimeout(t); events.forEach(e => audio.removeEventListener(e, done)); res(); };
-  const t = setTimeout(done, ms);
-  events.forEach(e => audio.addEventListener(e, done));
-});
-
-let attempt = 0, lastTune = 0;
-let realDur = {};
-try { realDur = JSON.parse(localStorage.getItem('tbmusic-dur')) || {}; } catch (e) {}
-function fixDurations() { if (data) data.library.forEach(t => { if (realDur[t.id]) t.duration = realDur[t.id]; }); }
-async function tune() {
-  if (!on || !data || tuning) return;
-  tuning = true; lastTune = Date.now();
-  try { await tuneNow(); }
-  catch (e) { $('state').textContent = 'Verbinden…'; setTimeout(() => { tuning = false; tune(); }, 2000); return; }
-}
-async function tuneNow() {
-  const c = TB.current(data);
-  cur = c;
-  if (!c.track) {
-    audio.pause();
-    $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
-    $('state').textContent = 'Wachten op muziek…';
-    tuning = false;
-    setTimeout(tune, 10000);
-    return;
-  }
-  showTrack(c.track);
-  $('state').textContent = 'Verbinden…';
-  let src;
-  if (isChunked(c.track) && !blobs.has(c.track.id)) {
-    audio.src = SILENT; playAudio().catch(() => {});
-    $('state').textContent = 'Laden…';
-  }
-  try { src = await trackUrl(c.track); }
-  catch (e) {
-    $('state').textContent = 'Muziek wordt klaargezet…';
-    attempt++; tuning = false;
-    setTimeout(async () => { await refresh(); tune(); }, 3000);
-    return;
-  }
-  if (!on) { tuning = false; return; }
-  const bust = attempt ? (src.startsWith('blob:') ? '' : '?r=' + Date.now()) : '';
-  if (audio.src !== src + bust) audio.src = src + bust;
-  audio.muted = true;
-  const playing = playAudio();
-  let fout = null;
-  try { await playing; } catch (e) { fout = e; }
-
-  if (fout && fout.name === 'NotAllowedError') {
-    blocked = true; audio.muted = false;
-    $('state').textContent = '🔇 Tik nog één keer op de knop om het geluid aan te zetten';
-    tuning = false; return;
-  }
-  if (audio.error || fout) {
-    $('state').textContent = 'Muziek wordt klaargezet…';
-    audio.muted = false; audio.pause(); audio.removeAttribute('src'); audio.load();
-    attempt++; tuning = false;
-    setTimeout(async () => { await refresh(); tune(); }, 3000);
-    return;
-  }
-  attempt = 0;
-  if (audio.readyState < 1) await waitFor(['loadedmetadata', 'error'], 15000);
-  if (audio.error) {
-    $('state').textContent = 'Muziek wordt klaargezet…';
-    tuning = false;
-    setTimeout(tune, 3000);
-    return;
-  }
-  const echt = audio.duration;
-  if (isFinite(echt) && echt > 1 && Math.abs(echt - c.track.duration) > 0.5) {
-    realDur[c.track.id] = echt; fixDurations();
-    try { localStorage.setItem('tbmusic-dur', JSON.stringify(realDur)); } catch (e) {}
-  }
-  const again = TB.current(data);
-  if (again.track && again.track.id !== c.track.id) {
-    audio.muted = false; audio.pause(); tuning = false; setTimeout(tune, 50); return;
-  }
-  let live = false;
-  for (let k = 0; k < 3; k++) {
-    const n = TB.current(data);
-    if (!n.track || n.track.id !== c.track.id || n.position <= 1) break;
-    const target = Math.min(n.position + 0.3, Math.max(0, (audio.duration || n.track.duration) - 0.5));
-    if (Math.abs(audio.currentTime - target) < 2) { live = true; break; }
-    const seeked = waitFor(['seeked', 'timeupdate', 'canplay'], 2000);
-    try { audio.currentTime = target; } catch (e) {}
-    if (Math.abs(audio.currentTime - target) < 2) { live = true; break; }
-    await seeked;
-    if (Math.abs(audio.currentTime - target) < 2) { live = true; break; }
-  }
-  if (!live) {
-    const latest = TB.current(data);
-    if (latest.track && latest.track.id === c.track.id && latest.position <= 2) live = true;
-  }
-  if (!live) {
-    audio.muted = true;
-    $('state').textContent = 'Live synchroniseren…';
-    tuning = false;
-    setTimeout(tune, 1000);
-    return;
-  }
-  prefetchNext(c);
-  audio.muted = false;
-  $('state').textContent = 'Je luistert live naar T.B Music';
-  tuning = false;
-}
-
-audio.addEventListener('ended', () => {
-  if (!on || !data) return;
-  const snel = Date.now() - lastTune < 3000;
-  if (cur && cur.track && isFinite(audio.duration) && audio.duration > 1 &&
-      Math.abs(audio.duration - cur.track.duration) > 0.5) {
-    realDur[cur.track.id] = audio.duration;
-    fixDurations();
-    try { localStorage.setItem('tbmusic-dur', JSON.stringify(realDur)); } catch (e) {}
-  }
-  let n = null, u = null;
-  try { n = TB.current(data, TB.now()); u = n && n.track && syncUrl(n.track); } catch (e) {}
-  if (u && !snel) {
-    lastTune = Date.now(); cur = n; tuning = false;
-    showTrack(n.track);
-    if (audio.src === u) audio.currentTime = 0; else audio.src = u;
-    audio.muted = false;
-    playAudio().then(() => { $('state').textContent = 'Je luistert live naar T.B Music'; })
-      .catch(() => { setTimeout(tune, 300); });
-    prefetchNext(n);
-    return;
-  }
-  tuning = false; setTimeout(tune, snel ? 2000 : 0);
-});
-audio.addEventListener('playing', () => player.classList.add('playing'));
-audio.addEventListener('pause', () => {
-  player.classList.remove('playing');
-  if (on && !userPaused && document.hidden) setTimeout(() => {
-    if (on && !userPaused && audio.paused && !audio.ended) { tuning = false; tune(); }
-  }, 1000);
-});
-audio.addEventListener('waiting', () => player.classList.remove('playing'));
-
-$('power').onclick = () => {
-  if (window.TB_TV_MODE) {
-    if (!window.TB_HIDE_TV_POWER()) return;
-    if (!audio.getAttribute('src')) audio.src = SILENT;
-    audio.muted = false;
-    playAudio().catch(() => {});
-    userPaused = false;
-    if (!on) {
-      on = true;
-      player.classList.add('on');
-    }
-    if (blocked) {
-      blocked = false;
-      tuning = false;
-    }
-    if (!data) refresh().then(tune);
-    else if (!tuning) tune();
-    return;
-  }
-  if (on && blocked) { blocked = false; tuning = false; tune(); return; }
-  on = !on;
-  player.classList.toggle('on', on);
-  if (on) {
-    tuning = false;
+  /* ---------- aan / uit knop ---------- */
+  function powerOn() {
+    on = true; userPaused = false; blocked = false;
+    addCls(player, 'on');
+    quiet(true);
+    setState('Verbinden…');
     if (data) {
-      const current = TB.current(data);
-      if (current.track && !isChunked(current.track)) {
-        audio.src = new URL(current.track.file, location.href).href;
-        audio.muted = true;
-        playAudio().catch(() => {});
-      }
+      /* meteen starten binnen de klik: dat staat iPad / telefoon / tv toe */
+      var c = current();
+      if (c.track && !isChunked(c.track)) {
+        audio.src = directUrl(c.track) + (c.position > 1 ? '#t=' + c.position.toFixed(1) : '');
+        play();
+      } else if (SILENT) { audio.src = SILENT; play(); }
       tune();
     } else {
-      $('state').textContent = 'Verbinden…';
-      audio.src = SILENT; playAudio().catch(() => {});
-      refresh().then(tune);
+      if (SILENT) { audio.src = SILENT; play(); }
+      refresh(function (ok) { if (ok) tune(); else setState('⚠ Er is nog niets gepubliceerd'); });
     }
-  } else {
-    blocked = false; userPaused = false;
-    audio.pause(); audio.removeAttribute('src'); audio.load();
-    $('state').textContent = 'Druk op de knop om live te luisteren';
-    $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
   }
-};
+  function powerOff() {
+    on = false; blocked = false; userPaused = false; token++;
+    delCls(player, 'on'); delCls(player, 'playing');
+    try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
+    quiet(false);
+    setState('Druk op de knop om live te luisteren');
+    titleEl.textContent = 'T.B Music'; metaEl.innerHTML = '&nbsp;';
+  }
+  $('power').onclick = function () {
+    wake();
+    if (on && blocked) { blocked = false; quiet(true); tune(); return; }
+    if (on) powerOff(); else powerOn();
+    wake();
+  };
 
-setInterval(() => {
-  if (!on || !data || tuning || audio.paused) return;
-  const c = TB.current(data);
-  if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id) tune();
-}, 15000);
+  /* controle: nummerwissel / afwijking / pauze */
+  setInterval(function () {
+    if (!on || !data || userPaused || blocked) return;
+    var c = current();
+    if (!c.track) return;
+    if (!cur || !cur.track || c.track.id !== cur.track.id) { tune(); return; }
+    if (audio.paused) { play(); return; }
+    if (audio.readyState >= 2 && Math.abs(audio.currentTime - c.position) > 4) tune();
+  }, 5000);
+  setInterval(function () { refresh(); }, 60000);
+  doc.addEventListener('visibilitychange', function () {
+    if (!doc.hidden && on && data) {
+      var c = current();
+      if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id || audio.paused) tune();
+    }
+  });
 
-setInterval(refresh, 60000);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && on && data && !tuning) {
-    const c = TB.current(data);
-    if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id || audio.paused) {
-      if (audio.paused) audio.muted = false;
+  /* ---------- tv: knop + titel vervagen na 5 s, daarna schermbeveiliging ---------- */
+  var idleTimer = null, sceneTimers = [];
+  var sBrand = $('sceneBrand'), sClock = $('sceneClock');
+  function clearScenes() { for (var i = 0; i < sceneTimers.length; i++) clearTimeout(sceneTimers[i]); sceneTimers = []; }
+  function later(fn, ms) { sceneTimers.push(setTimeout(fn, ms)); }
+  function updateClock() {
+    var p = nlParts(new Date().getTime());
+    $('tvTime').textContent = pad(p.h) + ':' + pad(p.m);
+    $('tvDate').textContent = p.day + ' ' + MONTHS[p.mon] + ' ' + p.year;
+  }
+  function cycle() {
+    /* T.B Music 5 s -> zwart 5 s -> tijd+datum 5 s -> zwart 5 s -> opnieuw */
+    addCls(sBrand, 'show');
+    later(function () {
+      delCls(sBrand, 'show');
+      later(function () {
+        updateClock(); addCls(sClock, 'show');
+        later(function () {
+          delCls(sClock, 'show');
+          later(cycle, 5000);
+        }, 5000);
+      }, 5000);
+    }, 5000);
+  }
+  function wake() {
+    if (!isTV) return;
+    clearTimeout(idleTimer); clearScenes();
+    delCls(root, 'saver'); delCls(root, 'ui-hidden');
+    delCls(sBrand, 'show'); delCls(sClock, 'show');
+    if (on) idleTimer = setTimeout(function () {
+      addCls(root, 'ui-hidden');
+      later(function () { if (on) { addCls(root, 'saver'); cycle(); } }, 800);
+    }, 5000);
+  }
+  if (isTV) {
+    var evs = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel', 'click'];
+    for (var ei = 0; ei < evs.length; ei++) doc.addEventListener(evs[ei], function () { wake(); }, true);
+    doc.addEventListener('keydown', function (e) {
+      var k = e.keyCode;
+      if ((k === 13 || k === 415) && e.target !== $('power') && !on) { powerOn(); wake(); }
+    }, false);
+    setTimeout(function () { try { $('power').focus(); } catch (e) {} }, 300);
+  }
+
+  /* ---------- start ---------- */
+  refresh(function (ok) {
+    /* op computer/telefoon: probeer automatisch te starten; staat de browser dat niet toe, dan wacht de knop */
+    if (ok && !on && !doc.hidden && !isTV && current().track) {
+      on = true; addCls(player, 'on');
       tune();
-    }
-  }
-});
-
-refresh();
-window.TB_RADIO_READY = true;
-</script>
-<script>
-(function () {
-  if (window.TB_RADIO_READY) return;
-
-  var audio = document.getElementById('audio');
-  var player = document.getElementById('player');
-  var power = document.getElementById('power');
-  var state = document.getElementById('state');
-  var title = document.getElementById('title');
-  var meta = document.getElementById('meta');
-  var volume = document.getElementById('vol');
-  var days = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
-  var data = null;
-  var isOn = false;
-  var blocked = false;
-  var loading = false;
-  var callbacks = [];
-  var currentTrackId = null;
-  var ready = {};
-  var pending = {};
-  var urlApi = window.URL || window.webkitURL;
-  var silentUrl = makeSilentUrl();
-
-  function makeSilentUrl() {
-    if (!window.Uint8Array || !window.DataView || !window.Blob || !urlApi || !urlApi.createObjectURL) return null;
-    var size = 800;
-    var bytes = new Uint8Array(44 + size);
-    var view = new DataView(bytes.buffer);
-    var header = function (offset, text) {
-      var i;
-      for (i = 0; i < text.length; i++) bytes[offset + i] = text.charCodeAt(i);
-    };
-    header(0, 'RIFF');
-    view.setUint32(4, 36 + size, true);
-    header(8, 'WAVE');
-    header(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, 8000, true);
-    view.setUint32(28, 8000, true);
-    view.setUint16(32, 1, true);
-    view.setUint16(34, 8, true);
-    header(36, 'data');
-    view.setUint32(40, size, true);
-    var i;
-    for (i = 44; i < bytes.length; i++) bytes[i] = 128;
-    return urlApi.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
-  }
-
-  function setStatus(message) {
-    state.textContent = message;
-  }
-
-  function setPowered(value) {
-    var names = (' ' + player.className + ' ').replace(/\s+/g, ' ');
-    if (value && names.indexOf(' on ') === -1) player.className += ' on';
-    if (!value && names.indexOf(' on ') !== -1) player.className = names.replace(' on ', ' ').replace(/^\s+|\s+$/g, '');
-  }
-
-  function playAudio(onSuccess, onFailure) {
-    var result;
-    try {
-      result = audio.play();
-    } catch (error) {
-      if (onFailure) onFailure(error);
-      return;
-    }
-    if (result && typeof result.then === 'function') {
-      result.then(function () {
-        if (onSuccess) onSuccess();
-      }, function (error) {
-        if (onFailure) onFailure(error);
-      });
-    } else if (onSuccess) {
-      onSuccess();
-    }
-  }
-
-  function loadSchedule(callback) {
-    if (data) {
-      callback();
-      return;
-    }
-    callbacks.push(callback);
-    if (loading) return;
-    loading = true;
-
-    var script = document.createElement('script');
-    script.src = 'planning.js?_=' + new Date().getTime();
-    script.onload = function () {
-      if (script.parentNode) script.parentNode.removeChild(script);
-      data = window.TB_PLANNING || null;
-      loading = false;
-      runCallbacks(data ? null : new Error('planning.js is leeg'));
-    };
-    script.onerror = function () {
-      if (script.parentNode) script.parentNode.removeChild(script);
-      loading = false;
-      runCallbacks(new Error('planning.js niet gevonden'));
-    };
-    document.getElementsByTagName('head')[0].appendChild(script);
-  }
-
-  function runCallbacks(error) {
-    var queued = callbacks;
-    var i;
-    callbacks = [];
-    for (i = 0; i < queued.length; i++) {
-      if (error) {
-        if (isOn) setStatus('⚠ De radio-planning kon niet worden geladen');
-      } else {
-        queued[i]();
-      }
-    }
-  }
-
-  function clockParts(ms) {
-    var parts = {};
-    var dayNumber;
-    var second;
-    var dayIndex;
-    try {
-      if (window.Intl && window.Intl.DateTimeFormat) {
-        var formatter = new window.Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Europe/Amsterdam',
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hourCycle: 'h23'
-        });
-        if (formatter.formatToParts) {
-          var formatted = formatter.formatToParts(new Date(ms));
-          var i;
-          for (i = 0; i < formatted.length; i++) parts[formatted[i].type] = formatted[i].value;
-        }
-      }
-    } catch (e) {}
-
-    if (parts.year) {
-      dayNumber = Math.floor(Date.UTC(+parts.year, +parts.month - 1, +parts.day) / 86400000);
-      second = (+parts.hour) * 3600 + (+parts.minute) * 60 + (+parts.second) + (ms % 1000) / 1000;
-    } else {
-      var local = new Date(ms);
-      dayNumber = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
-      second = local.getHours() * 3600 + local.getMinutes() * 60 + local.getSeconds() + (ms % 1000) / 1000;
-    }
-    dayIndex = ((dayNumber + 3) % 7 + 7) % 7;
-    return { dayNumber: dayNumber, second: second, dayIndex: dayIndex };
-  }
-
-  function playlist(key) {
-    var result = [];
-    var library = {};
-    var i;
-    for (i = 0; i < data.library.length; i++) library[data.library[i].id] = data.library[i];
-    var ids = data.days && data.days[key] ? data.days[key] : [];
-    for (i = 0; i < ids.length; i++) {
-      if (library[ids[i]] && library[ids[i]].duration > 0) result.push(library[ids[i]]);
-    }
-    return result;
-  }
-
-  function simulateDay(list, start) {
-    var total = 0;
-    var i;
-    for (i = 0; i < list.length; i++) total += list[i].duration;
-    if (!list.length || total <= 0 || start >= 86400) {
-      return { start: start, list: list, total: total, last: null, nextOffset: Math.max(0, start - 86400) };
-    }
-    var elapsed = 86400 - start;
-    var cycles = Math.floor(elapsed / total);
-    var position = elapsed - cycles * total;
-    var accumulated = 0;
-    for (i = 0; i < list.length; i++) {
-      if (position < accumulated + list[i].duration) {
-        var trackStart = start + cycles * total + accumulated;
-        if (trackStart >= 86399.999) break;
-        return {
-          start: start,
-          list: list,
-          total: total,
-          last: { index: i, startSec: trackStart },
-          nextOffset: trackStart + list[i].duration - 86400
-        };
-      }
-      accumulated += list[i].duration;
-    }
-    return { start: start, list: list, total: total, last: null, nextOffset: 0 };
-  }
-
-  function getCurrent(ms) {
-    var clock = clockParts(typeof ms === 'number' ? ms : new Date().getTime());
-    var offset = 0;
-    var previous = null;
-    var today = null;
-    var k;
-    for (k = 7; k >= 0; k--) {
-      var index = ((clock.dayIndex - k) % 7 + 7) % 7;
-      var simulated = simulateDay(playlist(days[index]), offset);
-      if (k === 0) today = simulated;
-      else {
-        previous = simulated;
-        offset = simulated.nextOffset;
-      }
-    }
-    if (clock.second < today.start && previous && previous.last) {
-      var oldIndex = previous.last.index;
-      return {
-        track: previous.list[oldIndex],
-        position: clock.second + 86400 - previous.last.startSec,
-        index: oldIndex,
-        list: previous.list
-      };
-    }
-    if (!today.total) return { track: null, list: [] };
-    var positionToday = (clock.second - today.start) % today.total;
-    var accumulated = 0;
-    for (k = 0; k < today.list.length; k++) {
-      if (positionToday < accumulated + today.list[k].duration) {
-        return {
-          track: today.list[k],
-          position: positionToday - accumulated,
-          index: k,
-          list: today.list
-        };
-      }
-      accumulated += today.list[k].duration;
-    }
-    return { track: today.list[0], position: 0, index: 0, list: today.list };
-  }
-
-  function isArray(value) {
-    return Object.prototype.toString.call(value) === '[object Array]';
-  }
-
-  function isChunked(track) {
-    return !!(track.parts || (isArray(track.segments) && track.segments.length));
-  }
-
-  function absoluteUrl(path) {
-    var link = document.createElement('a');
-    link.href = path;
-    return link.href;
-  }
-
-  function chunkFiles(track) {
-    var files = isArray(track.segments) && track.segments.length ? track.segments.slice(0) : [];
-    var i;
-    if (!files.length) {
-      for (i = 0; i < track.parts; i++) files.push(track.file + '.p' + i);
-    }
-    return files;
-  }
-
-  function loadChunks(track, callback) {
-    if (ready[track.id]) {
-      callback(null, ready[track.id]);
-      return;
-    }
-    if (pending[track.id]) {
-      pending[track.id].push(callback);
-      return;
-    }
-    pending[track.id] = [callback];
-    var files = chunkFiles(track);
-    var blobs = [];
-    var remaining = 0;
-    var finished = false;
-
-    function finish(error, url) {
-      if (finished) return;
-      finished = true;
-      var queued = pending[track.id] || [];
-      var i;
-      delete pending[track.id];
-      if (!error) ready[track.id] = url;
-      for (i = 0; i < queued.length; i++) queued[i](error, url);
-    }
-
-    function loadPart(index) {
-      var file = files[index];
-      var request = new XMLHttpRequest();
-      try { request.responseType = 'arraybuffer'; } catch (e) {}
-      request.onreadystatechange = function () {
-        if (request.readyState !== 4 || finished) return;
-        if (request.status < 200 || request.status >= 300 || !request.response) {
-          finish(new Error('Audiodeel kon niet worden geladen: ' + file));
-          return;
-        }
-        blobs[index] = request.response;
-        remaining--;
-        if (remaining === 0) createAudioBlob();
-      };
-      request.onerror = function () {
-        finish(new Error('Audiodeel kon niet worden geladen: ' + file));
-      };
-      request.open('GET', absoluteUrl(file), true);
-      request.send(null);
-    }
-
-    function createAudioBlob() {
-      if (!urlApi || !urlApi.createObjectURL || !window.Blob) {
-        finish(new Error('Deze tv-browser ondersteunt geen samengestelde audiobestanden'));
-        return;
-      }
-      var mime = track.mimeType || 'audio/mpeg';
-      finish(null, urlApi.createObjectURL(new Blob(blobs, { type: mime })));
-    }
-
-    if (!files.length) {
-      finish(new Error('Er zijn geen audiodelen gevonden'));
-      return;
-    }
-    remaining = files.length;
-    for (var i = 0; i < files.length; i++) {
-      loadPart(i);
-    }
-  }
-
-  function prefetchNext(current) {
-    if (!current || !current.track) return;
-    var remaining = Math.max(0, current.track.duration - current.position);
-    var next = getCurrent(new Date().getTime() + (remaining + 0.5) * 1000).track;
-    if (next && next.id !== current.track.id && isChunked(next)) {
-      loadChunks(next, function (error) {
-        if (error && isOn) setStatus('De volgende track wordt klaargezet…');
-      });
-    }
-  }
-
-  function onPlayError(error) {
-    if (error && error.name === 'NotAllowedError') {
-      blocked = true;
-      setStatus('Tik nog een keer op de knop om het geluid aan te zetten');
-    } else {
-      setStatus('Audio starten is niet gelukt. Controleer het volume van de tv.');
-    }
-  }
-
-  function startAudio(track) {
-    audio.muted = true;
-    playAudio(null, onPlayError);
-    function seekLive() {
-      if (!isOn) return;
-      var current = getCurrent();
-      if (!current.track || current.track.id !== track.id) {
-        currentTrackId = null;
-        playCurrent();
-        return;
-      }
-      if (audio.readyState < 1 || !isFinite(audio.duration) || audio.duration <= 0) {
-        setStatus('Live synchroniseren…');
-        window.setTimeout(seekLive, 500);
-        return;
-      }
-      if (Math.abs(audio.duration - track.duration) > 0.5) track.duration = audio.duration;
-      var target = Math.min(current.position + 0.3, Math.max(0, audio.duration - 0.5));
-      if (Math.abs(audio.currentTime - target) < 2 || current.position <= 2) {
-        audio.muted = false;
-        setStatus('Je luistert live naar T.B Music');
-        return;
-      }
-      try { audio.currentTime = target; } catch (e) {}
-      window.setTimeout(function () {
-        var latest = getCurrent();
-        if (latest.track && latest.track.id === track.id &&
-            (Math.abs(audio.currentTime - target) < 2 || latest.position <= 2)) {
-          audio.muted = false;
-          setStatus('Je luistert live naar T.B Music');
-        } else {
-          setStatus('Live synchroniseren…');
-          seekLive();
-        }
-      }, 500);
-    }
-    setStatus('Live synchroniseren…');
-    window.setTimeout(seekLive, 250);
-  }
-
-  function playCurrent() {
-    if (!isOn || !data) return;
-    var current = getCurrent();
-    if (!current.track) {
-      setStatus('Wachten op muziek…');
-      return;
-    }
-    title.textContent = current.track.radioTitle || current.track.title || 'T.B Music';
-    meta.textContent = current.track.radioArtist || '';
-    if (!meta.textContent) meta.innerHTML = '&nbsp;';
-
-    if (currentTrackId === current.track.id && !audio.paused) {
-      if (Math.abs(audio.currentTime - current.position) > 4) {
-        try { audio.currentTime = current.position; } catch (e) {}
-      }
-      return;
-    }
-    currentTrackId = current.track.id;
-    setStatus(isChunked(current.track) ? 'Laden…' : 'Verbinden…');
-
-    if (isChunked(current.track)) {
-      if (silentUrl) {
-        audio.src = silentUrl;
-        playAudio();
-      }
-      loadChunks(current.track, function (error, url) {
-        if (!isOn) {
-          currentTrackId = null;
-          return;
-        }
-        if (error) {
-          setStatus('Muziek kon niet worden geladen. Probeer het opnieuw.');
-          currentTrackId = null;
-          return;
-        }
-        var latest = getCurrent();
-        if (!latest.track || latest.track.id !== current.track.id) {
-          currentTrackId = null;
-          playCurrent();
-          return;
-        }
-        audio.src = url;
-        try { audio.currentTime = latest.position; } catch (e) {}
-        startAudio(current.track);
-        prefetchNext(latest);
-      });
-    } else {
-      audio.src = absoluteUrl(current.track.file);
-      try { audio.currentTime = current.position; } catch (e) {}
-      startAudio(current.track);
-      prefetchNext(current);
-    }
-  }
-
-  audio.volume = parseFloat(volume.value) || 0.8;
-  volume.oninput = function () { audio.volume = parseFloat(volume.value) || 0; };
-  audio.addEventListener('playing', function () {
-    var name = ' ' + player.className + ' ';
-    if (name.indexOf(' playing ') === -1) player.className += ' playing';
-  });
-  audio.addEventListener('pause', function () {
-    player.className = (' ' + player.className + ' ').replace(' playing ', ' ').replace(/^\s+|\s+$/g, '');
-  });
-  audio.addEventListener('ended', function () {
-    currentTrackId = null;
-    playCurrent();
-  });
-  audio.addEventListener('error', function () {
-    if (isOn) {
-      currentTrackId = null;
-      setStatus('Audio afspelen is niet gelukt op deze tv-browser.');
-    }
-  });
-
-  power.onclick = function () {
-    if (window.TB_TV_MODE) {
-      if (!window.TB_HIDE_TV_POWER()) return;
-      if (!audio.getAttribute('src')) audio.src = silentUrl;
-      audio.muted = false;
-      playAudio().catch(() => {});
-      userPaused = false;
-      if (!on) {
-        on = true;
-        player.classList.add('on');
-      }
-      if (blocked) {
-        blocked = false;
-        tuning = false;
-      }
-      if (!data) refresh().then(tune);
-      else if (!tuning) tune();
-      return;
-    }
-    if (on && blocked) { blocked = false; tuning = false; tune(); return; }
-    on = !on;
-    player.classList.toggle('on', on);
-    if (on) {
-      tuning = false;
-      if (data) {
-        const current = TB.current(data);
-        if (current.track && !isChunked(current.track)) {
-          audio.src = new URL(current.track.file, location.href).href;
-          audio.muted = true;
-          playAudio().catch(() => {});
-        }
-        tune();
-      } else {
-        $('state').textContent = 'Verbinden…';
-        audio.src = SILENT; playAudio().catch(() => {});
-        refresh().then(tune);
-      }
-    } else {
-      blocked = false; userPaused = false;
-      audio.pause(); audio.removeAttribute('src'); audio.load();
-      $('state').textContent = 'Druk op de knop om live te luisteren';
-      $('title').textContent = 'T.B Music'; $('meta').innerHTML = '&nbsp;';
-    }
-  };
-
-  setInterval(() => {
-    if (!on || !data || tuning || audio.paused) return;
-    const c = TB.current(data);
-    if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id) tune();
-  }, 15000);
-
-  setInterval(refresh, 60000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && on && data && !tuning) {
-      const c = TB.current(data);
-      if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id || audio.paused) {
-        if (audio.paused) audio.muted = false;
-        tune();
-      }
-    }
-  });
-
-  refresh();
-  window.TB_RADIO_READY = true;
-</script>
-<script>
-(function () {
-  if (window.TB_RADIO_READY) return;
-
-  var audio = document.getElementById('audio');
-  var player = document.getElementById('player');
-  var power = document.getElementById('power');
-  var state = document.getElementById('state');
-  var title = document.getElementById('title');
-  var meta = document.getElementById('meta');
-  var volume = document.getElementById('vol');
-  var days = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
-  var data = null;
-  var isOn = false;
-  var blocked = false;
-  var loading = false;
-  var callbacks = [];
-  var currentTrackId = null;
-  var ready = {};
-  var pending = {};
-  var urlApi = window.URL || window.webkitURL;
-  var silentUrl = makeSilentUrl();
-
-  function makeSilentUrl() {
-    if (!window.Uint8Array || !window.DataView || !window.Blob || !urlApi || !urlApi.createObjectURL) return null;
-    var size = 800;
-    var bytes = new Uint8Array(44 + size);
-    var view = new DataView(bytes.buffer);
-    var header = function (offset, text) {
-      var i;
-      for (i = 0; i < text.length; i++) bytes[offset + i] = text.charCodeAt(i);
-    };
-    header(0, 'RIFF');
-    view.setUint32(4, 36 + size, true);
-    header(8, 'WAVE');
-    header(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, 8000, true);
-    view.setUint32(28, 8000, true);
-    view.setUint16(32, 1, true);
-    view.setUint16(34, 8, true);
-    header(36, 'data');
-    view.setUint32(40, size, true);
-    var i;
-    for (i = 44; i < bytes.length; i++) bytes[i] = 128;
-    return urlApi.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
-  }
-
-  function setStatus(message) {
-    state.textContent = message;
-  }
-
-  function setPowered(value) {
-    var names = (' ' + player.className + ' ').replace(/\s+/g, ' ');
-    if (value && names.indexOf(' on ') === -1) player.className += ' on';
-    if (!value && names.indexOf(' on ') !== -1) player.className = names.replace(' on ', ' ').replace(/^\s+|\s+$/g, '');
-  }
-
-  function playAudio(onSuccess, onFailure) {
-    var result;
-    try {
-      result = audio.play();
-    } catch (error) {
-      if (onFailure) onFailure(error);
-      return;
-    }
-    if (result && typeof result.then === 'function') {
-      result.then(function () {
-        if (onSuccess) onSuccess();
-      }, function (error) {
-        if (onFailure) onFailure(error);
-      });
-    } else if (onSuccess) {
-      onSuccess();
-    }
-  }
-
-  function loadSchedule(callback) {
-    if (data) {
-      callback();
-      return;
-    }
-    callbacks.push(callback);
-    if (loading) return;
-    loading = true;
-
-    var script = document.createElement('script');
-    script.src = 'planning.js?_=' + new Date().getTime();
-    script.onload = function () {
-      if (script.parentNode) script.parentNode.removeChild(script);
-      data = window.TB_PLANNING || null;
-      loading = false;
-      runCallbacks(data ? null : new Error('planning.js is leeg'));
-    };
-    script.onerror = function () {
-      if (script.parentNode) script.parentNode.removeChild(script);
-      loading = false;
-      runCallbacks(new Error('planning.js niet gevonden'));
-    };
-    document.getElementsByTagName('head')[0].appendChild(script);
-  }
-
-  function runCallbacks(error) {
-    var queued = callbacks;
-    var i;
-    callbacks = [];
-    for (i = 0; i < queued.length; i++) {
-      if (error) {
-        if (isOn) setStatus('⚠ De radio-planning kon niet worden geladen');
-      } else {
-        queued[i]();
-      }
-    }
-  }
-
-  function clockParts(ms) {
-    var parts = {};
-    var dayNumber;
-    var second;
-    var dayIndex;
-    try {
-      if (window.Intl && window.Intl.DateTimeFormat) {
-        var formatter = new window.Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Europe/Amsterdam',
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hourCycle: 'h23'
-        });
-        if (formatter.formatToParts) {
-          var formatted = formatter.formatToParts(new Date(ms));
-          var i;
-          for (i = 0; i < formatted.length; i++) parts[formatted[i].type] = formatted[i].value;
-        }
-      }
-    } catch (e) {}
-
-    if (parts.year) {
-      dayNumber = Math.floor(Date.UTC(+parts.year, +parts.month - 1, +parts.day) / 86400000);
-      second = (+parts.hour) * 3600 + (+parts.minute) * 60 + (+parts.second) + (ms % 1000) / 1000;
-    } else {
-      var local = new Date(ms);
-      dayNumber = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
-      second = local.getHours() * 3600 + local.getMinutes() * 60 + local.getSeconds() + (ms % 1000) / 1000;
-    }
-    dayIndex = ((dayNumber + 3) % 7 + 7) % 7;
-    return { dayNumber: dayNumber, second: second, dayIndex: dayIndex };
-  }
-
-  function playlist(key) {
-    var result = [];
-    var library = {};
-    var i;
-    for (i = 0; i < data.library.length; i++) library[data.library[i].id] = data.library[i];
-    var ids = data.days && data.days[key] ? data.days[key] : [];
-    for (i = 0; i < ids.length; i++) {
-      if (library[ids[i]] && library[ids[i]].duration > 0) result.push(library[ids[i]]);
-    }
-    return result;
-  }
-
-  function simulateDay(list, start) {
-    var total = 0;
-    var i;
-    for (i = 0; i < list.length; i++) total += list[i].duration;
-    if (!list.length || total <= 0 || start >= 86400) {
-      return { start: start, list: list, total: total, last: null, nextOffset: Math.max(0, start - 86400) };
-    }
-    var elapsed = 86400 - start;
-    var cycles = Math.floor(elapsed / total);
-    var position = elapsed - cycles * total;
-    var accumulated = 0;
-    for (i = 0; i < list.length; i++) {
-      if (position < accumulated + list[i].duration) {
-        var trackStart = start + cycles * total + accumulated;
-        if (trackStart >= 86399.999) break;
-        return {
-          start: start,
-          list: list,
-          total: total,
-          last: { index: i, startSec: trackStart },
-          nextOffset: trackStart + list[i].duration - 86400
-        };
-      }
-      accumulated += list[i].duration;
-    }
-    return { start: start, list: list, total: total, last: null, nextOffset: 0 };
-  }
-
-  function getCurrent(ms) {
-    var clock = clockParts(typeof ms === 'number' ? ms : new Date().getTime());
-    var offset = 0;
-    var previous = null;
-    var today = null;
-    var k;
-    for (k = 7; k >= 0; k--) {
-      var index = ((clock.dayIndex - k) % 7 + 7) % 7;
-      var simulated = simulateDay(playlist(days[index]), offset);
-      if (k === 0) today = simulated;
-      else {
-        previous = simulated;
-        offset = simulated.nextOffset;
-      }
-    }
-    if (clock.second < today.start && previous && previous.last) {
-      var oldIndex = previous.last.index;
-      return {
-        track: previous.list[oldIndex],
-        position: clock.second + 86400 - previous.last.startSec,
-        index: oldIndex,
-        list: previous.list
-      };
-    }
-    if (!today.total) return { track: null, list: [] };
-    var positionToday = (clock.second - today.start) % today.total;
-    var accumulated = 0;
-    for (k = 0; k < today.list.length; k++) {
-      if (positionToday < accumulated + today.list[k].duration) {
-        return {
-          track: today.list[k],
-          position: positionToday - accumulated,
-          index: k,
-          list: today.list
-        };
-      }
-      accumulated += today.list[k].duration;
-    }
-    return { track: today.list[0], position: 0, index: 0, list: today.list };
-  }
-
-  function isArray(value) {
-    return Object.prototype.toString.call(value) === '[object Array]';
-  }
-
-  function isChunked(track) {
-    return !!(track.parts || (isArray(track.segments) && track.segments.length));
-  }
-
-  function absoluteUrl(path) {
-    var link = document.createElement('a');
-    link.href = path;
-    return link.href;
-  }
-
-  function chunkFiles(track) {
-    var files = isArray(track.segments) && track.segments.length ? track.segments.slice(0) : [];
-    var i;
-    if (!files.length) {
-      for (i = 0; i < track.parts; i++) files.push(track.file + '.p' + i);
-    }
-    return files;
-  }
-
-  function loadChunks(track, callback) {
-    if (ready[track.id]) {
-      callback(null, ready[track.id]);
-      return;
-    }
-    if (pending[track.id]) {
-      pending[track.id].push(callback);
-      return;
-    }
-    pending[track.id] = [callback];
-    var files = chunkFiles(track);
-    var blobs = [];
-    var remaining = 0;
-    var finished = false;
-
-    function finish(error, url) {
-      if (finished) return;
-      finished = true;
-      var queued = pending[track.id] || [];
-      var i;
-      delete pending[track.id];
-      if (!error) ready[track.id] = url;
-      for (i = 0; i < queued.length; i++) queued[i](error, url);
-    }
-
-    function loadPart(index) {
-      var file = files[index];
-      var request = new XMLHttpRequest();
-      try { request.responseType = 'arraybuffer'; } catch (e) {}
-      request.onreadystatechange = function () {
-        if (request.readyState !== 4 || finished) return;
-        if (request.status < 200 || request.status >= 300 || !request.response) {
-          finish(new Error('Audiodeel kon niet worden geladen: ' + file));
-          return;
-        }
-        blobs[index] = request.response;
-        remaining--;
-        if (remaining === 0) createAudioBlob();
-      };
-      request.onerror = function () {
-        finish(new Error('Audiodeel kon niet worden geladen: ' + file));
-      };
-      request.open('GET', absoluteUrl(file), true);
-      request.send(null);
-    }
-
-    function createAudioBlob() {
-      if (!urlApi || !urlApi.createObjectURL || !window.Blob) {
-        finish(new Error('Deze tv-browser ondersteunt geen samengestelde audiobestanden'));
-        return;
-      }
-      var mime = track.mimeType || 'audio/mpeg';
-      finish(null, urlApi.createObjectURL(new Blob(blobs, { type: mime })));
-    }
-
-    if (!files.length) {
-      finish(new Error('Er zijn geen audiodelen gevonden'));
-      return;
-    }
-    remaining = files.length;
-    for (var i = 0; i < files.length; i++) {
-      loadPart(i);
-    }
-  }
-
-  function prefetchNext(current) {
-    if (!current || !current.track) return;
-    var remaining = Math.max(0, current.track.duration - current.position);
-    var next = getCurrent(new Date().getTime() + (remaining + 0.5) * 1000).track;
-    if (next && next.id !== current.track.id && isChunked(next)) {
-      loadChunks(next, function (error) {
-        if (error && isOn) setStatus('De volgende track wordt klaargezet…');
-      });
-    }
-  }
-
-  function onPlayError(error) {
-    if (error && error.name === 'NotAllowedError') {
-      blocked = true;
-      setStatus('Tik nog een keer op de knop om het geluid aan te zetten');
-    } else {
-      setStatus('Audio starten is niet gelukt. Controleer het volume van de tv.');
-    }
-  }
-
-  function startAudio(track) {
-    audio.muted = true;
-    playAudio(null, onPlayError);
-    function seekLive() {
-      if (!isOn) return;
-      var current = getCurrent();
-      if (!current.track || current.track.id !== track.id) {
-        currentTrackId = null;
-        playCurrent();
-        return;
-      }
-      if (audio.readyState < 1 || !isFinite(audio.duration) || audio.duration <= 0) {
-        setStatus('Live synchroniseren…');
-        window.setTimeout(seekLive, 500);
-        return;
-      }
-      if (Math.abs(audio.duration - track.duration) > 0.5) track.duration = audio.duration;
-      var target = Math.min(current.position + 0.3, Math.max(0, audio.duration - 0.5));
-      if (Math.abs(audio.currentTime - target) < 2 || current.position <= 2) {
-        audio.muted = false;
-        setStatus('Je luistert live naar T.B Music');
-        return;
-      }
-      try { audio.currentTime = target; } catch (e) {}
-      window.setTimeout(function () {
-        var latest = getCurrent();
-        if (latest.track && latest.track.id === track.id &&
-            (Math.abs(audio.currentTime - target) < 2 || latest.position <= 2)) {
-          audio.muted = false;
-          setStatus('Je luistert live naar T.B Music');
-        } else {
-          setStatus('Live synchroniseren…');
-          seekLive();
-        }
-      }, 500);
-    }
-    setStatus('Live synchroniseren…');
-    window.setTimeout(seekLive, 250);
-  }
-
-  function playCurrent() {
-    if (!isOn || !data) return;
-    var current = getCurrent();
-    if (!current.track) {
-      setStatus('Wachten op muziek…');
-      return;
-    }
-    title.textContent = current.track.radioTitle || current.track.title || 'T.B Music';
-    meta.textContent = current.track.radioArtist || '';
-    if (!meta.textContent) meta.innerHTML = '&nbsp;';
-
-    if (currentTrackId === current.track.id && !audio.paused) {
-      if (Math.abs(audio.currentTime - current.position) > 4) {
-        try { audio.currentTime = current.position; } catch (e) {}
-      }
-      return;
-    }
-    currentTrackId = current.track.id;
-    setStatus(isChunked(current.track) ? 'Laden…' : 'Verbinden…');
-
-    if (isChunked(current.track)) {
-      if (silentUrl) {
-        audio.src = silentUrl;
-        playAudio();
-      }
-      loadChunks(current.track, function (error, url) {
-        if (!isOn) {
-          currentTrackId = null;
-          return;
-        }
-        if (error) {
-          setStatus('Muziek kon niet worden geladen. Probeer het opnieuw.');
-          currentTrackId = null;
-          return;
-        }
-        var latest = getCurrent();
-        if (!latest.track || latest.track.id !== current.track.id) {
-          currentTrackId = null;
-          playCurrent();
-          return;
-        }
-        audio.src = url;
-        try { audio.currentTime = latest.position; } catch (e) {}
-        startAudio(current.track);
-        prefetchNext(latest);
-      });
-    } else {
-      audio.src = absoluteUrl(current.track.file);
-      try { audio.currentTime = current.position; } catch (e) {}
-      startAudio(current.track);
-      prefetchNext(current);
-    }
-  }
-
-  audio.volume = parseFloat(volume.value) || 0.8;
-  volume.oninput = function () { audio.volume = parseFloat(volume.value) || 0; };
-  audio.addEventListener('playing', function () {
-    var name = ' ' + player.className + ' ';
-    if (name.indexOf(' playing ') === -1) player.className += ' playing';
-  });
-  audio.addEventListener('pause', function () {
-    player.className = (' ' + player.className + ' ').replace(' playing ', ' ').replace(/^\s+|\s+$/g, '');
-  });
-  audio.addEventListener('ended', function () {
-    currentTrackId = null;
-    playCurrent();
-  });
-  audio.addEventListener('error', function () {
-    if (isOn) {
-      currentTrackId = null;
-      setStatus('Audio afspelen is niet gelukt op deze tv-browser.');
-    }
-  });
-
-  power.onclick = function () {
-    if (window.TB_TV_MODE) {
-      if (!window.TB_HIDE_TV_POWER()) return;
-      if (!audio.getAttribute('src') && silentUrl) audio.src = silentUrl;
-      audio.muted = false;
-      playAudio(null, onPlayError);
-      blocked = false;
-      if (!isOn) {
-        isOn = true;
-        setPowered(true);
-      }
-      if (!currentTrackId || audio.paused) {
-        currentTrackId = null;
-        loadSchedule(function () { playCurrent(); });
-      }
-      return;
-    }
-    if (isOn && blocked) {
-      blocked = false;
-      playCurrent();
-      return;
-    }
-    isOn = !isOn;
-    setPowered(isOn);
-    if (!isOn) {
-      currentTrackId = null;
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-      setStatus('Druk op de knop om live te luisteren');
-      title.textContent = 'T.B Music';
-      meta.innerHTML = '&nbsp;';
-      return;
-    }
-    setStatus('Verbinden…');
-    if (silentUrl) {
-      audio.src = silentUrl;
-      playAudio();
-    }
-    loadSchedule(function () { playCurrent(); });
-  };
-
-  window.setInterval(function () {
-    if (!isOn || !data || audio.paused) return;
-    var current = getCurrent();
-    if (!current.track || current.track.id !== currentTrackId) {
-      currentTrackId = null;
-      playCurrent();
-    }
-  }, 15000);
-
-  loadSchedule(function () {
-    if (!isOn) {
-      isOn = true;
-      setPowered(true);
-      playCurrent();
+      setTimeout(function () { if (blocked && on) powerOff(); }, 800);
     }
   });
 })();
