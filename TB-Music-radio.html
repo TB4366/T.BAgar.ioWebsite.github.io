@@ -95,6 +95,9 @@
 <audio id="audio" preload="auto" playsinline></audio>
 
 <script>
+/* TB_PLANNING_START */
+window.TB_PLANNING = {"library":[],"days":{"ma":[],"di":[],"wo":[],"do":[],"vr":[],"za":[],"zo":[]}};
+/* TB_PLANNING_END */
 /* T.B Music - live radio. Bewust in "oude" JavaScript (ES5) geschreven,
    zodat het ook op oudere tv-browsers (LG webOS, Samsung, ...) werkt. */
 (function () {
@@ -143,14 +146,11 @@
      iedereen een ander moment. Daarom geen eigen lengtes per apparaat. */
   try { localStorage.removeItem('tbmusic-dur'); } catch (e) {}
   function loadSchedule(cb) {
-    var s = doc.createElement('script');
-    s.src = 'planning.js?_=' + new Date().getTime();
-    s.onload = function () {
-      if (s.parentNode) s.parentNode.removeChild(s);
-      if (window.TB_PLANNING) { data = norm(window.TB_PLANNING); cb(true); } else cb(false);
-    };
-    s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); cb(false); };
-    doc.getElementsByTagName('head')[0].appendChild(s);
+    /* De volledige planning staat in dit HTML-bestand zelf. Geen planning.js of extra request. */
+    try {
+      if (window.TB_PLANNING) { data = norm(window.TB_PLANNING); cb(true); }
+      else cb(false);
+    } catch (e) { cb(false); }
   }
   function playlist(key) {
     var lib = {}, out = [], i, ids = data.days[key] || [];
@@ -430,21 +430,21 @@
 
   function refresh(cb) {
     loadSchedule(function (ok) {
-      if (!ok && !data && on) setState('⚠ Er is nog niets gepubliceerd');
+      if (!ok && !data && on) setState('⚠ De ingebouwde planning kon niet worden gelezen');
       if (cb) cb(ok);
     });
   }
 
   /* ---------- aan / uit knop ---------- */
   function powerOn() {
-    /* Start pas wanneer planning.js echt geladen is. Een stille test-WAV
+    /* Start pas wanneer de ingebouwde planning is gelezen. Een stille test-WAV
        starten en daarna pas de echte muziek laden werkt niet betrouwbaar
        op tv-browsers: de echte stream valt dan buiten de klikactie. */
     if (!data) {
       setState('Muziek wordt geladen… druk zo meteen opnieuw op de knop');
       refresh(function (ok) {
         if (ok) setState('Muziek geladen — druk op de knop om te luisteren');
-        else setState('Kan planning.js niet laden — controleer of het bestand online staat');
+        else setState('Kan de ingebouwde planning niet lezen — controleer het radio HTML-bestand');
       });
       return;
     }
