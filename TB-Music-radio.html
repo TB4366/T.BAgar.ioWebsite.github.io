@@ -112,6 +112,7 @@
   var audio = $('audio'), player = $('player'), stateEl = $('state'), titleEl = $('title'), metaEl = $('meta');
   var volEl = $('vol');
   function setState(t) { stateEl.textContent = t; }
+  function tvMsg(t) { if (isTV) { stateEl.textContent = t; addCls(root, 'debug'); } }
 
   /* ---------- Nederlandse tijd (zonder Intl, werkt overal) ---------- */
   var DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
@@ -138,23 +139,15 @@
     for (i = 0; i < DAYS.length; i++) d.days[DAYS[i]] = (p && p.days && p.days[DAYS[i]] && p.days[DAYS[i]].length !== undefined) ? p.days[DAYS[i]] : [];
     return d;
   }
-  var realDur = {};
-  try { realDur = JSON.parse(localStorage.getItem('tbmusic-dur')) || {}; } catch (e) { realDur = {}; }
-  function saveDur(id, v) {
-    realDur[id] = v;
-    try { localStorage.setItem('tbmusic-dur', JSON.stringify(realDur)); } catch (e) {}
-    fixDurations();
-  }
-  function fixDurations() {
-    if (!data) return;
-    for (var i = 0; i < data.library.length; i++) if (realDur[data.library[i].id]) data.library[i].duration = realDur[data.library[i].id];
-  }
+  /* Alle apparaten rekenen met precies dezelfde (gepubliceerde) lengtes, anders hoort
+     iedereen een ander moment. Daarom geen eigen lengtes per apparaat. */
+  try { localStorage.removeItem('tbmusic-dur'); } catch (e) {}
   function loadSchedule(cb) {
     var s = doc.createElement('script');
     s.src = 'planning.js?_=' + new Date().getTime();
     s.onload = function () {
       if (s.parentNode) s.parentNode.removeChild(s);
-      if (window.TB_PLANNING) { data = norm(window.TB_PLANNING); fixDurations(); cb(true); } else cb(false);
+      if (window.TB_PLANNING) { data = norm(window.TB_PLANNING); cb(true); } else cb(false);
     };
     s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); cb(false); };
     doc.getElementsByTagName('head')[0].appendChild(s);
@@ -262,6 +255,7 @@
   volEl.oninput = volEl.onchange = setVol;
 
   function quiet(q) {
+    if (isTV) { try { audio.muted = false; audio.volume = userVol; } catch (e) {} return; }
     try { audio.muted = !!q; } catch (e) {}
     try { audio.volume = q ? 0 : userVol; } catch (e) {}
   }
@@ -353,16 +347,14 @@
       if (audio.paused && !blocked && !userPaused) play();
       var dur = audio.duration;
       if (audio.readyState >= 1 && isFinite(dur) && dur > 1) {
-        if (!t.exact && !t.measured && Math.abs(dur - t.duration) > 0.5) {
-          t.measured = true; saveDur(t.id, dur); c = current();
-          if (!c.track || c.track.id !== t.id) { tune(); return; }
-        }
         var target = Math.min(c.position + 0.3, Math.max(0, dur - 0.5));
         if (Math.abs(audio.currentTime - target) < 1.5 || c.position <= 1.5) { finishLive(my, c); return; }
         if (nowMs - lastSeek > 700) { lastSeek = nowMs; try { audio.currentTime = target; } catch (e) {} }
       }
       /* nooit langer dan 6 seconden stil blijven: dan horen we het gewoon */
       if (waited > 6 && !audio.paused && audio.currentTime > 0) { finishLive(my, c); return; }
+      if (waited > 8 && audio.paused && !blocked) { quiet(false); play(); }
+      if (waited > 8 && isTV) { var er = audio.error ? 'fout ' + audio.error.code : 'laden ' + audio.readyState + '/' + audio.networkState; tvMsg('Geen geluid (' + er + ')'); }
       setTimeout(step, 200);
     }
     setTimeout(step, 150);
@@ -379,7 +371,6 @@
   audio.addEventListener('ended', function () {
     if (!on || !data) return;
     var fast = new Date().getTime() - lastSwitch < 3000;
-    if (cur && cur.track && isFinite(audio.duration) && audio.duration > 1 && Math.abs(audio.duration - cur.track.duration) > 0.5) saveDur(cur.track.id, audio.duration);
     var n = current(new Date().getTime() + 1000), u = null;
     if (n.track) u = isChunked(n.track) ? ready[n.track.id] : directUrl(n.track);
     if (u && !fast) {
