@@ -414,7 +414,14 @@
     token++;
     setTimeout(function () { tune(); }, fast ? 2000 : 0);
   });
-  audio.addEventListener('playing', function () { addCls(player, 'playing'); });
+  audio.addEventListener('error', function () {
+    var code = audio.error ? audio.error.code : '?';
+    if (on) tvMsg('Audiofout ' + code + ' — controleer audiobestand en formaat');
+  });
+  audio.addEventListener('playing', function () {
+    blocked = false;
+    addCls(player, 'playing');
+  });
   audio.addEventListener('waiting', function () { delCls(player, 'playing'); });
   audio.addEventListener('pause', function () {
     delCls(player, 'playing');
@@ -430,23 +437,50 @@
 
   /* ---------- aan / uit knop ---------- */
   function powerOn() {
-    on = true; userPaused = false; blocked = false;
-    addCls(player, 'on');
-    quiet(true);
-    setState('Verbinden…');
-    if (data) {
-      /* meteen starten binnen de klik: dat staat iPad / telefoon / tv toe */
-      var c = current();
-      if (c.track && !isChunked(c.track)) {
-        audio.src = directUrl(c.track) + (c.position > 1 ? '#t=' + c.position.toFixed(1) : '');
-        play();
-      } else if (SILENT) { audio.src = SILENT; play(); }
-      tune();
-    } else {
-      if (SILENT) { audio.src = SILENT; play(); }
-      refresh(function (ok) { if (ok) tune(); else setState('⚠ Er is nog niets gepubliceerd'); });
+    /* Start pas wanneer planning.js echt geladen is. Een stille test-WAV
+       starten en daarna pas de echte muziek laden werkt niet betrouwbaar
+       op tv-browsers: de echte stream valt dan buiten de klikactie. */
+    if (!data) {
+      setState('Muziek wordt geladen… druk zo meteen opnieuw op de knop');
+      refresh(function (ok) {
+        if (ok) setState('Muziek geladen — druk op de knop om te luisteren');
+        else setState('Kan planning.js niet laden — controleer of het bestand online staat');
+      });
+      return;
     }
+
+    var c = current();
+    if (!c.track) {
+      setState('Er staat nu geen muziek in de planning');
+      return;
+    }
+
+    on = true;
+    userPaused = false;
+    addCls(player, 'on');
+    quiet(false);
+
+    /* Bij opgesplitste audiobestanden eerst alle delen ophalen. Daarna vraagt
+       de speler om een tweede klik; die klik start de kant-en-klare audio
+       rechtstreeks binnen de gebruikersactie van de tv-afstandsbediening. */
+    if (isChunked(c.track) && !ready[c.track.id]) {
+      blocked = true;
+      setState('Muziek wordt klaargezet… druk opnieuw zodra het laden klaar is');
+      loadChunks(c.track, function (err) {
+        if (err) {
+          blocked = false;
+          setState('Audio laden mislukt — controleer de audiodelen op de website');
+          return;
+        }
+        setState('Muziek klaar — druk opnieuw op de aan/uitknop voor geluid');
+      });
+      return;
+    }
+
+    blocked = false;
+    tune();
   }
+
   function powerOff() {
     on = false; blocked = false; userPaused = false; token++;
     delCls(player, 'on'); delCls(player, 'playing');
@@ -458,8 +492,13 @@
   $('power').onclick = function () {
     wake();
     if (on && blocked) {
-      /* Tweede bewuste druk: probeer de echte stream opnieuw vanuit de
-         gebruikersactie. Dit is nodig bij tv-browsers met autoplay-beveiliging. */
+      /* Tweede bewuste druk start een reeds geladen audiobestand vanuit
+         de echte knopactie; tv-browsers blokkeren vaak latere play()-calls. */
+      var c = current();
+      if (c.track && isChunked(c.track) && !ready[c.track.id]) {
+        setState('Audio wordt nog geladen… wacht even');
+        return;
+      }
       blocked = false;
       try {
         audio.pause();
