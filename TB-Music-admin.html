@@ -167,23 +167,21 @@ const TB = (() => {
   const DAY_SEC = 86400;
   const clockOffset = 0;
 
-  // De planning staat ingebouwd in TB-Music-radio.html.
+  // Leest de planning uit planning.js (geen server of PHP nodig)
   function norm(p) {
     p = p || {};
     const d = { library: Array.isArray(p.library) ? p.library : [], days: {} };
     DAYS.forEach(k => d.days[k] = Array.isArray(p.days && p.days[k]) ? p.days[k] : []);
     return d;
   }
-  function extractPlanning(html) {
-    const m = String(html || '').match(/\/\*\s*TB_PLANNING_START\s*\*\/([\s\S]*?)\/\*\s*TB_PLANNING_END\s*\*\//i);
-    if (!m) throw new Error('Geen ingebouwde planning gevonden in TB-Music-radio.html');
-    const body = m[1].replace(/^\s*window\.TB_PLANNING\s*=\s*/, '').replace(/;\s*$/, '');
-    return norm(JSON.parse(body));
-  }
-  async function loadSchedule() {
-    const response = await fetch('TB-Music-radio.html?_=' + Date.now(), { cache: 'no-store' });
-    if (!response.ok) throw new Error('TB-Music-radio.html kon niet worden geladen');
-    return extractPlanning(await response.text());
+  function loadSchedule() {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'planning.js?_=' + Date.now();
+      s.onload = () => { s.remove(); window.TB_PLANNING ? res(norm(window.TB_PLANNING)) : rej(new Error('planning.js is leeg')); };
+      s.onerror = () => { s.remove(); rej(new Error('planning.js niet gevonden')); };
+      document.head.appendChild(s);
+    });
   }
 
   const now = () => Date.now() + clockOffset;
@@ -259,7 +257,7 @@ const TB = (() => {
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  return { DAYS, DAY_NAMES, norm, extractPlanning, loadSchedule, now, current, playlist, fmtTime, esc };
+  return { DAYS, DAY_NAMES, norm, loadSchedule, now, current, playlist, fmtTime, esc };
 })();
 
 </script>
@@ -327,9 +325,11 @@ function fileB64(file) {
 }
 
 async function loadFromGitHub() {
-  const f = await ghGet('TB-Music-radio.html');
-  if (!f) throw new Error('TB-Music-radio.html niet gevonden in de gekoppelde repository');
-  return TB.extractPlanning(b64Text(f.content || ''));
+  const f = await ghGet('planning.js');
+  if (!f) return TB.norm();
+  let t = b64Text(f.content || '');
+  t = t.replace(/\/\*[\s\S]*?\*\//, '').replace(/^\s*window\.TB_PLANNING\s*=\s*/, '').replace(/;\s*$/, '');
+  return TB.norm(JSON.parse(t));
 }
 
 // Zoek zelf uit welke repository bij deze website hoort
@@ -436,15 +436,8 @@ async function publish() {
       } catch (e) {}
     }
     btn.textContent = 'Publiceren…';
-    btn.textContent = 'Planning in radio opslaan…';
-    const radioFile = await ghGet('TB-Music-radio.html');
-    if (!radioFile) throw new Error('TB-Music-radio.html niet gevonden in de gekoppelde repository');
-    let radioHtml = b64Text(radioFile.content || '');
-    const planningBlock = '/* TB_PLANNING_START */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n/* TB_PLANNING_END */';
-    const markerPattern = /\/\*\s*TB_PLANNING_START\s*\*\/[\s\S]*?\/\*\s*TB_PLANNING_END\s*\*\//i;
-    if (!markerPattern.test(radioHtml)) throw new Error('De planning-markeringen ontbreken in TB-Music-radio.html. Upload eerst de nieuwe radio HTML.');
-    radioHtml = radioHtml.replace(markerPattern, planningBlock);
-    await ghPut('TB-Music-radio.html', textB64(radioHtml), 'T.B Music: planning in radio bijgewerkt');
+    const txt = '/* T.B Music planning - gepubliceerd ' + new Date().toLocaleString('nl-NL') + ' */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n';
+    await ghPut('planning.js', textB64(txt), 'T.B Music: planning gepubliceerd');
     dirty = false; btn.classList.remove('dirty'); btn.textContent = '✓ Gepubliceerd';
     toast('Gepubliceerd! Binnen 1-2 minuten speelt het op T.B Music');
     setTimeout(() => { if (!dirty) btn.textContent = '📡 Publiceren'; }, 3000);
@@ -544,7 +537,7 @@ function getDuration(file) {
   });
 }
 
-const CHUNK = 40 * 1024 * 1024; // bestanden tot 40 MB blijven één bestand, zodat de tv ze direct kan streamen; grotere bestanden worden opgesplitst
+const CHUNK = 20 * 1024 * 1024; // grotere bestanden gaan in stukken van 20 MB naar GitHub (betrouwbaarder)
 async function handleFiles(list) {
   const dag = $('uploadDay').value;
   const doel = dag === 'alle' ? TB.DAYS : dag === 'today' ? [TB.current(data).todayKey] : dag ? [dag] : [];
