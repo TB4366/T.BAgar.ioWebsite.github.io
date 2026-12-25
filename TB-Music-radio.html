@@ -92,38 +92,9 @@
   </div>
 </div>
 
-<audio id="audio" preload="auto" playsinline></audio>
+<audio id="audio" preload="auto"></audio>
 
 <script>
-/* TB_PLANNING_START */
-window.TB_PLANNING = {
- "library": [
-  {
-   "id": "rqlcvoss",
-   "file": "muziek/rqlcvoss.mp3",
-   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51.mp3",
-   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51",
-   "radioTitle": "",
-   "radioArtist": "MediaConvert",
-   "exact": true,
-   "tagged": true,
-   "duration": 1168.771,
-   "parts": 3
-  }
- ],
- "days": {
-  "ma": [],
-  "di": [],
-  "wo": [],
-  "do": [],
-  "vr": [
-   "rqlcvoss"
-  ],
-  "za": [],
-  "zo": []
- }
-};
-/* TB_PLANNING_END */
 /* T.B Music - live radio. Bewust in "oude" JavaScript (ES5) geschreven,
    zodat het ook op oudere tv-browsers (LG webOS, Samsung, ...) werkt. */
 (function () {
@@ -140,7 +111,10 @@ window.TB_PLANNING = {
 
   var audio = $('audio'), player = $('player'), stateEl = $('state'), titleEl = $('title'), metaEl = $('meta');
   var volEl = $('vol');
-  function setState(t) { stateEl.textContent = t; }
+  function setState(t) {
+    stateEl.textContent = t;
+    if (isTV) { if (t.indexOf('Je luistert') === 0 || t.indexOf('Druk op') === 0) delCls(root, 'debug'); else addCls(root, 'debug'); }
+  }
   function tvMsg(t) { if (isTV) { stateEl.textContent = t; addCls(root, 'debug'); } }
 
   /* ---------- Nederlandse tijd (zonder Intl, werkt overal) ---------- */
@@ -172,11 +146,14 @@ window.TB_PLANNING = {
      iedereen een ander moment. Daarom geen eigen lengtes per apparaat. */
   try { localStorage.removeItem('tbmusic-dur'); } catch (e) {}
   function loadSchedule(cb) {
-    /* De volledige planning staat in dit HTML-bestand zelf. Geen planning.js of extra request. */
-    try {
-      if (window.TB_PLANNING) { data = norm(window.TB_PLANNING); cb(true); }
-      else cb(false);
-    } catch (e) { cb(false); }
+    var s = doc.createElement('script');
+    s.src = 'planning.js?_=' + new Date().getTime();
+    s.onload = function () {
+      if (s.parentNode) s.parentNode.removeChild(s);
+      if (window.TB_PLANNING) { data = norm(window.TB_PLANNING); cb(true); } else cb(false);
+    };
+    s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); cb(false); };
+    doc.getElementsByTagName('head')[0].appendChild(s);
   }
   function playlist(key) {
     var lib = {}, out = [], i, ids = data.days[key] || [];
@@ -229,58 +206,30 @@ window.TB_PLANNING = {
     if (ready[t.id]) { cb(null, ready[t.id]); return; }
     if (pending[t.id]) { pending[t.id].push(cb); return; }
     pending[t.id] = [cb];
-    var n = t.parts, got = [], left = n, done = false, next = 0, active = 0;
+    var n = t.parts, got = [], left = n, done = false, k;
     var URLAPI = window.URL || window.webkitURL;
-    /* Oudere LG-tv browsers lopen vaak vast wanneer tientallen grote requests
-       tegelijk starten. Maximaal 3 delen tegelijk laden en mislukte delen
-       automatisch opnieuw proberen. */
-    var MAX_ACTIVE = 3;
     function finish(err, url) {
       if (done) return; done = true;
       var q = pending[t.id] || [], i; delete pending[t.id];
       if (!err) ready[t.id] = url;
       for (i = 0; i < q.length; i++) q[i](err, url);
     }
-    function pump() {
-      if (done) return;
-      if (left === 0) {
-        var m = /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg';
-        try { finish(null, URLAPI.createObjectURL(new Blob(got, { type: m }))); } catch (e) { finish(e); }
-        return;
-      }
-      while (active < MAX_ACTIVE && next < n) part(next++);
-    }
     function part(i) {
-      active++;
-      var attempts = 0;
-      function request() {
-        if (done) return;
-        attempts++;
-        var x = new XMLHttpRequest();
-        x.open('GET', absUrl(t.file + '.p' + i), true);
-        x.responseType = 'arraybuffer';
-        x.timeout = 60000;
-        x.onload = function () {
-          if (done) return;
-          if (x.status < 200 || x.status >= 300 || !x.response || !x.response.byteLength) {
-            if (attempts < 3) { setTimeout(request, 700 * attempts); return; }
-            finish(new Error('deel ' + (i + 1) + ' kon niet worden geladen')); return;
-          }
-          got[i] = x.response; left--; active--; pump();
-        };
-        x.onerror = x.ontimeout = function () {
-          if (done) return;
-          if (attempts < 3) { setTimeout(request, 700 * attempts); return; }
-          finish(new Error('deel ' + (i + 1) + ' kon niet worden geladen'));
-        };
-        try { x.send(null); } catch (e) {
-          if (attempts < 3) { setTimeout(request, 700 * attempts); return; }
-          finish(e);
+      var x = new XMLHttpRequest();
+      x.open('GET', absUrl(t.file + '.p' + i), true);
+      x.responseType = 'arraybuffer';
+      x.onload = function () {
+        if (x.status < 200 || x.status >= 300 || !x.response) { finish(new Error('deel')); return; }
+        got[i] = x.response; left--;
+        if (left === 0) {
+          var m = /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg';
+          try { finish(null, URLAPI.createObjectURL(new Blob(got, { type: m }))); } catch (e) { finish(e); }
         }
-      }
-      request();
+      };
+      x.onerror = function () { finish(new Error('deel')); };
+      x.send(null);
     }
-    pump();
+    for (k = 0; k < n; k++) part(k);
   }
   function directUrl(t) { return absUrl(t.file); }
   function prefetchNext(c) {
@@ -304,14 +253,7 @@ window.TB_PLANNING = {
 
   /* ---------- afspelen ---------- */
   var on = false, userPaused = false, blocked = false, token = 0, cur = null, lastSwitch = 0, userVol = 0.8;
-  function setVol() {
-    userVol = parseFloat(volEl.value);
-    if (isNaN(userVol)) userVol = 0.8;
-    try {
-      audio.volume = userVol;
-      if (isTV) audio.muted = false;
-    } catch (e) {}
-  }
+  function setVol() { userVol = parseFloat(volEl.value); if (isNaN(userVol)) userVol = 0.8; try { audio.volume = userVol; } catch (e) {} }
   setVol();
   volEl.oninput = volEl.onchange = setVol;
 
@@ -322,27 +264,8 @@ window.TB_PLANNING = {
   }
   function play(onErr) {
     var r;
-    /* Op tv's moet audio expliciet door een echte knopdruk worden gestart.
-       Zet de audio-uitgang telkens expliciet open voordat play() wordt aangeroepen. */
-    try {
-      audio.muted = false;
-      audio.volume = userVol;
-      r = audio.play();
-    } catch (e) {
-      if (onErr) onErr(e);
-      return;
-    }
-    if (r && typeof r.then === 'function') {
-      r.then(function () {
-        blocked = false;
-      }, function (e) {
-        if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
-          blocked = true;
-          if (isTV) tvMsg('Druk op de aan/uitknop om het tv-geluid toe te staan');
-        }
-        if (onErr) onErr(e);
-      });
-    }
+    try { r = audio.play(); } catch (e) { if (onErr) onErr(e); return; }
+    if (r && typeof r.then === 'function') r.then(null, function (e) { if (onErr) onErr(e); });
   }
   function showTrack(t) {
     var song = ((t && t.radioTitle) || '').replace(/^\s+|\s+$/g, ''), artist = ((t && t.radioArtist) || '').replace(/^\s+|\s+$/g, '');
@@ -386,7 +309,8 @@ window.TB_PLANNING = {
       if (my !== token) return;
       var now = current();
       var pos = (now.track && now.track.id === t.id) ? now.position : c.position;
-      audio.src = url + (withFragment && pos > 1 ? '#t=' + pos.toFixed(1) : '');
+      var full = url + (withFragment && !isTV && pos > 1 ? '#t=' + pos.toFixed(1) : '');
+      if (!(isTV && (audio.src || '').split('#')[0] === url && !audio.error)) audio.src = full;
       play(function (e) {
         if (my !== token) return;
         if (e && e.name === 'NotAllowedError') {
@@ -426,7 +350,8 @@ window.TB_PLANNING = {
       }
       if (audio.paused && !blocked && !userPaused) play();
       var dur = audio.duration;
-      if (audio.readyState >= 1 && isFinite(dur) && dur > 1) {
+      if (audio.readyState >= 1 && (audio.currentTime > 0 || isFinite(dur))) {
+        if (!isFinite(dur) || dur < 1) dur = t.duration;
         var target = Math.min(c.position + 0.3, Math.max(0, dur - 0.5));
         if (Math.abs(audio.currentTime - target) < 1.5 || c.position <= 1.5) { finishLive(my, c); return; }
         if (nowMs - lastSeek > 700) { lastSeek = nowMs; try { audio.currentTime = target; } catch (e) {} }
@@ -434,14 +359,35 @@ window.TB_PLANNING = {
       /* nooit langer dan 6 seconden stil blijven: dan horen we het gewoon */
       if (waited > 6 && !audio.paused && audio.currentTime > 0) { finishLive(my, c); return; }
       if (waited > 8 && audio.paused && !blocked) { quiet(false); play(); }
+      if (isTV && waited > 6 && !tvBlob[t.id] && !isChunked(t) && (audio.currentTime < 0.2 || audio.readyState < 2)) { tvBlob[t.id] = 1; blobFallback(my, t); return; }
       if (waited > 8 && isTV) { var er = audio.error ? 'fout ' + audio.error.code : 'laden ' + audio.readyState + '/' + audio.networkState; tvMsg('Geen geluid (' + er + ')'); }
       setTimeout(step, 200);
     }
     setTimeout(step, 150);
   }
+  /* tv-noodplan: haal het hele bestand zelf binnen en speel het als blob af (werkt ook als de tv geen streaming/seek kan) */
+  var tvBlob = {};
+  function blobFallback(my, t) {
+    setState('Muziek laden…');
+    var x = new XMLHttpRequest();
+    x.open('GET', directUrl(t) + '?b=' + new Date().getTime(), true);
+    x.responseType = 'arraybuffer';
+    x.onprogress = function (e) { if (e.lengthComputable && my === token) setState('Muziek laden… ' + Math.round(e.loaded / e.total * 100) + '%'); };
+    x.onload = function () {
+      if (my !== token || !on) return;
+      if (x.status < 200 || x.status >= 300) { setState('Muziek niet gevonden (' + x.status + ')'); return; }
+      var m = /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg';
+      var u = (window.URL || window.webkitURL).createObjectURL(new Blob([x.response], { type: m }));
+      ready[t.id] = u;
+      token++; var my2 = token;
+      audio.src = u; quiet(false); play();
+      sync(my2, t, new Date().getTime());
+    };
+    x.onerror = function () { setState('Muziek laden mislukt'); };
+    x.send(null);
+  }
   function finishLive(my, c) {
     if (my !== token) return;
-    delCls(root, 'debug');
     quiet(false);
     setState('Je luistert live naar T.B Music');
     cur = c;
@@ -469,15 +415,7 @@ window.TB_PLANNING = {
     token++;
     setTimeout(function () { tune(); }, fast ? 2000 : 0);
   });
-  audio.addEventListener('error', function () {
-    var code = audio.error ? audio.error.code : '?';
-    if (on) tvMsg('Audiofout ' + code + ' — controleer audiobestand en formaat');
-  });
-  audio.addEventListener('playing', function () {
-    blocked = false;
-    delCls(root, 'debug');
-    addCls(player, 'playing');
-  });
+  audio.addEventListener('playing', function () { addCls(player, 'playing'); });
   audio.addEventListener('waiting', function () { delCls(player, 'playing'); });
   audio.addEventListener('pause', function () {
     delCls(player, 'playing');
@@ -486,57 +424,30 @@ window.TB_PLANNING = {
 
   function refresh(cb) {
     loadSchedule(function (ok) {
-      if (!ok && !data && on) setState('⚠ De ingebouwde planning kon niet worden gelezen');
+      if (!ok && !data && on) setState('⚠ Er is nog niets gepubliceerd');
       if (cb) cb(ok);
     });
   }
 
   /* ---------- aan / uit knop ---------- */
   function powerOn() {
-    /* Start pas wanneer de ingebouwde planning is gelezen. Een stille test-WAV
-       starten en daarna pas de echte muziek laden werkt niet betrouwbaar
-       op tv-browsers: de echte stream valt dan buiten de klikactie. */
-    if (!data) {
-      setState('Muziek wordt geladen… druk zo meteen opnieuw op de knop');
-      refresh(function (ok) {
-        if (ok) setState('Muziek geladen — druk op de knop om te luisteren');
-        else setState('Kan de ingebouwde planning niet lezen — controleer het radio HTML-bestand');
-      });
-      return;
-    }
-
-    var c = current();
-    if (!c.track) {
-      setState('Er staat nu geen muziek in de planning');
-      return;
-    }
-
-    on = true;
-    userPaused = false;
+    on = true; userPaused = false; blocked = false;
     addCls(player, 'on');
-    quiet(false);
-
-    /* Bij opgesplitste audiobestanden eerst alle delen ophalen. Daarna vraagt
-       de speler om een tweede klik; die klik start de kant-en-klare audio
-       rechtstreeks binnen de gebruikersactie van de tv-afstandsbediening. */
-    if (isChunked(c.track) && !ready[c.track.id]) {
-      blocked = true;
-      setState('Muziek wordt klaargezet… druk opnieuw zodra het laden klaar is');
-      loadChunks(c.track, function (err) {
-        if (err) {
-          blocked = false;
-          setState('Audio laden mislukt — controleer de audiodelen op de website');
-          return;
-        }
-        setState('Muziek klaar — druk opnieuw op de aan/uitknop voor geluid');
-      });
-      return;
+    quiet(true);
+    setState('Verbinden…');
+    if (data) {
+      /* meteen starten binnen de klik: dat staat iPad / telefoon / tv toe */
+      var c = current();
+      if (c.track && !isChunked(c.track)) {
+        audio.src = directUrl(c.track) + (!isTV && c.position > 1 ? '#t=' + c.position.toFixed(1) : '');
+        play();
+      } else if (SILENT) { audio.src = SILENT; play(); }
+      tune();
+    } else {
+      if (SILENT) { audio.src = SILENT; play(); }
+      refresh(function (ok) { if (ok) tune(); else setState('⚠ Er is nog niets gepubliceerd'); });
     }
-
-    blocked = false;
-    tune();
   }
-
   function powerOff() {
     on = false; blocked = false; userPaused = false; token++;
     delCls(player, 'on'); delCls(player, 'playing');
@@ -547,23 +458,7 @@ window.TB_PLANNING = {
   }
   $('power').onclick = function () {
     wake();
-    if (on && blocked) {
-      /* Tweede bewuste druk start een reeds geladen audiobestand vanuit
-         de echte knopactie; tv-browsers blokkeren vaak latere play()-calls. */
-      var c = current();
-      if (c.track && isChunked(c.track) && !ready[c.track.id]) {
-        setState('Audio wordt nog geladen… wacht even');
-        return;
-      }
-      blocked = false;
-      try {
-        audio.pause();
-        audio.muted = false;
-        audio.volume = userVol;
-      } catch (e) {}
-      tune();
-      return;
-    }
+    if (on && blocked) { blocked = false; quiet(true); tune(); return; }
     if (on) powerOff(); else powerOn();
     wake();
   };
