@@ -1,4 +1,4 @@
-/* T.B Music planning - gepubliceerd 26-12-2026, 08:48:13 */
+/* T.B Music planning - gepubliceerd 26-12-2026, 09:21:41 */
 window.TB_PLANNING = {
  "library": [
   {
@@ -122,6 +122,105 @@ window.TB_PLANNING = {
    "tagged": true,
    "duration": 1717.708,
    "parts": 2
+  },
+  {
+   "id": "qnesxqcx",
+   "file": "muziek/qnesxqcx.mp3",
+   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 1 van 3).mp3",
+   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 1 van 3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 471.876
+  },
+  {
+   "id": "lw9hv0zs",
+   "file": "muziek/lw9hv0zs.mp3",
+   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 2 van 3).mp3",
+   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 2 van 3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 471.876
+  },
+  {
+   "id": "od0bnetv",
+   "file": "muziek/od0bnetv.mp3",
+   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 3 van 3).mp3",
+   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 3 van 3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 225.019
+  },
+  {
+   "id": "8fd5al13",
+   "file": "muziek/8fd5al13.mp3",
+   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 1 van 3).mp3",
+   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 1 van 3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 471.876
+  },
+  {
+   "id": "0ql9uw6l",
+   "file": "muziek/0ql9uw6l.mp3",
+   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 2 van 3).mp3",
+   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 2 van 3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 471.876
+  },
+  {
+   "id": "gagpiqgj",
+   "file": "muziek/gagpiqgj.mp3",
+   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 3 van 3).mp3",
+   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 3 van 3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 225.019
+  },
+  {
+   "id": "e1q2qm4q",
+   "file": "muziek/e1q2qm4q.mp3",
+   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 1 van 3).mp3",
+   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 1 van 3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 471.876
+  },
+  {
+   "id": "exmxgh5u",
+   "file": "muziek/exmxgh5u.mp3",
+   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 2 van 3).mp3",
+   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 2 van 3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 471.876
+  },
+  {
+   "id": "jzv15w24",
+   "file": "muziek/jzv15w24.mp3",
+   "name": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 3 van 3).mp3",
+   "title": "copy_701EED8F-910E-4863-8C59-67A7A24AFB51 (deel 3 van 3)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 225.019
   }
  ],
  "days": {
@@ -142,7 +241,9 @@ window.TB_PLANNING = {
    "rbllbnqs"
   ],
   "za": [
-   "fr38x4z1"
+   "e1q2qm4q",
+   "exmxgh5u",
+   "jzv15w24"
   ],
   "zo": []
  }
