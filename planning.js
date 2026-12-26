@@ -1,4 +1,4 @@
-/* T.B Music planning - gepubliceerd 26-12-2026, 09:21:41 */
+/* T.B Music planning - gepubliceerd 26-12-2026, 09:29:48 */
 window.TB_PLANNING = {
  "library": [
   {
@@ -221,6 +221,17 @@ window.TB_PLANNING = {
    "exact": true,
    "tagged": true,
    "duration": 225.019
+  },
+  {
+   "id": "aabqe3l8",
+   "file": "muziek/aabqe3l8.mp3",
+   "name": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2).mp3",
+   "title": "copy_124A4DE6-F8B2-43C7-B405-AA1871881BF5(2)",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 1737.117
   }
  ],
  "days": {
@@ -243,7 +254,8 @@ window.TB_PLANNING = {
   "za": [
    "e1q2qm4q",
    "exmxgh5u",
-   "jzv15w24"
+   "jzv15w24",
+   "aabqe3l8"
   ],
   "zo": []
  }
