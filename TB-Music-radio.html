@@ -236,7 +236,7 @@
     if (!c || !c.track) return;
     var rest = Math.max(0, c.track.duration - c.position);
     var nx = current(new Date().getTime() + (rest + 0.5) * 1000).track;
-    if (nx && nx.id !== c.track.id) loadChunks(nx, function () {});
+    if (nx && nx.id !== c.track.id && (!isTV || isChunked(nx))) loadChunks(nx, function () {});
     /* oude kopieen opruimen (geheugen) */
     for (var id in ready) {
       if (ready.hasOwnProperty(id) && id !== c.track.id && (!nx || id !== nx.id)) {
@@ -249,6 +249,7 @@
   function warm() {
     if (!data) return;
     var c = current();
+    if (c.track && isTV && !isChunked(c.track)) return; /* tv: niet dubbel laden, gewoon streamen */
     if (c.track) { loadChunks(c.track, function () {}); prefetchNext(c); }
   }
 
@@ -344,8 +345,14 @@
         }
         begin(url, false);
       });
+    } else if (useBlob(t)) {
+      loadChunks(t, function (err, url) {
+        if (my !== token) return;
+        if (err) { altTry++; setState('Muziek wordt klaargezet…'); setTimeout(function () { if (my === token) tune(); }, 800); return; }
+        begin(url, false);
+      });
     } else {
-      begin(ready[t.id] || directUrl(t), !ready[t.id]);
+      begin(directUrl(t), true);
     }
   }
 
@@ -358,8 +365,8 @@
       var c = current();
       if (!c.track || c.track.id !== t.id) { tune(); return; }
       if (audio.error) {
-        if (!failed) { failed = true; setState('Muziek wordt klaargezet…'); }
-        if (waited > 2) { token++; setTimeout(function () { refresh(function () { tune(); }); }, 1500); return; }
+        if (!failed) { failed = true; setState('Muziek wordt klaargezet… (fout ' + audio.error.code + (useBlob(t) ? ' b' : ' s') + ')'); }
+        if (waited > 1.5) { token++; altTry++; setTimeout(function () { tune(); }, 700); return; }
       }
       if (audio.paused && !blocked && !userPaused) play();
       var dur = audio.duration;
@@ -380,6 +387,13 @@
   }
   /* tv-noodplan: haal het hele bestand zelf binnen en speel het als blob af (werkt ook als de tv geen streaming/seek kan) */
   var tvBlob = {};
+  /* Welke manier van afspelen: bij een fout proberen we de andere manier (streamen <-> in geheugen) */
+  var altTry = 0;
+  function useBlob(t) {
+    if (isChunked(t)) return true;
+    if (isTV) return altTry % 2 === 1;
+    return !!ready[t.id];
+  }
   function blobFallback(my, t) {
     setState('Muziek laden…');
     var x = new XMLHttpRequest();
@@ -403,7 +417,7 @@
     if (my !== token) return;
     quiet(false);
     setState('Je luistert live naar T.B Music');
-    cur = c;
+    cur = c; if (altTry > 1) altTry = altTry % 2;
     prefetchNext(c);
   }
 
@@ -412,7 +426,7 @@
     if (!on || !data) return;
     var fast = new Date().getTime() - lastSwitch < 3000;
     var n = current(new Date().getTime() + 1000), u = null;
-    if (n.track) u = ready[n.track.id] || (isChunked(n.track) ? null : directUrl(n.track));
+    if (n.track) u = (useBlob(n.track) ? ready[n.track.id] : null) || (isChunked(n.track) ? null : directUrl(n.track));
     if (u && !fast) {
       token++;
       var my = token;
@@ -420,6 +434,7 @@
       showTrack(n.track);
       quiet(false);
       audio.src = u;
+      if (isTV) { try { audio.load(); } catch (e) {} }
       play(function () { setTimeout(function () { if (my === token) tune(); }, 300); });
       prefetchNext(n);
       sync(my, n.track, new Date().getTime());
@@ -451,7 +466,7 @@
     if (data) {
       /* meteen starten binnen de klik: dat staat iPad / telefoon / tv toe */
       var c = current();
-      if (c.track && ready[c.track.id]) {
+      if (c.track && useBlob(c.track) && ready[c.track.id]) {
         audio.src = ready[c.track.id]; play();
         try { audio.currentTime = c.position + 0.3; } catch (e) {}
       } else if (c.track && !isChunked(c.track)) {
