@@ -120,13 +120,6 @@
           <option value="">Nog geen dag (alleen bibliotheek)</option>
         </select>
       </div>
-      <div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span>Grote bestanden (boven 20 MB):</span>
-        <select id="bigMode">
-          <option value="een">Als één bestand (nodig voor de tv · max 95 MB)</option>
-          <option value="delen">In delen van 20 MB (tv kan dit niet afspelen)</option>
-        </select>
-      </div>
       <label class="drop" id="drop">
         <input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden>
         <div style="font-size:30px">⬆</div>
@@ -422,7 +415,7 @@ async function publish() {
       btn.textContent = `Muziek uploaden ${i}/${total}…`;
       if (t.parts) {
         for (let k = 0; k < t.parts; k++) {
-          await ghPut(t.file + '.p' + k, await fileB64(f.slice(k * (chunkOf.get(id) || CHUNK), (k + 1) * (chunkOf.get(id) || CHUNK))), 'T.B Music: ' + f.name + ' deel ' + (k + 1),
+          await ghPut(t.file + '.p' + k, await fileB64(f.slice(k * CHUNK, (k + 1) * CHUNK)), 'T.B Music: ' + f.name + ' deel ' + (k + 1),
             p => { btn.textContent = `Muziek uploaden ${i}/${total} · deel ${k + 1}/${t.parts} (${Math.round(p * 100)}%)`; });
         }
       } else {
@@ -544,7 +537,32 @@ function getDuration(file) {
   });
 }
 
-const chunkOf = new Map();
+const SEG_MAX = 20 * 1048576, SEG_TARGET = 18 * 1048576;
+/* mp3 netjes in stukken knippen op frame-grenzen; elk stuk is een eigen bestand met exacte lengte */
+async function mp3Split(file) {
+  try {
+    const b = new Uint8Array(await file.arrayBuffer());
+    let p = 0;
+    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) p = 10 + (((b[6] & 127) << 21) | ((b[7] & 127) << 14) | ((b[8] & 127) << 7) | (b[9] & 127));
+    const BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+    const SR = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+    const segs = []; let segStart = p, segSecs = 0, firstFrame = true;
+    while (p + 4 < b.length) {
+      if (b[p] !== 0xFF || (b[p + 1] & 0xE0) !== 0xE0) { p++; continue; }
+      const ver = (b[p + 1] >> 3) & 3, layer = (b[p + 1] >> 1) & 3, bi = b[p + 2] >> 4, si = (b[p + 2] >> 2) & 3, pad = (b[p + 2] >> 1) & 1;
+      if (ver === 1 || layer !== 1 || bi === 0 || bi === 15 || si === 3) { p++; continue; }
+      const sr = SR[ver][si], br = (ver === 3 ? BR1 : BR2)[bi] * 1000;
+      const len = ver === 3 ? Math.floor(144 * br / sr) + pad : Math.floor(72 * br / sr) + pad;
+      if (p - segStart >= SEG_TARGET && !firstFrame) {               // hier eindigt een stuk, op een framegrens
+        segs.push({ blob: file.slice(segStart, p), duration: segSecs }); segStart = p; segSecs = 0;
+      }
+      segSecs += (ver === 3 ? 1152 : 576) / sr; firstFrame = false; p += len;
+    }
+    if (segSecs > 0) segs.push({ blob: file.slice(segStart, Math.min(p, file.size)), duration: segSecs });
+    if (segs.length > 1 && segs[segs.length - 1].blob.size < 200000) { const l = segs.pop(); const pr = segs.pop(); segs.push({ blob: new Blob([pr.blob, l.blob]), duration: pr.duration + l.duration }); }
+    return segs;
+  } catch (e) { return null; }
+}
 const CHUNK = 20 * 1024 * 1024; // grotere bestanden gaan in stukken van 20 MB naar GitHub (betrouwbaarder)
 async function handleFiles(list) {
   const dag = $('uploadDay').value;
@@ -560,14 +578,28 @@ async function handleFiles(list) {
     if (!duration) { fail('kan dit bestand niet lezen'); continue; }
     const exactMp3 = await mp3Exact(f);
     duration = exactMp3 || duration;
+    if (exactMp3 && f.size > SEG_MAX) {            // groot mp3: knip netjes tussen twee mp3-frames in losse, gewoon afspeelbare stukken
+      const tg0 = await readTags(f);
+      const segs = await mp3Split(f);
+      if (segs && segs.length > 1) {
+        segs.forEach((sg, n) => {
+          const sid = Math.random().toString(36).slice(2, 10);
+          const nm = f.name.replace(/\.[^.]+$/, '') + ' (deel ' + (n + 1) + ' van ' + segs.length + ')';
+          data.library.push({ id: sid, file: 'muziek/' + sid + '.mp3', name: nm + '.mp3', title: nm, radioTitle: tg0.title, radioArtist: tg0.artist, exact: true, tagged: true, duration: Math.round(sg.duration * 1000) / 1000 });
+          pending.set(sid, new File([sg.blob], nm + '.mp3', { type: 'audio/mpeg' }));
+          doel.forEach(k => data.days[k].push(sid));
+        });
+        nieuw++; pr.value = 100;
+        st.textContent = '✓ ' + TB.fmtTime(duration) + ' · in ' + segs.length + ' delen gezet (spelen achter elkaar) · klaar om te publiceren'; st.style.color = 'var(--ok)';
+        markDirty(); render(); continue;
+      }
+    }
     const exact = /\.mp3$/i.test(f.name) ? !!exactMp3 : true;
     const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
     const id = Math.random().toString(36).slice(2, 10);
     const tg = await readTags(f);
     data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, exact, tagged: true, duration: Math.round(duration * 1000) / 1000 });
-    const chunk = $('bigMode').value === 'een' ? 95 * 1048576 : CHUNK;
-    if (f.size > chunk) { data.library[data.library.length - 1].parts = Math.ceil(f.size / chunk); }
-    if (f.size > CHUNK) chunkOf.set(id, chunk);
+    if (f.size > CHUNK) data.library[data.library.length - 1].parts = Math.ceil(f.size / CHUNK);
     pending.set(id, f);
     doel.forEach(k => data.days[k].push(id)); nieuw++;
     pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren'; st.style.color = 'var(--ok)';
