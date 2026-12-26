@@ -120,6 +120,13 @@
           <option value="">Nog geen dag (alleen bibliotheek)</option>
         </select>
       </div>
+      <div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span>Grote bestanden (boven 20 MB):</span>
+        <select id="bigMode">
+          <option value="een">Als één bestand (nodig voor de tv · max 95 MB)</option>
+          <option value="delen">In delen van 20 MB (tv kan dit niet afspelen)</option>
+        </select>
+      </div>
       <label class="drop" id="drop">
         <input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden>
         <div style="font-size:30px">⬆</div>
@@ -415,7 +422,7 @@ async function publish() {
       btn.textContent = `Muziek uploaden ${i}/${total}…`;
       if (t.parts) {
         for (let k = 0; k < t.parts; k++) {
-          await ghPut(t.file + '.p' + k, await fileB64(f.slice(k * CHUNK, (k + 1) * CHUNK)), 'T.B Music: ' + f.name + ' deel ' + (k + 1),
+          await ghPut(t.file + '.p' + k, await fileB64(f.slice(k * (chunkOf.get(id) || CHUNK), (k + 1) * (chunkOf.get(id) || CHUNK))), 'T.B Music: ' + f.name + ' deel ' + (k + 1),
             p => { btn.textContent = `Muziek uploaden ${i}/${total} · deel ${k + 1}/${t.parts} (${Math.round(p * 100)}%)`; });
         }
       } else {
@@ -537,6 +544,7 @@ function getDuration(file) {
   });
 }
 
+const chunkOf = new Map();
 const CHUNK = 20 * 1024 * 1024; // grotere bestanden gaan in stukken van 20 MB naar GitHub (betrouwbaarder)
 async function handleFiles(list) {
   const dag = $('uploadDay').value;
@@ -557,7 +565,9 @@ async function handleFiles(list) {
     const id = Math.random().toString(36).slice(2, 10);
     const tg = await readTags(f);
     data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, exact, tagged: true, duration: Math.round(duration * 1000) / 1000 });
-    if (f.size > CHUNK) data.library[data.library.length - 1].parts = Math.ceil(f.size / CHUNK);
+    const chunk = $('bigMode').value === 'een' ? 95 * 1048576 : CHUNK;
+    if (f.size > chunk) { data.library[data.library.length - 1].parts = Math.ceil(f.size / chunk); }
+    if (f.size > CHUNK) chunkOf.set(id, chunk);
     pending.set(id, f);
     doel.forEach(k => data.days[k].push(id)); nieuw++;
     pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren'; st.style.color = 'var(--ok)';
