@@ -1,1292 +1,458 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#020617">
-  <meta name="description" content="Explore and download custom Agar.io skins from T.B Agar.io.">
-  <title>T.B Agar.io — Custom Skins</title>
-
-  <link rel="icon" type="image/jpeg" href="/IMG_0561.jpeg">
-  <link rel="apple-touch-icon" href="/IMG_0561.jpeg">
-
-  <style>
-    :root {
-      color-scheme: dark;
-      --background: #020617;
-      --surface: #071226;
-      --surface-light: #0b203d;
-      --text: #f4f8ff;
-      --muted: #9aaec4;
-      --ice: #a9e3ff;
-      --blue: #38bdf8;
-      --blue-dark: #2563eb;
-      --border: rgba(56, 189, 248, .2);
-      --header-height: 68px;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      scroll-padding-top: calc(var(--header-height) + 24px);
-    }
-
-    body {
-      min-height: 100vh;
-      margin: 0;
-      padding-top: calc(var(--header-height) + env(safe-area-inset-top));
-      color: var(--text);
-      font-family: Arial, Helvetica, sans-serif;
-      background:
-        radial-gradient(circle at 85% 0%, rgba(14, 165, 233, .16), transparent 34%),
-        radial-gradient(circle at 5% 30%, rgba(37, 99, 235, .09), transparent 28%),
-        linear-gradient(180deg, #020617, #061126 55%, #020617);
-      overflow-x: hidden;
-    }
-
-    body.menu-open,
-    body.modal-open {
-      overflow: hidden;
-    }
-
-    button, a { font: inherit; }
-
-    .icon-definitions {
-      position: absolute;
-      width: 0;
-      height: 0;
-      overflow: hidden;
-    }
-
-    /* Background decoration */
-    .background-glow {
-      position: fixed;
-      z-index: 0;
-      top: -260px;
-      right: -210px;
-      width: 600px;
-      height: 600px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(14, 165, 233, .22), transparent 70%);
-      pointer-events: none;
-    }
-
-    /* Fixed header */
-    .site-header {
-      position: fixed;
-      inset: 0 0 auto;
-      z-index: 100;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: calc(var(--header-height) + env(safe-area-inset-top));
-      padding: calc(10px + env(safe-area-inset-top)) max(18px, calc((100vw - 1180px) / 2)) 10px;
-      background: rgba(2, 6, 23, .91);
-      border-bottom: 1px solid rgba(56, 189, 248, .22);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, .24);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-    }
-
-    .header-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-      color: var(--text);
-      text-decoration: none;
-    }
-
-    .brand-logo {
-      display: block;
-      width: 46px;
-      height: 46px;
-      flex: 0 0 auto;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      box-shadow: 0 0 18px rgba(14, 165, 233, .2);
-      transition: transform .2s ease;
-    }
-
-    .header-brand:hover .brand-logo { transform: scale(1.05); }
-
-    .brand-title {
-      overflow: hidden;
-      font-size: 19px;
-      font-weight: 900;
-      letter-spacing: -.4px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .brand-title span { color: var(--blue); }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .social-button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 42px;
-      padding: 0 13px;
-      color: #fff;
-      border: 1px solid rgba(255,255,255,.28);
-      border-radius: 11px;
-      font-size: 13px;
-      font-weight: 800;
-      text-decoration: none;
-      transition: transform .2s ease, filter .2s ease, box-shadow .2s ease;
-    }
-
-    .social-button:hover {
-      transform: translateY(-2px);
-      filter: brightness(1.1);
-    }
-
-    .social-button.discord {
-      background: #5865f2;
-      border-color: #9da5ff;
-      box-shadow: 0 0 15px rgba(88, 101, 242, .3);
-    }
-
-    .social-button.youtube {
-      background: #e62117;
-      border-color: #ff746d;
-      box-shadow: 0 0 15px rgba(230, 33, 23, .26);
-    }
-
-    .social-button.instagram {
-      background: linear-gradient(120deg, #7b37c8, #d62976, #f58529);
-      border-color: #f3a5cb;
-      box-shadow: 0 0 15px rgba(214, 41, 118, .27);
-    }
-
-    .social-icon {
-      width: 18px;
-      height: 18px;
-      flex: 0 0 auto;
-    }
-
-    /* Hamburger */
-    .menu-button {
-      display: inline-flex;
-      width: 46px;
-      height: 46px;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      color: var(--text);
-      background: linear-gradient(145deg, #10243d, #071226);
-      border: 1px solid rgba(56, 189, 248, .4);
-      border-radius: 13px;
-      box-shadow: 0 0 17px rgba(56, 189, 248, .16), inset 0 1px rgba(255,255,255,.08);
-      cursor: pointer;
-      transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
-    }
-
-    .menu-button:hover {
-      transform: translateY(-1px);
-      border-color: var(--ice);
-      box-shadow: 0 0 22px rgba(56, 189, 248, .32);
-    }
-
-    .menu-lines {
-      display: grid;
-      gap: 5px;
-    }
-
-    .menu-lines span {
-      display: block;
-      width: 21px;
-      height: 2px;
-      border-radius: 5px;
-      background: linear-gradient(90deg, #fff, var(--ice));
-      box-shadow: 0 0 7px rgba(169, 227, 255, .4);
-      transition: transform .2s ease, opacity .2s ease;
-    }
-
-    .menu-button[aria-expanded="true"] .menu-lines span:first-child {
-      transform: translateY(7px) rotate(45deg);
-    }
-
-    .menu-button[aria-expanded="true"] .menu-lines span:nth-child(2) {
-      opacity: 0;
-    }
-
-    .menu-button[aria-expanded="true"] .menu-lines span:last-child {
-      transform: translateY(-7px) rotate(-45deg);
-    }
-
-    /* Menu overlay and drawer */
-    .menu-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 109;
-      background: rgba(0, 0, 0, .66);
-      backdrop-filter: blur(3px);
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity .25s ease, visibility .25s ease;
-    }
-
-    .menu-overlay.show {
-      opacity: 1;
-      visibility: visible;
-    }
-
-    .side-menu {
-      position: fixed;
-      top: 0;
-      right: 0;
-      z-index: 110;
-      display: flex;
-      flex-direction: column;
-      width: min(350px, 88vw);
-      height: 100vh;
-      height: 100dvh;
-      padding: calc(22px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));
-      overflow-y: auto;
-      background: linear-gradient(180deg, #071226, #020617);
-      border-left: 1px solid var(--border);
-      box-shadow: -20px 0 55px rgba(0, 0, 0, .45);
-      transform: translateX(105%);
-      transition: transform .28s ease;
-    }
-
-    .side-menu.open { transform: translateX(0); }
-
-    .menu-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .menu-brand {
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: .3px;
-    }
-
-    .menu-brand span { color: var(--blue); }
-
-    .menu-close {
-      display: grid;
-      width: 40px;
-      height: 40px;
-      place-items: center;
-      color: #fff;
-      background: #08152a;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      font-size: 25px;
-      cursor: pointer;
-    }
-
-    .menu-label {
-      margin: 20px 4px 8px;
-      color: #8297ad;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-    }
-
-    .menu-links {
-      display: grid;
-      gap: 8px;
-    }
-
-    .menu-link {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      width: 100%;
-      padding: 13px;
-      color: var(--text);
-      background: rgba(8, 21, 42, .88);
-      border: 1px solid rgba(56, 189, 248, .24);
-      border-radius: 12px;
-      font-weight: 750;
-      text-decoration: none;
-      transition: transform .2s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease;
-    }
-
-    .menu-link:hover {
-      transform: translateX(-2px);
-      background: #0b203d;
-      border-color: rgba(56, 189, 248, .65);
-      box-shadow: 0 0 14px rgba(56, 189, 248, .13);
-    }
-
-    .arrow-icon {
-      width: 20px;
-      height: 20px;
-      flex: 0 0 auto;
-      color: var(--ice);
-      filter: drop-shadow(0 0 5px rgba(121, 214, 255, .65));
-      transition: transform .2s ease, filter .2s ease;
-    }
-
-    .menu-link:hover .arrow-icon,
-    .skin-card:hover .arrow-icon {
-      transform: translate(2px, -2px);
-      filter: drop-shadow(0 0 9px rgba(121, 214, 255, .95));
-    }
-
-    .menu-social-title {
-      margin: 22px 4px 10px;
-      color: #8297ad;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-    }
-
-    .menu-socials {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .menu-socials .social-button {
-      min-height: 48px;
-      padding: 0 7px;
-      font-size: 12px;
-    }
-
-    .menu-footer {
-      margin-top: auto;
-      padding-top: 20px;
-      color: #72849a;
-      text-align: center;
-      font-size: 12px;
-    }
-
-    /* Main content */
-    main {
-      position: relative;
-      z-index: 2;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 42px 22px calc(55px + env(safe-area-inset-bottom));
-    }
-
-    .page-intro {
-      max-width: 760px;
-      margin: 0 auto 34px;
-      text-align: center;
-    }
-
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      margin-bottom: 12px;
-      color: var(--ice);
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-    }
-
-    .eyebrow::before,
-    .eyebrow::after {
-      content: "";
-      width: 22px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--blue));
-    }
-
-    .eyebrow::after {
-      transform: rotate(180deg);
-    }
-
-    h1, h2 { color: var(--blue); }
-
-    h1 {
-      margin: 0 0 14px;
-      font-size: clamp(36px, 7vw, 58px);
-      font-weight: 900;
-      letter-spacing: 1px;
-      text-shadow: 0 0 20px rgba(37, 99, 235, .55);
-    }
-
-    .page-intro p {
-      max-width: 620px;
-      margin: 0 auto;
-      color: var(--muted);
-      font-size: 16px;
-      line-height: 1.7;
-    }
-
-    .section-heading {
-      margin: 36px 0 18px;
-      text-align: center;
-    }
-
-    .section-heading h2 {
-      margin: 0 0 8px;
-      color: var(--ice);
-      font-size: clamp(22px, 4vw, 29px);
-      font-weight: 900;
-      text-shadow: 0 0 15px rgba(37, 99, 235, .42);
-    }
-
-    .section-heading p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .divider {
-      width: min(80%, 850px);
-      height: 1px;
-      margin: 34px auto;
-      border: 0;
-      background: linear-gradient(90deg, transparent, #2563eb, #38bdf8, transparent);
-      opacity: .8;
-    }
-
-    /* Infinite, swipeable skin carousels */
-    .skin-carousel {
-      display: flex;
-      gap: 22px;
-      overflow-x: auto;
-      padding: 12px 8px 24px;
-      scroll-snap-type: x mandatory;
-      scroll-behavior: smooth;
-      scrollbar-color: #38bdf8 #071226;
-      scrollbar-width: thin;
-      -webkit-overflow-scrolling: touch;
-      touch-action: pan-x;
-      overscroll-behavior-inline: contain;
-    }
-
-    .skin-carousel::-webkit-scrollbar { height: 8px; }
-
-    .skin-carousel::-webkit-scrollbar-track {
-      background: #071226;
-      border-radius: 99px;
-    }
-
-    .skin-carousel::-webkit-scrollbar-thumb {
-      background: linear-gradient(90deg, #2563eb, #38bdf8, #a9e3ff);
-      border-radius: 99px;
-    }
-
-    .skin-card {
-      position: relative;
-      display: flex;
-      flex: 0 0 190px;
-      flex-direction: column;
-      align-items: center;
-      min-height: 230px;
-      padding: 18px 14px;
-      color: var(--text);
-      background: linear-gradient(155deg, rgba(11, 32, 61, .96), rgba(4, 12, 29, .96));
-      border: 2px solid rgba(56, 189, 248, .52);
-      border-radius: 20px;
-      box-shadow:
-        0 0 0 1px rgba(56, 189, 248, .08),
-        0 0 18px rgba(14, 165, 233, .16),
-        0 14px 30px rgba(0, 0, 0, .3);
-      cursor: pointer;
-      scroll-snap-align: center;
-      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
-    }
-
-    .skin-card:hover,
-    .skin-card:focus-visible {
-      transform: translateY(-5px);
-      border-color: var(--ice);
-      outline: none;
-      box-shadow:
-        0 0 0 1px rgba(169, 227, 255, .2),
-        0 0 25px rgba(56, 189, 248, .35),
-        0 18px 36px rgba(0, 0, 0, .4);
-    }
-
-    .skin-image-wrap {
-      position: relative;
-      display: grid;
-      width: 142px;
-      height: 142px;
-      place-items: center;
-      margin: 0 auto 13px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(56, 189, 248, .17), transparent 72%);
-    }
-
-    .skin-card.featured {
-      border-color: rgba(255, 215, 91, .78);
-      box-shadow:
-        0 0 0 1px rgba(255, 215, 91, .12),
-        0 0 22px rgba(255, 190, 50, .17),
-        0 14px 30px rgba(0, 0, 0, .3);
-    }
-
-    .skin-card.featured:hover,
-    .skin-card.featured:focus-visible {
-      border-color: #ffe28a;
-      box-shadow:
-        0 0 0 1px rgba(255, 226, 138, .24),
-        0 0 30px rgba(255, 190, 50, .34),
-        0 18px 36px rgba(0, 0, 0, .4);
-    }
-
-    .skin-image {
-      width: 126px;
-      height: 126px;
-      object-fit: cover;
-      border: 4px solid rgba(56, 189, 248, .9);
-      border-radius: 50%;
-      box-shadow: 0 0 18px rgba(56, 189, 248, .35);
-    }
-
-    .featured .skin-image {
-      border-color: #ffd75b;
-      box-shadow: 0 0 20px rgba(255, 215, 91, .42);
-    }
-
-    .skin-name {
-      max-width: 100%;
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 800;
-      line-height: 1.4;
-      text-align: center;
-      overflow-wrap: anywhere;
-    }
-
-    .skin-action {
-      margin-top: 7px;
-      color: var(--ice);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .4px;
-      text-transform: uppercase;
-    }
-
-    .carousel-note {
-      margin: 0;
-      color: var(--muted);
-      font-size: 12px;
-      text-align: center;
-    }
-
-    /* Loader */
-    #loader {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      color: var(--text);
-      background: #020617;
-      font-size: 17px;
-      font-weight: 700;
-      text-align: center;
-      transition: opacity .35s ease, visibility .35s ease;
-    }
-
-    #loader.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .spinner {
-      width: 42px;
-      height: 42px;
-      border: 4px solid rgba(255,255,255,.14);
-      border-top-color: var(--blue);
-      border-radius: 50%;
-      animation: spin .9s linear infinite;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* Download popup */
-    .popup {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      background: rgba(0,0,0,.78);
-      backdrop-filter: blur(5px);
-    }
-
-    .popup.open { display: flex; }
-
-    .popup-box {
-      width: min(420px, 100%);
-      padding: 28px;
-      color: var(--text);
-      background: linear-gradient(160deg, #0b1c34, #020617);
-      border: 1px solid rgba(56, 189, 248, .45);
-      border-radius: 20px;
-      box-shadow: 0 0 30px rgba(14, 165, 233, .2), 0 20px 60px rgba(0,0,0,.5);
-      text-align: center;
-    }
-
-    .popup-box h2 {
-      margin: 0 0 8px;
-      color: var(--ice);
-      font-size: 24px;
-    }
-
-    .popup-box p {
-      margin: 0 0 20px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-
-    .popup-actions {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .popup-button {
-      display: inline-flex;
-      min-height: 44px;
-      align-items: center;
-      justify-content: center;
-      padding: 0 18px;
-      color: #fff;
-      background: #2563eb;
-      border: 1px solid #60a5fa;
-      border-radius: 10px;
-      font-weight: 800;
-      text-decoration: none;
-      cursor: pointer;
-      transition: transform .2s ease, filter .2s ease;
-    }
-
-    .popup-button:hover {
-      transform: translateY(-2px);
-      filter: brightness(1.12);
-    }
-
-    .popup-button.secondary {
-      background: rgba(255,255,255,.06);
-      border-color: var(--border);
-    }
-
-    /* Footer */
-    footer {
-      position: relative;
-      z-index: 2;
-      padding: 26px 18px calc(26px + env(safe-area-inset-bottom));
-      color: #8297ad;
-      border-top: 1px solid rgba(56, 189, 248, .14);
-      text-align: center;
-      font-size: 14px;
-    }
-
-    footer p { margin: 5px 0; }
-
-    footer a {
-      color: var(--ice);
-      text-decoration: none;
-    }
-
-    @media (max-width: 760px) {
-      .header-social { display: none; }
-
-      main {
-        padding: 30px 16px calc(45px + env(safe-area-inset-bottom));
-      }
-
-      .skin-carousel { gap: 16px; }
-
-      .skin-card {
-        flex-basis: 170px;
-        min-height: 210px;
-      }
-
-      .skin-image-wrap {
-        width: 130px;
-        height: 130px;
-      }
-
-      .skin-image {
-        width: 116px;
-        height: 116px;
-      }
-    }
-
-    @media (max-width: 430px) {
-      .site-header { padding-left: 14px; padding-right: 14px; }
-      .brand-logo { width: 42px; height: 42px; }
-      .brand-title { font-size: 16px; }
-      .side-menu { width: min(310px, 90vw); }
-      .menu-socials { grid-template-columns: 1fr; }
-      .menu-socials .social-button { min-height: 42px; }
-      .skin-card { flex-basis: 158px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        scroll-behavior: auto !important;
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<title>Custom Skins - T.B Agar.io</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/jpeg" href="/IMG_0561.jpeg">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#070d18;color:#fff;font-family:Arial,Helvetica,sans-serif;font-weight:bold;min-height:100vh;overflow-x:hidden}
+button,select{font-family:inherit}
+
+/* HEADER */
+.header{position:sticky;top:0;z-index:1000;height:70px;background:rgba(7,13,24,.97);border-bottom:1px solid #17304c;display:flex;align-items:center;justify-content:space-between;padding:0 22px;backdrop-filter:blur(12px)}
+.header-left{display:flex;align-items:center;gap:13px}
+.logo{width:42px;height:42px;border-radius:10px;object-fit:cover;cursor:pointer;border:1px solid #1c9fd8;transition:.2s}
+.logo:hover{border-color:#19c8ff;transform:scale(1.03)}
+.header-title{font-size:20px;font-weight:800;letter-spacing:.3px}
+.header-title span{color:#19c8ff}
+.menu-button{width:45px;height:45px;border:1px solid #21415e;border-radius:10px;background:#0b1626;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;transition:.2s}
+.menu-button:hover{background:#102238;border-color:#19c8ff}
+.menu-button span{width:22px;height:2px;background:#fff;border-radius:2px}
+
+/* MENU */
+.menu-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:1100;opacity:0;visibility:hidden;transition:.25s}
+.menu-overlay.active{opacity:1;visibility:visible}
+.side-menu{position:fixed;top:0;right:-340px;width:320px;max-width:90%;height:100vh;background:#08111f;border-left:1px solid #173b57;z-index:1200;transition:.3s ease;padding:22px;display:flex;flex-direction:column;box-shadow:-15px 0 45px rgba(0,0,0,.35)}
+.side-menu.active{right:0}
+.menu-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:20px;border-bottom:1px solid #17304c}
+.menu-brand{display:flex;align-items:center;gap:10px}
+.menu-brand img{width:40px;height:40px;object-fit:cover;border-radius:9px}
+.menu-brand strong{font-size:17px}
+.menu-brand span{color:#19c8ff}
+.close-menu{width:38px;height:38px;border:1px solid #21415e;background:#0d1a2b;color:#fff;border-radius:9px;font-size:22px;cursor:pointer;transition:.2s}
+.close-menu:hover{border-color:#19c8ff;color:#19c8ff}
+.menu-content{overflow-y:auto;padding-top:20px}
+.menu-label{color:#6f8ba4;font-size:11px;font-weight:bold;letter-spacing:1.5px;margin:12px 4px 8px;text-transform:uppercase}
+.menu-link{width:100%;display:flex;align-items:center;gap:12px;padding:12px 13px;margin-bottom:6px;border-radius:9px;color:#dce8f2;text-decoration:none;font-size:14px;font-weight:bold;border:1px solid transparent;transition:.2s}
+.menu-link:hover{background:#0d2135;border-color:#164867;color:#19c8ff}
+.menu-link.active{background:#0d2438;border-color:#176184;color:#19c8ff}
+.menu-icon{width:26px;text-align:center;font-size:16px}
+.menu-bottom{margin-top:auto;padding-top:18px;border-top:1px solid #17304c}
+.social-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.social-menu a{text-decoration:none;color:#dce8f2;background:#0c1a2b;border:1px solid #1a344d;border-radius:8px;text-align:center;padding:10px 4px;font-size:11px;font-weight:bold;transition:.2s}
+.social-menu a:hover{border-color:#19c8ff;color:#19c8ff}
+
+/* HERO */
+.hero{max-width:1200px;margin:0 auto;padding:48px 20px 25px;text-align:center}
+.hero h1{font-size:42px;line-height:1.05;font-weight:900;letter-spacing:-1px;margin:0}
+.hero h1 span{color:#19c8ff}
+.hero p{max-width:700px;margin:15px auto 0;color:#8fa5b9;line-height:1.6;font-size:15px}
+
+/* TABS */
+.sections{display:flex;justify-content:center;gap:8px;margin:8px auto 22px;padding:0 20px;flex-wrap:wrap;max-width:1200px}
+.section-btn{background:#0a1625;color:#a8bac9;border:1px solid #1a3a53;border-radius:9px;padding:11px 17px;font-size:13px;font-weight:bold;cursor:pointer;transition:.2s}
+.section-btn:hover{border-color:#19c8ff;color:#19c8ff;background:#0d2135}
+.section-btn.active{color:#19c8ff;background:#0c2639;border-color:#19c8ff}
+
+.main-container{max-width:1450px;margin:auto;padding:0 20px 50px}
+
+/* VERSION */
+.version-container{display:flex;justify-content:center;align-items:center;gap:10px;margin:8px 0 20px}
+.version-label{font-size:14px;color:#91a7ba}
+#version{font-size:14px;padding:9px 12px;background:#0b1727;color:#fff;border:1px solid #21415e;border-radius:8px;outline:none;min-width:150px}
+#version:focus{border-color:#19c8ff}
+.loader-badge{display:inline-block;padding:5px 9px;border-radius:12px;background:#07223a;color:#9bd1ff;font-size:11px}
+
+/* GRIDS */
+#skins{display:grid;grid-template-columns:repeat(10,1fr);gap:10px;padding:15px;max-width:1400px;margin:auto}
+.skin{cursor:pointer;padding:9px;background:#0b1625;border:1px solid #172f46;border-radius:10px;transition:.2s;min-width:0}
+.skin:hover{border-color:#19c8ff;background:#0d1b2d;transform:translateY(-2px)}
+.skin img{width:90px;height:90px;border-radius:50%;object-fit:cover;display:block;margin:0 auto}
+.skin span{display:block;margin-top:7px;font-size:12px;color:#dce8f2;word-break:break-word}
+#youtuberSkins{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:15px;max-width:1200px;margin:auto}
+#youtuberSkins .skin img{width:120px;height:120px;border-radius:50%}
+.youtuber-name{font-size:15px !important;color:#fff !important}
+#youtubersList{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:15px;max-width:1200px;margin:auto}
+.yt-card-img{width:120px;height:120px;border-radius:50%;object-fit:cover;display:block;margin:0 auto}
+
+/* STATUS */
+.youtuber-status{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:7px;font-size:12px}
+.status-label{color:#7f94a8}
+.status-value{font-weight:bold}
+.status-active{color:#22c55e}
+.status-less-active{color:#facc15}
+.status-not-active{color:#f97316}
+.status-inactive{color:#ef4444}
+
+.skin-instruction{margin-top:10px;font-size:12px;line-height:1.5;color:#8fa0af;white-space:normal;text-align:left;max-height:180px;overflow:auto}
+.skin-instruction strong{color:#fff}
+
+/* PAGINATION */
+#agarioPages,#youtuberPages,#youtubersPages{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;padding:20px 15px 40px}
+.page-btn{background:#0b1727;color:#aebdca;border:1px solid #1c3a52;border-radius:7px;padding:8px 12px;font-size:13px;font-weight:bold;cursor:pointer;min-width:36px;transition:.2s}
+.page-btn:hover{background:#0d2438;border-color:#19c8ff;color:#19c8ff}
+.page-btn.active{background:#0c2639;border-color:#19c8ff;color:#19c8ff}
+
+/* LOADING */
+.loading-box{grid-column:1/-1;min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;color:#8197aa}
+.spinner{width:32px;height:32px;border:3px solid #17354c;border-top-color:#19c8ff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none !important}
+
+/* MODAL */
+.modal-overlay{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:flex;justify-content:center;align-items:flex-start;padding:40px 20px;z-index:9999;overflow:auto}
+.modal{background:#091423;border:1px solid #1b4964;padding:20px;max-width:1000px;width:100%;border-radius:13px;color:#fff;box-shadow:0 20px 70px rgba(0,0,0,.5)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.modal-title{font-size:20px;font-weight:bold;color:#19c8ff}
+.modal-close{background:#0d1a2b;color:#fff;border:1px solid #24445c;padding:8px 12px;border-radius:7px;cursor:pointer;transition:.2s}
+.modal-close:hover{border-color:#19c8ff;color:#19c8ff}
+.modal-body{margin-top:15px;display:grid;grid-template-columns:1fr;gap:14px}
+.modal-videos{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.modal-videos iframe{width:32%;height:220px;border-radius:8px;border:0;background:#000}
+.modal-meta{color:#9aaabd;margin-top:8px;font-size:13px;text-align:left}
+
+/* SOCIAL */
+.social-buttons{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 25px}
+.social-buttons a{display:inline-block;color:#fff;text-decoration:none;padding:10px 15px;border-radius:8px;font-size:12px;font-weight:bold;transition:.2s}
+.social-buttons a:hover{transform:translateY(-2px);opacity:.9}
+.youtube{background:#d90000}
+.instagram{background:#c92b60}
+.discord{background:#4d59d8}
+
+/* FOOTER */
+footer{border-top:1px solid #152d42;background:#060c16;padding:25px 20px;text-align:center;color:#62788c;font-size:12px}
+footer strong{color:#19c8ff}
+footer a{color:#8fb4cb;text-decoration:none}
+footer a:hover{color:#19c8ff}
+
+/* RESPONSIVE */
+@media(max-width:1200px){
+    #skins{grid-template-columns:repeat(8,1fr)}
+    #youtuberSkins,#youtubersList{grid-template-columns:repeat(5,1fr)}
+}
+@media(max-width:1000px){
+    #skins{grid-template-columns:repeat(6,1fr)}
+    #youtuberSkins,#youtubersList{grid-template-columns:repeat(4,1fr)}
+    .modal-videos{flex-direction:column}
+    .modal-videos iframe{width:100%;height:200px}
+}
+@media(max-width:750px){
+    .header{padding:0 15px}
+    .header-title{font-size:17px}
+    .hero{padding-top:40px}
+    .hero h1{font-size:34px}
+    #skins{grid-template-columns:repeat(4,1fr);gap:8px;padding:10px}
+    #youtuberSkins,#youtubersList{grid-template-columns:repeat(3,1fr)}
+    .skin img{width:75px;height:75px}
+    #youtuberSkins .skin img,.yt-card-img{width:95px;height:95px}
+}
+@media(max-width:500px){
+    .hero h1{font-size:29px}
+    .hero p{font-size:13px}
+    .sections{padding:0 10px}
+    .section-btn{font-size:12px;padding:10px 12px}
+    #skins{grid-template-columns:repeat(3,1fr)}
+    #youtuberSkins,#youtubersList{grid-template-columns:repeat(2,1fr)}
+    .skin img{width:72px;height:72px}
+    #youtuberSkins .skin img,.yt-card-img{width:90px;height:90px}
+    .version-container{flex-wrap:wrap}
+}
+@media(min-width:1400px){
+    .skin img{width:100px;height:100px}
+}
+
+/* ===== WINTER STYLE (zelfde sfeer als de voorpagina) ===== */
+:root{--ice:#a9e3ff;--blue:#58b9ed;--wborder:rgba(169,227,255,.18)}
+body{background:radial-gradient(ellipse at 50% -20%,rgba(88,185,237,.22),transparent 55%),linear-gradient(180deg,#07111f,#091625 55%,#07111f);background-attachment:fixed;font-family:Inter,Arial,Helvetica,sans-serif}
+.snow{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.35;background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 55%),radial-gradient(2px 2px at 80px 120px,#bceaff 50%,transparent 55%),radial-gradient(3px 3px at 150px 70px,#fff 50%,transparent 55%);background-size:190px 190px;animation:snowfall 18s linear infinite}
+@keyframes snowfall{to{background-position:0 190px,80px 310px,150px 260px}}
+@media(prefers-reduced-motion:reduce){.snow{animation:none}}
+.hero,.sections,.version-container,.main-container,.social-buttons,footer{position:relative;z-index:2}
+.header{background:rgba(7,17,31,.92);border-bottom:1px solid var(--wborder);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.header-title span,.hero h1 span{color:var(--ice)}
+.hero h1 span{text-shadow:0 0 36px rgba(88,185,237,.35)}
+.logo{border:1px solid var(--wborder);border-radius:13px}
+.menu-button{background:linear-gradient(145deg,#142b43,#0b1828);border:1px solid rgba(169,227,255,.45);border-radius:15px;box-shadow:0 0 18px rgba(88,185,237,.18),inset 0 1px rgba(255,255,255,.08)}
+.menu-button:hover{background:linear-gradient(145deg,#1a3855,#10243a);border-color:var(--ice);box-shadow:0 0 24px rgba(88,185,237,.35)}
+.side-menu{background:linear-gradient(180deg,#0c1a2c,#07111f);border-left:1px solid var(--wborder)}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;margin-bottom:16px;color:var(--ice);font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+.eyebrow::before,.eyebrow::after{content:"";width:24px;height:2px;background:var(--blue)}
+.hero{padding-top:64px}
+.hero h1{font-size:clamp(38px,7vw,64px);letter-spacing:-2px}
+.hero p{color:#aab9ca;font-size:16px}
+.section-btn{background:rgba(255,255,255,.04);border:1px solid var(--wborder);border-radius:12px;color:#d4e6f5;padding:12px 20px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.section-btn:hover{background:rgba(255,255,255,.09);border-color:rgba(169,227,255,.65);color:#fff;transform:translateY(-2px)}
+.section-btn.active{background:linear-gradient(145deg,rgba(88,185,237,.28),rgba(20,53,78,.9));border-color:var(--ice);color:#fff;box-shadow:0 0 20px rgba(88,185,237,.3)}
+#version{background:#0c1a2c;border:1px solid rgba(169,227,255,.3);border-radius:10px}
+#version:focus{border-color:var(--ice)}
+.skin{background:linear-gradient(180deg,rgba(9,24,38,.94),rgba(13,31,49,.88));border:1px solid rgba(169,227,255,.22);border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.skin:hover{background:linear-gradient(180deg,rgba(14,36,56,.96),rgba(18,44,68,.92));border-color:rgba(169,227,255,.75);transform:translateY(-4px);box-shadow:0 0 18px rgba(88,185,237,.25),0 14px 28px rgba(0,0,0,.3)}
+.skin img{border:2px solid rgba(169,227,255,.25)}
+.modal{background:linear-gradient(145deg,#0f2438,#0a1626);border:1px solid var(--wborder);border-radius:20px}
+footer{background:rgba(6,12,22,.85);border-top:1px solid var(--wborder)}
+
+/* PAGINA-NUMMERS ONDERAAN */
+#agarioPages,#youtuberPages,#youtubersPages{position:relative;z-index:2;gap:8px;padding:26px 15px 46px}
+.page-btn{background:rgba(255,255,255,.04);border:1px solid var(--wborder);border-radius:10px;color:#d4e6f5;min-width:42px;padding:10px 13px;font-size:14px}
+.page-btn:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:rgba(169,227,255,.7);color:#fff;transform:translateY(-2px)}
+.page-btn.active{background:linear-gradient(145deg,rgba(88,185,237,.35),rgba(20,53,78,.9));border-color:var(--ice);color:#fff;box-shadow:0 0 18px rgba(88,185,237,.35)}
+.page-btn:disabled{opacity:.35;cursor:default}
+.page-dots{align-self:center;color:#7f94a8;padding:0 2px}
+
+/* ===== HEADER + MENU (identiek aan de index) ===== */
+.tb-header{position:sticky;top:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:10px max(22px,calc((100vw - 1180px)/2));background:rgba(7,17,31,.92);border-bottom:1px solid var(--wborder);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.tb-brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#f4f8ff;font-size:18px;font-weight:850;letter-spacing:-.3px;white-space:nowrap}
+.tb-brand img{width:44px;height:44px;object-fit:cover;border-radius:13px;border:1px solid var(--wborder)}
+.tb-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.tb-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 17px;color:#fff;font-weight:800;font-size:15px;text-decoration:none;border:1px solid rgba(255,255,255,.28);border-radius:12px;white-space:nowrap;transition:transform .2s,filter .2s}
+.tb-btn:hover{transform:translateY(-3px);filter:brightness(1.12)}
+.tb-ico{width:20px;height:20px;flex:0 0 auto}
+.tb-discord{background:#5865f2;border-color:#9da5ff;box-shadow:0 0 18px rgba(88,101,242,.38),0 8px 26px rgba(0,0,0,.24)}
+.tb-youtube{background:#e62117;border-color:#ff746d;box-shadow:0 0 18px rgba(230,33,23,.34),0 8px 26px rgba(0,0,0,.24)}
+.tb-instagram{background:linear-gradient(120deg,#7b37c8,#d62976,#f58529);border-color:#f3a5cb;box-shadow:0 0 18px rgba(214,41,118,.32),0 8px 26px rgba(0,0,0,.24)}
+.tb-menu-button{display:inline-flex;width:48px;height:48px;align-items:center;justify-content:center;padding:0;color:#f4f8ff;background:linear-gradient(145deg,#142b43,#0b1828);border:1px solid rgba(169,227,255,.45);border-radius:15px;box-shadow:0 0 18px rgba(88,185,237,.18),inset 0 1px rgba(255,255,255,.08);cursor:pointer;transition:.2s}
+.tb-menu-button:hover{background:linear-gradient(145deg,#1a3855,#10243a);border-color:var(--ice);box-shadow:0 0 24px rgba(88,185,237,.35);transform:translateY(-1px)}
+.tb-burger{display:grid;gap:5px}
+.tb-burger span{display:block;width:21px;height:2px;border-radius:4px;background:linear-gradient(90deg,#fff,var(--ice));box-shadow:0 0 8px rgba(169,227,255,.4);transition:transform .2s,opacity .2s}
+.tb-menu-button[aria-expanded="true"] .tb-burger span:first-child{transform:translateY(7px) rotate(45deg)}
+.tb-menu-button[aria-expanded="true"] .tb-burger span:nth-child(2){opacity:0}
+.tb-menu-button[aria-expanded="true"] .tb-burger span:last-child{transform:translateY(-7px) rotate(-45deg)}
+.tb-overlay{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.tb-overlay.active{opacity:1;visibility:visible}
+.tb-side{position:fixed;top:0;right:0;z-index:1200;display:flex;flex-direction:column;width:min(360px,88vw);height:100vh;height:100dvh;padding:24px;overflow-y:auto;background:linear-gradient(180deg,#0c1a2c,#07111f);border-left:1px solid var(--wborder);box-shadow:-20px 0 60px rgba(0,0,0,.4);transform:translateX(105%);transition:transform .28s ease}
+.tb-side.active{transform:translateX(0)}
+.tb-side-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--wborder)}
+.tb-side-title{font-weight:850;font-size:18px}
+.tb-close{width:40px;height:40px;color:#f4f8ff;background:rgba(255,255,255,.05);border:1px solid var(--wborder);border-radius:10px;font-size:24px;cursor:pointer}
+.tb-links{display:grid;gap:9px}
+.tb-menu-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;color:#f4f8ff;background:rgba(255,255,255,.035);border:1px solid rgba(169,227,255,.24);border-radius:12px;font-weight:750;text-decoration:none;transition:.2s}
+.tb-menu-link:hover{background:rgba(255,255,255,.075);border-color:rgba(169,227,255,.65);transform:translateX(-2px);box-shadow:0 0 14px rgba(88,185,237,.16)}
+.tb-menu-link.tb-current{border-color:rgba(169,227,255,.65);background:rgba(88,185,237,.12)}
+.tb-arrow{width:21px;height:21px;flex:0 0 auto;color:var(--ice);filter:drop-shadow(0 0 5px rgba(121,214,255,.65));transition:.2s}
+.tb-menu-link:hover .tb-arrow{transform:translate(2px,-2px)}
+.tb-community{margin-top:auto;padding-top:24px}
+.tb-community p{margin:0 0 14px;color:#aab9ca;font-size:14px;line-height:1.6;font-weight:400}
+.tb-community .tb-btn{width:100%}
+@media(max-width:760px){.tb-header{padding:10px 18px}}
+@media(max-width:560px){.tb-header{height:60px;padding:8px 16px}.tb-brand{font-size:15px}.tb-brand img{width:38px;height:38px}.tb-social{display:none}.tb-menu-button{width:44px;height:44px}}
+
+/* ===== YOUTUBER VENSTER + STATUS ===== */
+.status-badge{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.3px;border:1px solid currentColor;background:rgba(255,255,255,.04)}
+.status-dot{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.status-badge.status-active{color:#4ade80;background:rgba(34,197,94,.14)}
+.status-badge.status-less-active{color:#facc15;background:rgba(250,204,21,.13)}
+.status-badge.status-not-active{color:#fb923c;background:rgba(249,115,22,.14)}
+.status-badge.status-inactive{color:#f87171;background:rgba(239,68,68,.14)}
+.status-badge.status-active .status-dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.modal-header{align-items:flex-start}
+.yt-head{display:flex;align-items:center;gap:16px;min-width:0}
+.yt-avatar{width:86px;height:86px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:2px solid rgba(169,227,255,.5);box-shadow:0 0 22px rgba(88,185,237,.3);background:#0c1a2c}
+.yt-head-text{min-width:0}
+.modal-title{font-size:26px;color:#fff;letter-spacing:-.5px;word-break:break-word}
+.yt-channel-link{display:inline-block;margin-top:4px;color:#ff6b63;font-size:14px;font-weight:800;text-decoration:none}
+.yt-channel-link:hover{color:#fff;text-decoration:underline}
+.yt-bio{margin:0;color:#dce8f2;font-size:15px;line-height:1.6;font-weight:400}
+.yt-status-info{padding:11px 14px;border-radius:10px;font-size:14px;font-weight:700;border-left:4px solid currentColor;background:rgba(255,255,255,.04)}
+.yt-status-info.status-active{color:#4ade80}.yt-status-info.status-less-active{color:#facc15}
+.yt-status-info.status-not-active{color:#fb923c}.yt-status-info.status-inactive{color:#f87171}
+.yt-videos-label{color:var(--ice);font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+@media(max-width:500px){.yt-avatar{width:64px;height:64px}.modal-title{font-size:21px}}
+
+/* ===== CUSTOM SKINS ===== */
+.skin-row{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:15px;max-width:1200px;margin:auto}
+button.skin{font:inherit;color:#fff;text-align:center;width:100%}
+.skin-row .skin{padding:14px 8px}
+.skin-row .skin img{width:120px;height:120px;max-width:100%}
+.skin-row .skin span{font-size:14px;margin-top:10px}
+#featuredSkins{display:flex;justify-content:center;flex-wrap:wrap}
+#featuredSkins .skin{width:170px}
+.skin:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.dl-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.75)}
+.dl-box{width:100%;max-width:360px;padding:26px;text-align:center;background:linear-gradient(145deg,#0f2438,#0a1626);border:1px solid var(--wborder);border-radius:20px}
+.dl-box img{width:180px;height:180px;object-fit:cover;border-radius:50%;border:3px solid var(--ice);box-shadow:0 0 28px rgba(88,185,237,.45)}
+.dl-box h2{margin:16px 0 18px;font-size:22px}
+.dl-box a,.dl-box button{display:block;width:100%;margin-top:10px;padding:14px;border-radius:12px;font:inherit;color:#fff;text-decoration:none;cursor:pointer;border:1px solid var(--wborder);background:rgba(255,255,255,.05)}
+.dl-box a{background:linear-gradient(145deg,#2b8fd0,#1b5f96);border-color:var(--ice)}
+@media(max-width:1000px){.skin-row{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:750px){.skin-row{grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 0}.skin-row .skin img{width:90px;height:90px}#featuredSkins .skin{width:calc((100% - 16px)/3)}}
+@media(max-width:500px){.main-container{padding-left:12px;padding-right:12px}.skin-row .skin{padding:10px 4px}.skin-row .skin img{width:80px;height:auto;aspect-ratio:1}.skin-row .skin span{font-size:12px}}
+</style>
 </head>
 
 <body>
-  <svg xmlns="http://www.w3.org/2000/svg" class="icon-definitions" aria-hidden="true">
-    <symbol id="icon-discord" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M19.73 5.1A19.3 19.3 0 0 0 15 3.64l-.58 1.18a17.8 17.8 0 0 0-4.84 0L9 3.64A19.3 19.3 0 0 0 4.27 5.1C1.28 9.53.47 13.85.88 18.1a19.4 19.4 0 0 0 5.82 2.94l1.25-2.03a12.6 12.6 0 0 1-1.97-.95l.48-.37c3.8 1.78 7.93 1.78 11.68 0l.48.37c-.63.37-1.29.69-1.97.95l1.25 2.03a19.4 19.4 0 0 0 5.82-2.94c.48-4.94-.81-9.22-3.99-13ZM8.7 14.96c-1.14 0-2.08-1.04-2.08-2.32s.91-2.32 2.08-2.32 2.1 1.05 2.08 2.32c0 1.28-.92 2.32-2.08 2.32Zm6.6 0c-1.14 0-2.08-1.04-2.08-2.32s.91-2.32 2.08-2.32 2.1 1.05 2.08 2.32c0 1.28-.91 2.32-2.08 2.32Z"/>
-    </symbol>
+<div class="snow" aria-hidden="true"></div>
 
-    <symbol id="icon-youtube" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.75 15.5v-7l6.5 3.5-6.5 3.5Z"/>
-    </symbol>
-
-    <symbol id="icon-instagram" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm5 3.2A4.8 4.8 0 1 1 7.2 12 4.8 4.8 0 0 1 12 7.2Zm0 2A2.8 2.8 0 1 0 14.8 12 2.8 2.8 0 0 0 12 9.2Zm5.1-3.2a1.1 1.1 0 1 1-1.1 1.1 1.1 1.1 0 0 1 1.1-1.1Z"/>
-    </symbol>
-
-    <symbol id="icon-diagonal-arrow" viewBox="0 0 24 24">
-      <path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-  </svg>
-
-  <div class="background-glow" aria-hidden="true"></div>
-
-  <div id="loader" role="status" aria-live="polite">
-    <div>Loading Custom Skins...</div>
-    <div class="spinner" aria-hidden="true"></div>
-  </div>
-
-  <header class="site-header">
-    <a class="header-brand" href="/index.html" aria-label="T.B Agar.io home">
-      <img class="brand-logo" src="/IMG_0561.jpeg" alt="T.B Agar.io logo">
-      <span class="brand-title">T.B <span>AGAR.IO</span></span>
+<!-- HEADER -->
+<header class="tb-header">
+    <a class="tb-brand" href="/" aria-label="T.B Agar.io home">
+        <img src="/IMG_0561.jpeg" alt="T.B Agar.io logo">
+        <span>T.B <span style="color:var(--ice)">AGAR.IO</span></span>
     </a>
-
-    <div class="header-actions">
-      <a class="social-button discord header-social"
-         href="https://discord.gg/qhuXPrVzBx"
-         target="_blank" rel="noopener noreferrer">
-        <svg class="social-icon" aria-hidden="true"><use href="#icon-discord"></use></svg>
-        Discord
-      </a>
-
-      <a class="social-button youtube header-social"
-         href="https://www.youtube.com/@T.B6"
-         target="_blank" rel="noopener noreferrer">
-        <svg class="social-icon" aria-hidden="true"><use href="#icon-youtube"></use></svg>
-        YouTube
-      </a>
-
-      <a class="social-button instagram header-social"
-         href="https://www.instagram.com/t.bagar.io/"
-         target="_blank" rel="noopener noreferrer">
-        <svg class="social-icon" aria-hidden="true"><use href="#icon-instagram"></use></svg>
-        Instagram
-      </a>
-
-      <button class="menu-button" id="menu-button" type="button"
-              aria-label="Open menu" aria-expanded="false" aria-controls="side-menu">
-        <span class="menu-lines" aria-hidden="true">
-          <span></span><span></span><span></span>
-        </span>
-      </button>
+    <div class="tb-actions">
+        <a class="tb-btn tb-discord tb-social" href="https://discord.gg/tbagario" target="_blank" rel="noopener noreferrer" aria-label="Join the T.B Clan on Discord"><svg class="tb-ico" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M19.73 5.1A19.3 19.3 0 0 0 15 3.64l-.58 1.18a17.8 17.8 0 0 0-4.84 0L9 3.64A19.3 19.3 0 0 0 4.27 5.1C1.28 9.53.47 13.85.88 18.1a19.4 19.4 0 0 0 5.82 2.94l1.25-2.03a12.6 12.6 0 0 1-1.97-.95l.48-.37c3.8 1.78 7.93 1.78 11.68 0l.48.37c-.63.37-1.29.69-1.97.95l1.25 2.03a19.4 19.4 0 0 0 5.82-2.94c.48-4.94-.81-9.22-3.99-13ZM8.7 14.96c-1.14 0-2.08-1.04-2.08-2.32s.91-2.32 2.08-2.32 2.1 1.05 2.08 2.32c0 1.28-.92 2.32-2.08 2.32Zm6.6 0c-1.14 0-2.08-1.04-2.08-2.32s.91-2.32 2.08-2.32 2.1 1.05 2.08 2.32c0 1.28-.91 2.32-2.08 2.32Z"/></svg>Discord</a>
+        <a class="tb-btn tb-youtube tb-social" href="https://www.youtube.com/@T.B6" target="_blank" rel="noopener noreferrer" aria-label="Open T.B YouTube channel"><svg class="tb-ico" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.75 15.5v-7l6.5 3.5-6.5 3.5Z"/></svg>YouTube</a>
+        <a class="tb-btn tb-instagram tb-social" href="https://www.instagram.com/t.bagar.io/" target="_blank" rel="noopener noreferrer" aria-label="Open T.B Instagram"><svg class="tb-ico" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm5 3.2A4.8 4.8 0 1 1 7.2 12 4.8 4.8 0 0 1 12 7.2Zm0 2A2.8 2.8 0 1 0 14.8 12 2.8 2.8 0 0 0 12 9.2Zm5.1-3.2a1.1 1.1 0 1 1-1.1 1.1 1.1 1.1 0 0 1 1.1-1.1Z"/></svg>Instagram</a>
+        <button class="tb-menu-button" id="tbMenuButton" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sideMenu" onclick="toggleMenu()">
+            <span class="tb-burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
     </div>
-  </header>
+</header>
 
-  <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
+<div class="tb-overlay" id="menuOverlay" aria-hidden="true" onclick="closeMenu()"></div>
 
-  <aside class="side-menu" id="side-menu" aria-label="Site menu" aria-hidden="true">
-    <div class="menu-header">
-      <div class="menu-brand">T.B <span>AGAR.IO</span></div>
-      <button class="menu-close" id="menu-close" type="button" aria-label="Close menu">×</button>
+<!-- SIDE MENU -->
+<aside class="tb-side" id="sideMenu" aria-label="Site menu" aria-hidden="true">
+    <div class="tb-side-head">
+        <div class="tb-side-title">Explore T.B Agar.io</div>
+        <button class="tb-close" type="button" aria-label="Close menu" onclick="closeMenu()">×</button>
     </div>
-
-    <div class="menu-label">Navigation</div>
-
-    <nav class="menu-links" aria-label="Main navigation">
-      <a class="menu-link" href="/index.html">
-        <span>Home</span>
-        <svg class="arrow-icon" aria-hidden="true"><use href="#icon-diagonal-arrow"></use></svg>
-      </a>
-      <a class="menu-link" href="/custom-skins.html" aria-current="page">
-        <span>Custom Skins</span>
-        <svg class="arrow-icon" aria-hidden="true"><use href="#icon-diagonal-arrow"></use></svg>
-      </a>
-      <a class="menu-link" href="/key-access.html">
-        <span>Key Access</span>
-        <svg class="arrow-icon" aria-hidden="true"><use href="#icon-diagonal-arrow"></use></svg>
-      </a>
-      <a class="menu-link" href="/mod-menu.html">
-        <span>Mod Menu</span>
-        <svg class="arrow-icon" aria-hidden="true"><use href="#icon-diagonal-arrow"></use></svg>
-      </a>
-      <a class="menu-link" href="/paidskins.html">
-        <span>Paid Skins</span>
-        <svg class="arrow-icon" aria-hidden="true"><use href="#icon-diagonal-arrow"></use></svg>
-      </a>
-      <a class="menu-link" href="/buy-account.html">
-        <span>Buy Account</span>
-        <svg class="arrow-icon" aria-hidden="true"><use href="#icon-diagonal-arrow"></use></svg>
-      </a>
-      <a class="menu-link" href="/agar.io-skins.html">
-        <span>Agar.io Skins</span>
-        <svg class="arrow-icon" aria-hidden="true"><use href="#icon-diagonal-arrow"></use></svg>
-      </a>
+    <nav class="tb-links" aria-label="Site links">
+        <a class="tb-menu-link" href="/index.html"><span>Home</span><svg class="tb-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="tb-menu-link tb-current" href="/custom-skins.html"><span>Custom Skins</span><svg class="tb-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="tb-menu-link" href="/key-access.html"><span>Key Access</span><svg class="tb-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="tb-menu-link" href="/mod-menu.html"><span>Mod Menu</span><svg class="tb-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="tb-menu-link" href="/paidskins.html"><span>Paid Skins</span><svg class="tb-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="tb-menu-link" href="/buy-account.html"><span>Buy Account</span><svg class="tb-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="tb-menu-link" href="/agar.io-skins.html"><span>Agar.io Skins</span><svg class="tb-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="tb-menu-link" href="/index.html#videos"><span>Videos</span><svg class="tb-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </nav>
-
-    <div class="menu-label">External</div>
-    <nav class="menu-links" aria-label="External links">
-      <a class="menu-link" href="https://biteyt.com/bots" target="_blank" rel="noopener noreferrer">
-        <span>Bite Bots Panel</span>
-        <svg class="arrow-icon" aria-hidden="true"><use href="#icon-diagonal-arrow"></use></svg>
-      </a>
-      <a class="menu-link" href="https://kahraba.in" target="_blank" rel="noopener noreferrer">
-        <span>Kahraba Website</span>
-        <svg class="arrow-icon" aria-hidden="true"><use href="#icon-diagonal-arrow"></use></svg>
-      </a>
-    </nav>
-
-    <div class="menu-social-title">Follow T.B Agar.io</div>
-    <div class="menu-socials">
-      <a class="social-button discord"
-         href="https://discord.gg/qhuXPrVzBx"
-         target="_blank" rel="noopener noreferrer" aria-label="Join Discord">
-        <svg class="social-icon" aria-hidden="true"><use href="#icon-discord"></use></svg>
-        Discord
-      </a>
-      <a class="social-button youtube"
-         href="https://www.youtube.com/@T.B6"
-         target="_blank" rel="noopener noreferrer" aria-label="Open YouTube">
-        <svg class="social-icon" aria-hidden="true"><use href="#icon-youtube"></use></svg>
-        YouTube
-      </a>
-      <a class="social-button instagram"
-         href="https://www.instagram.com/t.bagar.io/"
-         target="_blank" rel="noopener noreferrer" aria-label="Open Instagram">
-        <svg class="social-icon" aria-hidden="true"><use href="#icon-instagram"></use></svg>
-        Instagram
-      </a>
+    <div class="tb-community">
+        <p>Join the T.B Clan community on Discord and stay connected.</p>
+        <a class="tb-btn tb-discord" href="https://discord.gg/tbagario" target="_blank" rel="noopener noreferrer"><svg class="tb-ico" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M19.73 5.1A19.3 19.3 0 0 0 15 3.64l-.58 1.18a17.8 17.8 0 0 0-4.84 0L9 3.64A19.3 19.3 0 0 0 4.27 5.1C1.28 9.53.47 13.85.88 18.1a19.4 19.4 0 0 0 5.82 2.94l1.25-2.03a12.6 12.6 0 0 1-1.97-.95l.48-.37c3.8 1.78 7.93 1.78 11.68 0l.48.37c-.63.37-1.29.69-1.97.95l1.25 2.03a19.4 19.4 0 0 0 5.82-2.94c.48-4.94-.81-9.22-3.99-13ZM8.7 14.96c-1.14 0-2.08-1.04-2.08-2.32s.91-2.32 2.08-2.32 2.1 1.05 2.08 2.32c0 1.28-.92 2.32-2.08 2.32Zm6.6 0c-1.14 0-2.08-1.04-2.08-2.32s.91-2.32 2.08-2.32 2.1 1.05 2.08 2.32c0 1.28-.91 2.32-2.08 2.32Z"/></svg>Join the T.B Clan</a>
     </div>
+</aside>
 
-    <div class="menu-footer">T.B Agar.io © 2026</div>
-  </aside>
+<!-- HERO -->
+<section class="hero">
+    <div class="eyebrow">The winter season is here</div>
+    <h1>CUSTOM <span>SKINS</span></h1>
+    <p>Explore the custom skins of T.B Agar.io. Tap a skin to download it.</p>
+</section>
 
-  <main>
-    <div class="page-intro">
-      <div class="eyebrow">T.B Agar.io Collection</div>
-      <h1>Custom Skins</h1>
-      <p>
-        Explore the featured collection or browse all custom skins.
-        Swipe, scroll, or let the carousels move automatically. Select a skin to download it.
-      </p>
+<div class="sections">
+    <button class="section-btn active" type="button" data-tab="allSkins">All Custom Skins</button>
+    <button class="section-btn" type="button" data-tab="featuredSkins">Featured Skins</button>
+</div>
+
+<main class="main-container">
+    <div id="allSkins" class="skin-row"></div>
+    <div id="featuredSkins" class="skin-row hidden"></div>
+</main>
+
+<div id="dlPopup" class="dl-overlay hidden">
+    <div class="dl-box" role="dialog" aria-modal="true" aria-labelledby="dlName">
+        <img id="dlImage" alt="">
+        <h2 id="dlName"></h2>
+        <a id="dlLink" href="#" download>Download</a>
+        <button type="button" id="dlClose">Close</button>
     </div>
+</div>
 
-    <section aria-labelledby="featured-heading">
-      <div class="section-heading">
-        <h2 id="featured-heading">Featured Custom Skins</h2>
-        <p>A hand-picked selection from the T.B Agar.io collection.</p>
-      </div>
+<!-- SOCIAL -->
+<div class="social-buttons">
+    <a class="youtube" href="https://www.youtube.com/@T.B6" target="_blank" rel="noopener">YouTube</a>
+    <a class="instagram" href="https://www.instagram.com/t.bagar.io/" target="_blank" rel="noopener">Instagram</a>
+    <a class="discord" href="https://discord.gg/qhuXPrVzBx" target="_blank" rel="noopener">Discord</a>
+</div>
 
-      <div class="skin-carousel" data-carousel aria-label="Featured custom skins">
-        <button class="skin-card featured" type="button"
-                data-image="IMG_9172.png" data-name="Featured Skin 1">
-          <span class="skin-image-wrap">
-            <img class="skin-image" src="IMG_9342.png" alt="Featured Skin 1" loading="lazy">
-          </span>
-          <span class="skin-name">Featured Skin 1</span>
-          <span class="skin-action">Select to download</span>
-        </button>
+<!-- FOOTER -->
+<footer>
+    <strong>T.B Agar.io</strong> © <span id="currentYear"></span> —
+    <a target="_blank" href="https://tb4366.github.io/T.BAgar.ioWebsite.github.io/index.html">T.B Website</a> —
+    T.B Licence
+</footer>
 
-        <button class="skin-card featured" type="button"
-                data-image="IMG_9173.png" data-name="Featured Skin 2">
-          <span class="skin-image-wrap">
-            <img class="skin-image" src="IMG_9354.png" alt="Featured Skin 2" loading="lazy">
-          </span>
-          <span class="skin-name">Featured Skin 2</span>
-          <span class="skin-action">Select to download</span>
-        </button>
+<script>
+/* ===== SKINS: nieuwe skin = nieuwe regel ===== */
+/* image = plaatje op de pagina, file = wat je downloadt (mag weg als het hetzelfde is) */
+const ALL_SKINS = [
+    {name:"New", image:"IMG_9353.png"},
+    {name:"Winter T Wolf", image:"C5AA44C2-3232-4796-99D9-23B58C03F165.jpeg"},
+    {name:"Magic Mushroom", image:"8994DECF-36B1-48B3-AD95-8BBC6D4A0206.jpeg"},
+    {name:"Bat", image:"6DE891A5-0CF7-4520-8052-688CF2BE29C2.jpeg"},
+    {name:"Evil Halloween Spider", image:"A9F2A2DB-0EC6-4A75-ADBB-D637F27D8761.jpeg"},
+    {name:"Halloween Man", image:"3AA1ECAC-EEE1-4FCA-9023-57B45AE56968.jpeg"},
+    {name:"Evil Halloween Cat", image:"610F52D4-2662-4912-B9BE-C90D35B901A9.jpeg"},
+    {name:"Baby Dragon", image:"IMG_4073.png"},
+    {name:"Thor Hammer", image:"IMG_4027.jpeg"},
+    {name:"Sting Wasp", image:"IMG_4028.jpeg"},
+    {name:"Fire Wolf", image:"IMG_4025.jpeg"}
+];
+const FEATURED_SKINS = [
+    {name:"Featured Skin 1", image:"IMG_9342.png", file:"IMG_9172.png"},
+    {name:"Featured Skin 2", image:"IMG_9354.png", file:"IMG_9173.png"},
+    {name:"Featured Skin 3", image:"IMG_9355.png", file:"IMG_9174.png"}
+];
 
-        <button class="skin-card featured" type="button"
-                data-image="IMG_9174.png" data-name="Featured Skin 3">
-          <span class="skin-image-wrap">
-            <img class="skin-image" src="IMG_9355.png" alt="Featured Skin 3" loading="lazy">
-          </span>
-          <span class="skin-name">Featured Skin 3</span>
-          <span class="skin-action">Select to download</span>
-        </button>
-      </div>
+/* MENU */
+function setMenu(open){
+    document.getElementById("sideMenu").classList.toggle("active", open);
+    document.getElementById("sideMenu").setAttribute("aria-hidden", open ? "false" : "true");
+    document.getElementById("menuOverlay").classList.toggle("active", open);
+    const btn = document.getElementById("tbMenuButton");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    document.body.style.overflow = open ? "hidden" : "";
+}
+function closeMenu(){ setMenu(false); }
+function toggleMenu(){ setMenu(!document.getElementById("sideMenu").classList.contains("active")); }
 
-      <p class="carousel-note">Swipe left or right, or wait for the skins to advance automatically.</p>
-    </section>
+/* DOWNLOAD */
+const popup = document.getElementById("dlPopup");
+function openDownload(skin){
+    const file = skin.file || skin.image;
+    document.getElementById("dlImage").src = skin.image;
+    document.getElementById("dlName").textContent = skin.name;
+    const link = document.getElementById("dlLink");
+    link.href = file;
+    link.setAttribute("download", file);
+    popup.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+}
+function closeDownload(){
+    popup.classList.add("hidden");
+    document.body.style.overflow = "";
+}
+document.getElementById("dlClose").onclick = closeDownload;
+popup.onclick = e => { if(e.target === popup) closeDownload(); };
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeMenu(); closeDownload(); } });
 
-    <hr class="divider">
-
-    <section aria-labelledby="all-skins-heading">
-      <div class="section-heading">
-        <h2 id="all-skins-heading">All Custom Skins</h2>
-        <p>Browse the complete skin collection. Select any skin to download it.</p>
-      </div>
-
-      <div class="skin-carousel" id="gallery" data-carousel aria-label="All custom skins"></div>
-
-      <p class="carousel-note">This collection loops continuously in both directions.</p>
-    </section>
-  </main>
-
-  <div class="popup" id="popup" aria-hidden="true">
-    <div class="popup-box" role="dialog" aria-modal="true" aria-labelledby="popup-title">
-      <h2 id="popup-title">Download Skin</h2>
-      <p id="popup-description">Your selected custom skin is ready to download.</p>
-      <div class="popup-actions">
-        <a class="popup-button" id="download-link" href="#" download>Download Skin</a>
-        <button class="popup-button secondary" id="popup-close" type="button">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <footer>
-    <p>© 2026 T.B Agar.io</p>
-    <p><a href="/index.html">T.B Agar.io Home</a></p>
-  </footer>
-
-  <script>
-    /* Loader */
-    window.addEventListener('load', () => {
-      window.setTimeout(() => {
-        document.getElementById('loader')?.classList.add('hidden');
-      }, 450);
+/* SKINS */
+function render(list, id){
+    const box = document.getElementById(id);
+    list.forEach(skin => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "skin";
+        const img = document.createElement("img");
+        img.src = skin.image;
+        img.alt = "";
+        img.loading = "lazy";
+        const name = document.createElement("span");
+        name.textContent = skin.name;
+        card.append(img, name);
+        card.onclick = () => openDownload(skin);
+        box.appendChild(card);
     });
+}
+render(ALL_SKINS, "allSkins");
+render(FEATURED_SKINS, "featuredSkins");
 
-    /* Hamburger menu */
-    const menuButton = document.getElementById('menu-button');
-    const sideMenu = document.getElementById('side-menu');
-    const menuOverlay = document.getElementById('menu-overlay');
-    const menuClose = document.getElementById('menu-close');
-
-    function openMenu() {
-      sideMenu.classList.add('open');
-      menuOverlay.classList.add('show');
-      sideMenu.setAttribute('aria-hidden', 'false');
-      menuOverlay.setAttribute('aria-hidden', 'false');
-      menuButton.setAttribute('aria-expanded', 'true');
-      menuButton.setAttribute('aria-label', 'Close menu');
-      document.body.classList.add('menu-open');
-      menuClose.focus();
-    }
-
-    function closeMenu() {
-      sideMenu.classList.remove('open');
-      menuOverlay.classList.remove('show');
-      sideMenu.setAttribute('aria-hidden', 'true');
-      menuOverlay.setAttribute('aria-hidden', 'true');
-      menuButton.setAttribute('aria-expanded', 'false');
-      menuButton.setAttribute('aria-label', 'Open menu');
-      document.body.classList.remove('menu-open');
-      menuButton.focus();
-    }
-
-    menuButton.addEventListener('click', () => {
-      sideMenu.classList.contains('open') ? closeMenu() : openMenu();
-    });
-
-    menuClose.addEventListener('click', closeMenu);
-    menuOverlay.addEventListener('click', closeMenu);
-
-    document.querySelectorAll('.menu-link').forEach(link => {
-      link.addEventListener('click', () => {
-        if (sideMenu.classList.contains('open')) closeMenu();
-      });
-    });
-
-    /* Skin collection */
-    const skins = [
-      { name: 'New', url: 'IMG_9353.png' },
-      { name: 'Winter T Wolf', url: 'C5AA44C2-3232-4796-99D9-23B58C03F165.jpeg' },
-      { name: 'Magic Mushroom', url: '8994DECF-36B1-48B3-AD95-8BBC6D4A0206.jpeg' },
-      { name: 'Bat', url: '6DE891A5-0CF7-4520-8052-688CF2BE29C2.jpeg' },
-      { name: 'Evil Halloween Spider', url: 'A9F2A2DB-0EC6-4A75-ADBB-D637F27D8761.jpeg' },
-      { name: 'Halloween Man', url: '3AA1ECAC-EEE1-4FCA-9023-57B45AE56968.jpeg' },
-      { name: 'Evil Halloween Cat', url: '610F52D4-2662-4912-B9BE-C90D35B901A9.jpeg' },
-      { name: 'Baby Dragon', url: 'IMG_4073.png' },
-      { name: 'Thor Hammer', url: 'IMG_4027.jpeg' },
-      { name: 'Sting Wasp', url: 'IMG_4028.jpeg' },
-      { name: 'Fire Wolf', url: 'IMG_4025.jpeg' }
-    ];
-
-    const gallery = document.getElementById('gallery');
-
-    function createSkinCard(skin) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'skin-card';
-      card.dataset.image = skin.url;
-      card.dataset.name = skin.name;
-      card.setAttribute('aria-label', `Download ${skin.name}`);
-
-      const imageWrap = document.createElement('span');
-      imageWrap.className = 'skin-image-wrap';
-
-      const image = document.createElement('img');
-      image.className = 'skin-image';
-      image.src = skin.url;
-      image.alt = skin.name;
-      image.loading = 'lazy';
-
-      const name = document.createElement('span');
-      name.className = 'skin-name';
-      name.textContent = skin.name;
-
-      const action = document.createElement('span');
-      action.className = 'skin-action';
-      action.textContent = 'Select to download';
-
-      imageWrap.appendChild(image);
-      card.append(imageWrap, name, action);
-
-      return card;
-    }
-
-    skins.forEach(skin => gallery.appendChild(createSkinCard(skin)));
-
-    /* Download popup */
-    const popup = document.getElementById('popup');
-    const popupTitle = document.getElementById('popup-title');
-    const popupDescription = document.getElementById('popup-description');
-    const downloadLink = document.getElementById('download-link');
-    const popupClose = document.getElementById('popup-close');
-    let lastFocusedElement = null;
-
-    function openPopup(image, name) {
-      lastFocusedElement = document.activeElement;
-      popupTitle.textContent = name || 'Download Skin';
-      popupDescription.textContent = `${name || 'Your selected skin'} is ready to download.`;
-      downloadLink.href = image;
-      downloadLink.setAttribute('download', image.split('/').pop() || 'custom-skin');
-      popup.classList.add('open');
-      popup.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('modal-open');
-      downloadLink.focus();
-    }
-
-    function closePopup() {
-      popup.classList.remove('open');
-      popup.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('modal-open');
-      if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
-        lastFocusedElement.focus();
-      }
-    }
-
-    document.querySelectorAll('[data-carousel]').forEach(carousel => {
-      carousel.addEventListener('click', event => {
-        const card = event.target.closest('.skin-card');
-        if (!card || !carousel.contains(card)) return;
-        openPopup(card.dataset.image, card.dataset.name);
-      });
-    });
-
-    popupClose.addEventListener('click', closePopup);
-
-    popup.addEventListener('click', event => {
-      if (event.target === popup) closePopup();
-    });
-
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        if (popup.classList.contains('open')) {
-          closePopup();
-        } else if (sideMenu.classList.contains('open')) {
-          closeMenu();
-        }
-      }
-    });
-
-    /* Infinite, swipeable, auto-advancing skin carousels */
-    document.querySelectorAll('[data-carousel]').forEach(carousel => {
-      const originalCards = Array.from(carousel.children);
-      const originalCount = originalCards.length;
-
-      if (originalCount < 2) return;
-
-      /* Add a copy of the collection on both sides for looping. */
-      const leadingClones = originalCards.map(card => card.cloneNode(true));
-      const trailingClones = originalCards.map(card => card.cloneNode(true));
-
-      leadingClones.forEach(card => {
-        card.setAttribute('aria-hidden', 'true');
-      });
-
-      trailingClones.forEach(card => {
-        card.setAttribute('aria-hidden', 'true');
-      });
-
-      const leadingFragment = document.createDocumentFragment();
-      leadingClones.forEach(card => leadingFragment.appendChild(card));
-      carousel.prepend(leadingFragment);
-
-      const trailingFragment = document.createDocumentFragment();
-      trailingClones.forEach(card => trailingFragment.appendChild(card));
-      carousel.appendChild(trailingFragment);
-
-      let cards = Array.from(carousel.children);
-      let autoTimer;
-      let resumeTimer;
-      let settleTimer;
-      let isAutoScrolling = false;
-      let isJumping = false;
-
-      const autoAdvanceDelay = 4200;
-      const resumeDelay = 6500;
-
-      function refreshCards() {
-        cards = Array.from(carousel.children);
-      }
-
-      function getCardLeft(card) {
-        const carouselRect = carousel.getBoundingClientRect();
-        const cardRect = card.getBoundingClientRect();
-        return carousel.scrollLeft + cardRect.left - carouselRect.left - carousel.clientLeft;
-      }
-
-      function getNearestIndex() {
-        if (!cards.length) return 0;
-
-        const leftEdge = carousel.getBoundingClientRect().left + carousel.clientLeft + 8;
-        let nearestIndex = 0;
-        let nearestDistance = Infinity;
-
-        cards.forEach((card, index) => {
-          const distance = Math.abs(card.getBoundingClientRect().left - leftEdge);
-          if (distance < nearestDistance) {
-            nearestDistance = distance;
-            nearestIndex = index;
-          }
+/* TABS */
+document.querySelectorAll(".section-btn").forEach(button => {
+    button.onclick = () => {
+        document.querySelectorAll(".section-btn").forEach(b => {
+            b.classList.toggle("active", b === button);
+            document.getElementById(b.dataset.tab).classList.toggle("hidden", b !== button);
         });
+    };
+});
+document.getElementById("currentYear").textContent = new Date().getFullYear();
+</script>
 
-        return nearestIndex;
-      }
-
-      function jumpToEquivalentCard(index) {
-        const equivalentIndex = index < originalCount
-          ? index + originalCount
-          : index - originalCount;
-
-        if (!cards[equivalentIndex]) return;
-
-        isJumping = true;
-        carousel.style.scrollSnapType = 'none';
-        carousel.scrollLeft = getCardLeft(cards[equivalentIndex]);
-
-        requestAnimationFrame(() => {
-          carousel.style.scrollSnapType = '';
-          requestAnimationFrame(() => {
-            isJumping = false;
-          });
-        });
-      }
-
-      function normalizeLoopPosition() {
-        if (isJumping) return;
-
-        refreshCards();
-        const index = getNearestIndex();
-        const firstOriginalIndex = originalCount;
-        const firstTrailingCloneIndex = originalCount * 2;
-
-        if (index < firstOriginalIndex || index >= firstTrailingCloneIndex) {
-          jumpToEquivalentCard(index);
-        }
-      }
-
-      function scheduleNormalize() {
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(normalizeLoopPosition, 140);
-      }
-
-      function goToNextCard(direction = 1) {
-        if (isAutoScrolling || isJumping) return;
-
-        refreshCards();
-
-        const currentIndex = getNearestIndex();
-        const nextIndex = currentIndex + direction;
-
-        if (nextIndex < 0 || nextIndex >= cards.length) {
-          normalizeLoopPosition();
-          return;
-        }
-
-        isAutoScrolling = true;
-        carousel.scrollTo({
-          left: getCardLeft(cards[nextIndex]),
-          behavior: 'smooth'
-        });
-
-        setTimeout(() => {
-          isAutoScrolling = false;
-          normalizeLoopPosition();
-        }, 800);
-      }
-
-      function startAutoAdvance() {
-        clearInterval(autoTimer);
-        autoTimer = setInterval(() => goToNextCard(1), autoAdvanceDelay);
-      }
-
-      function pauseThenResume() {
-        clearInterval(autoTimer);
-        clearTimeout(resumeTimer);
-        resumeTimer = setTimeout(startAutoAdvance, resumeDelay);
-      }
-
-      carousel.addEventListener('pointerdown', pauseThenResume, { passive: true });
-      carousel.addEventListener('touchstart', pauseThenResume, { passive: true });
-      carousel.addEventListener('wheel', pauseThenResume, { passive: true });
-      carousel.addEventListener('keydown', pauseThenResume);
-
-      carousel.addEventListener('scroll', () => {
-        scheduleNormalize();
-        if (!isAutoScrolling && !isJumping) pauseThenResume();
-      }, { passive: true });
-
-      /* Position the carousel at the first original skin, not a clone. */
-      requestAnimationFrame(() => {
-        refreshCards();
-        carousel.scrollLeft = getCardLeft(cards[originalCount]);
-        startAutoAdvance();
-      });
-    });
-  </script>
 </body>
 </html>
