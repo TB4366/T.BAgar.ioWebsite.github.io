@@ -206,7 +206,7 @@
     if (ready[t.id]) { cb(null, ready[t.id]); return; }
     if (pending[t.id]) { pending[t.id].push(cb); return; }
     pending[t.id] = [cb];
-    var n = t.parts, got = [], left = n, done = false, k;
+    var n = t.parts || 1, got = [], left = n, done = false, k;
     var URLAPI = window.URL || window.webkitURL;
     function finish(err, url) {
       if (done) return; done = true;
@@ -216,7 +216,7 @@
     }
     function part(i) {
       var x = new XMLHttpRequest();
-      x.open('GET', absUrl(t.file + '.p' + i), true);
+      x.open('GET', absUrl(t.parts ? t.file + '.p' + i : t.file), true);
       x.responseType = 'arraybuffer';
       x.onload = function () {
         if (x.status < 200 || x.status >= 300 || !x.response) { finish(new Error('deel')); return; }
@@ -236,7 +236,20 @@
     if (!c || !c.track) return;
     var rest = Math.max(0, c.track.duration - c.position);
     var nx = current(new Date().getTime() + (rest + 0.5) * 1000).track;
-    if (nx && nx.id !== c.track.id && isChunked(nx)) loadChunks(nx, function () {});
+    if (nx && nx.id !== c.track.id) loadChunks(nx, function () {});
+    /* oude kopieen opruimen (geheugen) */
+    for (var id in ready) {
+      if (ready.hasOwnProperty(id) && id !== c.track.id && (!nx || id !== nx.id)) {
+        try { (window.URL || window.webkitURL).revokeObjectURL(ready[id]); } catch (e) {}
+        delete ready[id];
+      }
+    }
+  }
+  /* alvast op de achtergrond binnenhalen: dan start de muziek bij een druk op de knop direct */
+  function warm() {
+    if (!data) return;
+    var c = current();
+    if (c.track) { loadChunks(c.track, function () {}); prefetchNext(c); }
   }
 
   /* ---------- stille wav (houdt de audio-speler "open") ---------- */
@@ -332,7 +345,7 @@
         begin(url, false);
       });
     } else {
-      begin(directUrl(t), true);
+      begin(ready[t.id] || directUrl(t), !ready[t.id]);
     }
   }
 
@@ -399,7 +412,7 @@
     if (!on || !data) return;
     var fast = new Date().getTime() - lastSwitch < 3000;
     var n = current(new Date().getTime() + 1000), u = null;
-    if (n.track) u = isChunked(n.track) ? ready[n.track.id] : directUrl(n.track);
+    if (n.track) u = ready[n.track.id] || (isChunked(n.track) ? null : directUrl(n.track));
     if (u && !fast) {
       token++;
       var my = token;
@@ -438,7 +451,10 @@
     if (data) {
       /* meteen starten binnen de klik: dat staat iPad / telefoon / tv toe */
       var c = current();
-      if (c.track && !isChunked(c.track)) {
+      if (c.track && ready[c.track.id]) {
+        audio.src = ready[c.track.id]; play();
+        try { audio.currentTime = c.position + 0.3; } catch (e) {}
+      } else if (c.track && !isChunked(c.track)) {
         audio.src = directUrl(c.track) + (!isTV && c.position > 1 ? '#t=' + c.position.toFixed(1) : '');
         play();
       } else if (SILENT) { audio.src = SILENT; play(); }
@@ -472,7 +488,8 @@
     if (audio.paused) { play(); return; }
     if (audio.readyState >= 2 && Math.abs(audio.currentTime - c.position) > 4) tune();
   }, 5000);
-  setInterval(function () { refresh(); }, 60000);
+  setInterval(function () { refresh(function () { if (!on) warm(); }); }, 60000);
+  setInterval(function () { if (data) warm(); }, 30000);
   doc.addEventListener('visibilitychange', function () {
     if (!doc.hidden && on && data) {
       var c = current();
@@ -526,6 +543,7 @@
 
   /* ---------- start ---------- */
   refresh(function (ok) {
+    warm();
     /* op computer/telefoon: probeer automatisch te starten; staat de browser dat niet toe, dan wacht de knop */
     if (ok && !on && !doc.hidden && !isTV && current().track) {
       on = true; addCls(player, 'on');
