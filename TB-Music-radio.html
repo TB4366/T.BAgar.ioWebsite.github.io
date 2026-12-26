@@ -109,7 +109,14 @@
   function addCls(el, c) { if (!hasCls(el, c)) el.className += ' ' + c; }
   function delCls(el, c) { el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, ''); }
 
-  var audio = $('audio'), player = $('player'), stateEl = $('state'), titleEl = $('title'), metaEl = $('meta');
+  var audio = $('audio'), spare = doc.createElement('audio'), spareFor = null;
+  spare.preload = 'auto';
+  var elA = audio, elB = spare;
+  function bindAudio(ev, fn) {
+    var h = function (e) { if (e.target === audio) fn(e); };
+    elA.addEventListener(ev, h); elB.addEventListener(ev, h);
+  }
+  var player = $('player'), stateEl = $('state'), titleEl = $('title'), metaEl = $('meta');
   var volEl = $('vol');
   function setState(t) {
     stateEl.textContent = t;
@@ -236,6 +243,7 @@
     var rest = Math.max(0, c.track.duration - c.position);
     var nx = current(new Date().getTime() + (rest + 0.5) * 1000).track;
     if (nx && nx.id !== c.track.id && (!isTV || isChunked(nx))) loadChunks(nx, function () {});
+    if (isTV && nx && nx.id !== c.track.id && rest <= 45) preloadSpare(nx);
     /* oude kopieen opruimen (geheugen) */
     for (var id in ready) {
       if (ready.hasOwnProperty(id) && id !== c.track.id && (!nx || id !== nx.id)) {
@@ -244,6 +252,37 @@
       }
     }
   }
+  /* tv: het volgende nummer staat al klaar in een tweede speler, zodat de overgang zonder stilte gaat */
+  function preloadSpare(nx) {
+    var u = isChunked(nx) ? ready[nx.id] : directUrl(nx);
+    if (!u || spareFor === nx.id) return;
+    try { spare.muted = false; spare.volume = userVol; spare.src = u; spare.load(); spareFor = nx.id; } catch (e) {}
+  }
+  function swapNow(n) {
+    var old = audio;
+    audio = spare; spare = old; spareFor = null;
+    token++;
+    var my = token;
+    lastSwitch = new Date().getTime(); cur = n;
+    showTrack(n.track); quiet(false);
+    try { audio.currentTime = 0; } catch (e) {}
+    play(function () { setTimeout(function () { if (my === token) tune(); }, 300); });
+    try { old.pause(); old.removeAttribute('src'); old.load(); } catch (e) {}
+    prefetchNext(n);
+    sync(my, n.track, new Date().getTime());
+  }
+  function swapReady(ms) {
+    if (!isTV || !on || !data || !spareFor) return null;
+    var n = current(new Date().getTime() + ms);
+    if (n.track && n.track.id === spareFor && (!cur || !cur.track || cur.track.id !== n.track.id) && spare.readyState >= 2) return n;
+    return null;
+  }
+  if (isTV) setInterval(function () {
+    if (audio.paused || !isFinite(audio.duration) || audio.duration < 2) return;
+    if (audio.duration - audio.currentTime > 0.12) return;
+    var n = swapReady(400);
+    if (n) swapNow(n);
+  }, 50);
   /* alvast op de achtergrond binnenhalen: dan start de muziek bij een druk op de knop direct */
   function warm() {
     if (!data) return;
@@ -362,7 +401,11 @@
       if (my !== token || !on) return;
       var nowMs = new Date().getTime(), waited = (nowMs - started) / 1000;
       var c = current();
-      if (!c.track || c.track.id !== t.id) { tune(); return; }
+      if (!c.track || c.track.id !== t.id) {
+        var c2 = current(nowMs + 800);          /* we begonnen een fractie eerder: gewoon doorgaan */
+        if (c2.track && c2.track.id === t.id) { finishLive(my, c2); return; }
+        tune(); return;
+      }
       if (audio.error) {
         if (!failed) { failed = true; setState('Muziek wordt klaargezet… (fout ' + audio.error.code + (useBlob(t) ? ' b' : ' s') + ')'); }
         if (waited > 1.5) { token++; altTry++; setTimeout(function () { tune(); }, 700); return; }
@@ -421,8 +464,10 @@
   }
 
   /* nummer afgelopen: meteen het volgende (ook bij uitgezet scherm) */
-  audio.addEventListener('ended', function () {
+  bindAudio('ended', function () {
     if (!on || !data) return;
+    var sw = swapReady(1000);
+    if (sw) { swapNow(sw); return; }
     var fast = new Date().getTime() - lastSwitch < 3000;
     var n = current(new Date().getTime() + 1000), u = null;
     if (n.track) u = (useBlob(n.track) ? ready[n.track.id] : null) || (isChunked(n.track) ? null : directUrl(n.track));
@@ -442,9 +487,9 @@
     token++;
     setTimeout(function () { tune(); }, fast ? 2000 : 0);
   });
-  audio.addEventListener('playing', function () { addCls(player, 'playing'); });
-  audio.addEventListener('waiting', function () { delCls(player, 'playing'); });
-  audio.addEventListener('pause', function () {
+  bindAudio('playing', function () { addCls(player, 'playing'); });
+  bindAudio('waiting', function () { delCls(player, 'playing'); });
+  bindAudio('pause', function () {
     delCls(player, 'playing');
     if (on && !userPaused && doc.hidden) setTimeout(function () { if (on && !userPaused && audio.paused && !audio.ended) tune(); }, 1000);
   });
@@ -502,8 +547,18 @@
     if (audio.paused) { play(); return; }
     if (audio.readyState >= 2 && Math.abs(audio.currentTime - c.position) > 4) tune();
   }, 5000);
+  /* bewaking: loopt de muziek vast (tv buffert, netwerk hapert), dan meteen weer aanzetten */
+  var lastCT = -1, frozen = 0;
+  setInterval(function () {
+    if (!on || !data || userPaused || blocked) { frozen = 0; return; }
+    var ct = audio.currentTime;
+    if (!audio.paused && ct === lastCT) frozen++; else frozen = 0;
+    lastCT = ct;
+    if (frozen === 3) { play(); }
+    if (frozen >= 6) { frozen = 0; tune(); }
+  }, 1000);
   setInterval(function () { refresh(function () { if (!on) warm(); }); }, 60000);
-  setInterval(function () { if (data) warm(); }, 30000);
+  setInterval(function () { if (data) warm(); }, isTV ? 10000 : 30000);
   doc.addEventListener('visibilitychange', function () {
     if (!doc.hidden && on && data) {
       var c = current();
