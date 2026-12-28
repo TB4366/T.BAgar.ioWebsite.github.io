@@ -243,7 +243,7 @@
     var rest = Math.max(0, c.track.duration - c.position);
     var nx = current(new Date().getTime() + (rest + 0.5) * 1000).track;
     if (nx && nx.id !== c.track.id && (!isTV || isChunked(nx))) loadChunks(nx, function () {});
-    if (isTV && nx && nx.id !== c.track.id && rest <= 45) preloadSpare(nx);
+    if (isTV && nx && nx.id !== c.track.id && rest <= 150) preloadSpare(nx);
     /* oude kopieen opruimen (geheugen) */
     for (var id in ready) {
       if (ready.hasOwnProperty(id) && id !== c.track.id && (!nx || id !== nx.id)) {
@@ -256,8 +256,28 @@
   function preloadSpare(nx) {
     var u = isChunked(nx) ? ready[nx.id] : directUrl(nx);
     if (!u || spareFor === nx.id) return;
-    try { spare.muted = false; spare.volume = userVol; spare.src = u; spare.load(); spareFor = nx.id; } catch (e) {}
+    try { spare.muted = false; spare.volume = userVol; spare.src = u; spare.load(); spareFor = nx.id; primed = false; } catch (e) {}
   }
+  /* sommige tv's laden een gepauzeerde speler niet: even stil aanzetten zodat de data binnenkomt, en dan weer pauzeren */
+  var primed = false;
+  function primeSpare() {
+    if (primed || !spareFor) return;
+    primed = true;
+    var el = spare, id = spareFor, tries = 0;
+    try { el.muted = true; el.volume = 0; el.play(); } catch (e) { return; }
+    var iv = setInterval(function () {
+      tries++;
+      if (el !== spare || spareFor !== id) { clearInterval(iv); return; }
+      if (el.readyState >= 3 || tries > 100) {
+        clearInterval(iv);
+        try { el.pause(); el.currentTime = 0; el.muted = false; el.volume = userVol; } catch (e) {}
+      }
+    }, 100);
+  }
+  setInterval(function () {
+    if (!isTV || !on || !spareFor || primed || audio.paused || !isFinite(audio.duration)) return;
+    if (audio.duration - audio.currentTime <= 25 && spare.readyState < 2) primeSpare();
+  }, 1000);
   function swapNow(n) {
     var old = audio;
     audio = spare; spare = old; spareFor = null;
@@ -545,7 +565,11 @@
     if (!c.track) return;
     if (!cur || !cur.track || c.track.id !== cur.track.id) { tune(); return; }
     if (audio.paused) { play(); return; }
-    if (audio.readyState >= 2 && Math.abs(audio.currentTime - c.position) > 4) tune();
+    if (audio.readyState >= 2 && Math.abs(audio.currentTime - c.position) > 4) {
+      /* zacht bijsturen: alleen naar de live-seconde springen, niet opnieuw laden (geen stilte) */
+      var dd = audio.duration;
+      if (isFinite(dd) && c.position < dd - 0.5) { try { audio.currentTime = c.position + 0.3; } catch (e) {} } else tune();
+    }
   }, 5000);
   /* bewaking: loopt de muziek vast (tv buffert, netwerk hapert), dan meteen weer aanzetten */
   var lastCT = -1, frozen = 0;
@@ -555,7 +579,11 @@
     if (!audio.paused && ct === lastCT) frozen++; else frozen = 0;
     lastCT = ct;
     if (frozen === 3) { play(); }
-    if (frozen >= 6) { frozen = 0; tune(); }
+    if (frozen === 6) {
+      var cc = current();
+      if (cc.track && cur && cur.track && cc.track.id === cur.track.id && isFinite(audio.duration) && cc.position < audio.duration - 0.5) { try { audio.currentTime = cc.position + 0.3; play(); } catch (e) {} }
+    }
+    if (frozen >= 10) { frozen = 0; tune(); }
   }, 1000);
   setInterval(function () { refresh(function () { if (!on) warm(); }); }, 60000);
   setInterval(function () { if (data) warm(); }, isTV ? 10000 : 30000);
