@@ -3,788 +3,670 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>T.B Music - Admin</title>
+<title>T.B Music - Live Radio</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b0b12; --card:#151522; --card2:#1c1c2c; --line:#2a2a3e; --text:#f2f2f7; --muted:#9a9ab0; --accent:#ffb020; --accent2:#ff4d6d; --ok:#3ddc97; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:'Montserrat',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:20px 16px 60px; font-size:14px; }
-  .wrap { max-width:1400px; margin:0 auto; }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
-  .logo { font-size:28px; font-weight:800; }
-  .logo span { background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .logo small { font-size:13px; color:var(--muted); font-weight:600; margin-left:8px; letter-spacing:2px; }
-  button, .btn { font-family:inherit; font-weight:600; border:none; border-radius:10px; padding:9px 14px; cursor:pointer; background:var(--card2); color:var(--text); border:1px solid var(--line); text-decoration:none; font-size:13px; }
-  button.primary { background:var(--accent); color:#111; border-color:var(--accent); }
-  button.danger { color:var(--accent2); }
-  button.icon { padding:4px 8px; font-size:12px; }
-  button:disabled { opacity:.4; cursor:default; }
-  #publish.dirty { background:var(--accent2); border-color:var(--accent2); color:#fff; animation:p 1.2s infinite; }
-  .setup label { display:block; margin:10px 0 4px; font-weight:600; }
-  .setup input { width:100%; max-width:460px; }
-  .setup .hint { font-size:12px; color:var(--muted); margin-top:3px; }
-  input[type=password], input[type=text], select { font-family:inherit; background:var(--card2); border:1px solid var(--line); color:var(--text); border-radius:10px; padding:9px 12px; font-size:14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:18px; }
-  .card h2 { font-size:16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
-  .muted { color:var(--muted); }
-  .err { color:var(--accent2); margin-top:10px; min-height:18px; }
-  .drop { display:block; border:2px dashed var(--line); border-radius:14px; padding:26px; text-align:center; color:var(--muted); cursor:pointer; transition:.2s; }
-  .drop.over { border-color:var(--accent); color:var(--accent); background:rgba(255,176,32,.06); }
-  .uploads { margin-top:12px; display:grid; gap:6px; }
-  .up { display:flex; gap:10px; align-items:center; font-size:13px; }
-  .up .name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .up progress { width:140px; accent-color:var(--accent); }
-  .lib { width:100%; border-collapse:collapse; }
-  .lib th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; padding:6px 8px; border-bottom:1px solid var(--line); }
-  .lib td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
-  .lib td.t { word-break:break-word; }
-  .lib .acts { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
-  .daybtn { padding:4px 7px; font-size:11px; }
-  .libscroll { max-height:360px; overflow:auto; }
-  .week { display:grid; grid-template-columns:repeat(7, minmax(190px,1fr)); gap:12px; overflow-x:auto; padding-bottom:6px; }
-  .day { background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:12px; display:flex; flex-direction:column; min-height:220px; }
-  .day.today { border-color:var(--accent); }
-  .day h3 { font-size:14px; display:flex; justify-content:space-between; align-items:baseline; }
-  .day h3 small { color:var(--muted); font-weight:600; font-size:11px; }
-  .day .badge { font-size:10px; background:var(--accent); color:#111; padding:2px 6px; border-radius:6px; margin-left:4px; }
-  .day ol { list-style:none; margin:10px 0; flex:1; display:flex; flex-direction:column; gap:6px; min-height:40px; }
-  .day li { background:var(--card); border:1px solid var(--line); border-radius:9px; padding:7px 8px; font-size:12px; cursor:grab; }
-  .day li.dragging { opacity:.4; }
-  .day li.live { border-color:var(--accent2); box-shadow:0 0 0 1px var(--accent2) inset; }
-  .day li .row1 { display:flex; gap:6px; }
-  .day li .num { color:var(--accent); font-weight:800; }
-  .day li .tt { flex:1; word-break:break-word; }
-  .day li .row2 { display:flex; justify-content:space-between; align-items:center; margin-top:5px; color:var(--muted); }
-  .day li .row2 span button { margin-left:2px; }
-  .day .empty { color:var(--muted); font-size:12px; text-align:center; padding:14px 0; border:1px dashed var(--line); border-radius:9px; }
-  .day select { width:100%; font-size:12px; padding:7px; }
-  .day .copy { margin-top:6px; font-size:11px; padding:6px; width:100%; }
-  .status { position:fixed; bottom:16px; right:16px; background:var(--card2); border:1px solid var(--line); padding:9px 14px; border-radius:10px; font-size:13px; opacity:0; transition:.3s; }
-  .status.show { opacity:1; }
-  .nowbox { display:flex; gap:10px; align-items:center; color:var(--muted); font-size:13px; }
-  .nowbox b { color:var(--text); }
-  .dot { width:9px; height:9px; border-radius:50%; background:var(--accent2); animation:p 1.2s infinite; flex:0 0 auto; }
-  @keyframes p { 50% { opacity:.25; } }
+  html, body { background:#0b0b12; }
+  body { font-family:'Montserrat',Arial,sans-serif; background:#0b0b12; background:radial-gradient(circle at 50% -10%, #2a1a3a 0%, #0b0b12 60%); color:#f2f2f7; min-height:100vh; padding:24px 16px 60px; }
+  .wrap { max-width:720px; margin:0 auto; }
+  header { text-align:center; margin-bottom:28px; }
+  .logo { font-size:48px; font-weight:800; letter-spacing:-1px; }
+  .logo span { color:#ffb020; }
+  .sub { color:#9a9ab0; margin-top:4px; letter-spacing:3px; font-size:13px; text-transform:uppercase; }
+  .player { background:#151522; border:1px solid #262638; border-radius:24px; padding:32px 24px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  .live { display:inline-block; font-weight:800; font-size:13px; letter-spacing:2px; padding:6px 14px; border-radius:99px; background:#2a2a3c; color:#9a9ab0; }
+  .live i { display:inline-block; width:9px; height:9px; border-radius:50%; background:#9a9ab0; margin-right:8px; }
+  .on .live { background:rgba(255,77,109,.15); color:#ff4d6d; }
+  .on .live i { background:#ff4d6d; }
+  .power { width:150px; height:150px; border-radius:50%; border:none; margin:28px auto; display:block; cursor:pointer; background:#22222f; color:#9a9ab0; box-shadow:inset 0 0 0 4px #262638; outline:none; padding:44px; }
+  .power svg { width:62px; height:62px; display:block; }
+  .power:focus { box-shadow:inset 0 0 0 4px #ffb020; }
+  .on .power { background:#ff7a3c; background:linear-gradient(135deg,#ffb020,#ff4d6d); color:#fff; box-shadow:0 0 50px rgba(255,120,60,.45); }
+  .state { font-weight:600; color:#9a9ab0; font-size:14px; margin-bottom:18px; min-height:20px; }
+  .title { font-size:22px; font-weight:800; min-height:30px; word-wrap:break-word; }
+  .meta { color:#9a9ab0; font-size:14px; margin-top:6px; min-height:20px; }
+  .vol { margin-top:22px; color:#9a9ab0; }
+  .vol input { width:180px; }
+  footer { text-align:center; color:#9a9ab0; font-size:12px; margin-top:40px; }
+
+  .tvbtn, .tvexit { font-family:inherit; font-weight:600; font-size:14px; color:#cfd6e4; background:#22222f; border:1px solid #2f2f44; border-radius:12px; padding:10px 16px; cursor:pointer; margin-top:22px; }
+  .tvexit { display:none; }
+  .tv-mode .tvexit { display:none; }
+  .tv-manual .tvexit { display:block; position:fixed; top:22px; left:20px; margin:0; z-index:25; transition:opacity 1.2s ease; background:rgba(34,34,47,.8); }
+  .tv-mode.ui-hidden .tvexit, .tv-mode.ui-hidden .power { opacity:0; pointer-events:none; }
+  /* ---------- TV-modus ---------- */
+  #tvStage { display:none; }
+  .tv-mode, .tv-mode body { background:#000; }
+  .tv-mode body { padding:0; min-height:100vh; overflow:hidden; }
+  .tv-mode .wrap { max-width:none; margin:0; }
+  .tv-mode footer, .tv-mode .player > *:not(.power) { display:none; }
+  .tv-mode .player { background:none; border:0; box-shadow:none; padding:0; }
+  .tv-mode.debug .player .state { display:block; position:fixed; left:12px; bottom:8px; z-index:30; font-size:14px; }
+  .tv-mode header { position:fixed; top:22px; left:0; right:0; margin:0; z-index:20; transition:opacity 1.2s ease; opacity:1; }
+  .tv-mode .logo { font-size:44px; letter-spacing:3px; text-transform:uppercase; color:#fff; }
+  .tv-mode .logo span { color:#fff; }
+  .tv-mode .sub { font-size:17px; letter-spacing:6px; color:#cfd6e4; }
+  .tv-mode .power { position:fixed; top:22px; right:28px; width:84px; height:84px; margin:0; padding:20px; z-index:25; transition:opacity 1.2s ease; opacity:1; }
+  .tv-mode .power svg { width:44px; height:44px; }
+  .tv-mode.ui-hidden header, .tv-mode.ui-hidden .power { opacity:0; }
+  .tv-mode #tvStage { display:block; position:fixed; top:0; right:0; bottom:0; left:0; background:#000; z-index:10; opacity:0; visibility:hidden; transition:opacity 1.2s ease, visibility 0s linear 1.2s; }
+  .tv-mode.saver #tvStage { opacity:1; visibility:visible; transition:opacity 1.2s ease; }
+  .scene { position:absolute; top:0; right:0; bottom:0; left:0; opacity:0; transition:opacity 1.6s ease; text-align:center; }
+  .scene.show { opacity:1; }
+  .star-h, .star-v { position:absolute; left:50%; top:50%; border-radius:50%; }
+  .star-h { width:70vw; height:12vh; margin-left:-35vw; margin-top:-6vh; background:radial-gradient(ellipse at center, rgba(70,255,90,.95) 0%, rgba(30,200,80,.55) 35%, rgba(0,0,0,0) 70%); }
+  .star-v { width:9vw; height:72vh; margin-left:-4.5vw; margin-top:-36vh; background:radial-gradient(ellipse at center, rgba(60,160,255,.95) 0%, rgba(30,100,230,.5) 35%, rgba(0,0,0,0) 70%); }
+  .big { font-weight:800; color:#fff; text-shadow:0 0 28px rgba(120,200,255,.8), 0 0 60px rgba(60,160,255,.6); position:absolute; left:0; right:0; }
+  #sceneBrand .big { font-size:96px; letter-spacing:4px; top:50%; margin-top:-70px; }
+  #sceneBrand .tag { position:absolute; left:0; right:0; top:50%; margin-top:48px; color:#d8f4ff; font-size:26px; letter-spacing:8px; font-weight:600; }
+  #sceneClock .big { font-size:150px; top:50%; margin-top:-130px; }
+  #sceneClock .date { position:absolute; left:0; right:0; top:50%; margin-top:40px; color:#fff; font-size:48px; font-weight:800; text-shadow:0 0 20px rgba(0,0,0,.7); }
 </style>
 </head>
 <body>
 <div class="wrap">
-
-  <div id="fout" class="card" hidden style="display:none">
+  <header id="head">
     <div class="logo">T.B <span>Music</span></div>
-    <div class="err" id="foutTekst"></div>
-    <button class="primary" onclick="location.reload()" style="margin-top:12px">Opnieuw proberen</button>
+    <div class="sub">Live Radio · 24/7</div>
+  </header>
+
+  <section class="player" id="player">
+    <div class="live"><i></i>LIVE</div>
+    <button class="power" id="power" type="button" aria-label="Aan/uit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+    </button>
+    <div class="state" id="state">Druk op de knop om live te luisteren</div>
+    <div class="title" id="title">T.B Music</div>
+    <div class="meta" id="meta">&nbsp;</div>
+    <button class="tvbtn" id="tvBtn" type="button">📺 TV view</button>
+    <div class="vol">🔈 <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"> 🔊</div>
+  </section>
+  <footer>© T.B Music</footer>
+  <button class="tvexit" id="tvExit" type="button">✕ Exit TV view</button>
+</div>
+
+<div id="tvStage">
+  <div class="scene" id="sceneBrand">
+    <div class="star-h"></div><div class="star-v"></div>
+    <div class="big">T.B MUSIC</div>
+    <div class="tag">LIVE RADIO · 24/7</div>
   </div>
-
-  <div id="setup" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;overflow:auto;padding:16px">
-   <div class="card setup" style="max-width:560px;margin:8vh auto">
-    <h2>Eén keer toestemming geven</h2>
-    <p class="muted">Om je muziek op tbagario.com te zetten heeft de admin één keer een sleutel (token) van GitHub nodig. Daarna nooit meer.</p>
-    <ol class="muted" style="padding-left:18px;line-height:1.7;margin-top:8px">
-      <li>Tik op <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" style="color:var(--accent)">deze link</a> (je bent dan op GitHub).</li>
-      <li>Geef het een naam, bijv. <b>T.B Music</b>, en zet <b>Expiration</b> op <b>No expiration</b>.</li>
-      <li>Bij <b>Repository access</b>: kies <b>Only select repositories</b> en kies je website.</li>
-      <li>Bij <b>Permissions</b> → <b>Contents</b>: kies <b>Read and write</b>.</li>
-      <li>Tik op <b>Generate token</b>, kopieer hem en plak hem hieronder.</li>
-    </ol>
-    <label>Token</label><input type="password" id="gToken" placeholder="github_pat_..." autocomplete="off">
-    <div id="gExtra" hidden>
-      <label>GitHub-gebruikersnaam</label><input type="text" id="gOwner" autocomplete="off">
-      <label>Naam van de repository</label><input type="text" id="gRepo" autocomplete="off">
-    </div>
-    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="gConnect">Opslaan en publiceren</button><button id="gCancel">Annuleren</button></div>
-    <div class="err" id="gErr" style="margin-top:10px"></div>
-   </div>
-  </div>
-
-  <div id="app">
-    <div class="top">
-      <div class="logo">T.B <span>Music</span><small>ADMIN</small></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <div class="nowbox" id="nowbox"></div>
-        <a class="btn" href="TB-Music-radio.html" target="_blank">Open radio ↗</a>
-        <button class="btn" id="instBtn">⚙</button>
-        <button class="primary" id="publish" style="font-size:15px;padding:11px 20px">📡 Publiceren</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Bestanden toevoegen</h2>
-      <div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span>Nieuwe bestanden meteen zetten op:</span>
-        <select id="uploadDay">
-          <option value="today">Vandaag</option>
-          <option value="ma">Maandag</option><option value="di">Dinsdag</option><option value="wo">Woensdag</option>
-          <option value="do">Donderdag</option><option value="vr">Vrijdag</option><option value="za">Zaterdag</option><option value="zo">Zondag</option>
-          <option value="alle">Alle dagen</option>
-          <option value="">Nog geen dag (alleen bibliotheek)</option>
-        </select>
-      </div>
-      <label class="drop" id="drop">
-        <input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden>
-        <div style="font-size:30px">⬆</div>
-        <div><b>Sleep muziekbestanden hierheen</b> of klik om te kiezen</div>
-        <div style="font-size:12px;margin-top:4px">Je kunt meerdere bestanden tegelijk kiezen (mp3, m4a, ogg, wav, flac)</div>
-      </label>
-      <div class="uploads" id="uploads"></div>
-    </div>
-
-    <div class="card">
-      <h2>Weekplanning <span class="muted" style="font-size:12px;font-weight:400">Sleep nummers om de volgorde te wijzigen · klik daarna rechtsboven op Publiceren</span></h2>
-      <div class="week" id="week"></div>
-    </div>
-
-    <div class="card">
-      <h2>Bibliotheek <span class="muted" id="libcount" style="font-size:12px;font-weight:400"></span>
-        <input type="text" id="search" placeholder="Zoeken…" style="max-width:220px"></h2>
-      <div class="libscroll">
-        <table class="lib"><thead><tr><th>Titel</th><th>Lengte</th><th style="text-align:right">Toevoegen aan dag / acties</th></tr></thead>
-        <tbody id="lib"></tbody></table>
-      </div>
-    </div>
+  <div class="scene" id="sceneClock">
+    <div class="star-h"></div><div class="star-v"></div>
+    <div class="big" id="tvTime">00:00</div>
+    <div class="date" id="tvDate"></div>
   </div>
 </div>
-<div class="status" id="status"></div>
+
+<audio id="audio" preload="auto"></audio>
 
 <script>
-/* =========================================================
-   T.B Music - gedeelde planningslogica
-   Berekent op basis van de klok (Nederlandse tijd) welk nummer
-   NU speelt en op welke seconde. Daardoor hoort iedere
-   luisteraar precies hetzelfde moment: echt live.
+/* T.B Music - live radio. Bewust in "oude" JavaScript (ES5) geschreven,
+   zodat het ook op oudere tv-browsers (LG webOS, Samsung, ...) werkt. */
+(function () {
+  var doc = document, root = doc.documentElement;
+  function $(id) { return doc.getElementById(id); }
+  var ua = navigator.userAgent || '', qs = location.search || '';
+  var isTV = /SmartTV|SMART-TV|Tizen|Web0S|webOS|HbbTV|NetCast|BRAVIA|Android TV|GoogleTV|AppleTV|Viera|PhilipsTV|Roku|TV Safari|AFTB|AFTM|AFTS/i.test(ua) || /[?&]tv=1/.test(qs);
+  if (/[?&]tv=0/.test(qs)) isTV = false;
+  if (isTV) root.className += ' tv-mode';
+  if (/[?&]debug=1/.test(qs)) root.className += ' debug';
+  function hasCls(el, c) { return (' ' + el.className + ' ').indexOf(' ' + c + ' ') > -1; }
+  function addCls(el, c) { if (!hasCls(el, c)) el.className += ' ' + c; }
+  function delCls(el, c) { el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, ''); }
 
-   Regels:
-   - Elke dag speelt zijn eigen lijst in volgorde en herhaalt die.
-   - Is een nummer afgelopen, dan direct het volgende.
-   - Na het laatste nummer weer terug naar nummer 1.
-   - Om middernacht wordt het lopende nummer eerst netjes
-     afgemaakt, daarna start de lijst van de nieuwe dag.
-   ========================================================= */
-const TB = (() => {
-  const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
-  const DAY_NAMES = { ma: 'Maandag', di: 'Dinsdag', wo: 'Woensdag', do: 'Donderdag', vr: 'Vrijdag', za: 'Zaterdag', zo: 'Zondag' };
-  const TZ = 'Europe/Amsterdam';
-  const DAY_SEC = 86400;
-  const clockOffset = 0;
+  var audio = $('audio'), spare = doc.createElement('audio'), spareFor = null;
+  spare.preload = 'auto';
+  var elA = audio, elB = spare;
+  function bindAudio(ev, fn) {
+    var h = function (e) { if (e.target === audio) fn(e); };
+    elA.addEventListener(ev, h); elB.addEventListener(ev, h);
+  }
+  var player = $('player'), stateEl = $('state'), titleEl = $('title'), metaEl = $('meta');
+  var volEl = $('vol');
+  function setState(t) {
+    stateEl.textContent = t;
+  }
+  function tvMsg(t) { if (isTV) { stateEl.textContent = t; } }
 
-  // Leest de planning uit planning.js (geen server of PHP nodig)
+  /* ---------- Nederlandse tijd (zonder Intl, werkt overal) ---------- */
+  var DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+  var MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  function lastSunday(y, m) {
+    var last = new Date(Date.UTC(y, m + 1, 0));
+    return Date.UTC(y, m, last.getUTCDate() - last.getUTCDay(), 1);
+  }
+  function nlOffset(ms) {
+    var y = new Date(ms).getUTCFullYear();
+    return (ms >= lastSunday(y, 2) && ms < lastSunday(y, 9)) ? 7200000 : 3600000;
+  }
+  function nlParts(ms) {
+    var l = ms + nlOffset(ms), dn = Math.floor(l / 86400000), d = new Date(l);
+    return { dayNum: dn, sec: (l - dn * 86400000) / 1000, dayIdx: ((dn + 3) % 7 + 7) % 7,
+             h: d.getUTCHours(), m: d.getUTCMinutes(), day: d.getUTCDate(), mon: d.getUTCMonth(), year: d.getUTCFullYear() };
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ---------- planning ---------- */
+  var data = null;
   function norm(p) {
-    p = p || {};
-    const d = { library: Array.isArray(p.library) ? p.library : [], days: {} };
-    DAYS.forEach(k => d.days[k] = Array.isArray(p.days && p.days[k]) ? p.days[k] : []);
+    var d = { library: (p && p.library && p.library.length !== undefined) ? p.library : [], days: {} }, i;
+    for (i = 0; i < DAYS.length; i++) d.days[DAYS[i]] = (p && p.days && p.days[DAYS[i]] && p.days[DAYS[i]].length !== undefined) ? p.days[DAYS[i]] : [];
     return d;
   }
-  function loadSchedule() {
-    return new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = 'planning.js?_=' + Date.now();
-      s.onload = () => { s.remove(); window.TB_PLANNING ? res(norm(window.TB_PLANNING)) : rej(new Error('planning.js is leeg')); };
-      s.onerror = () => { s.remove(); rej(new Error('planning.js niet gevonden')); };
-      document.head.appendChild(s);
+  /* Alle apparaten rekenen met precies dezelfde (gepubliceerde) lengtes, anders hoort
+     iedereen een ander moment. Daarom geen eigen lengtes per apparaat. */
+  try { localStorage.removeItem('tbmusic-dur'); } catch (e) {}
+  function loadSchedule(cb) {
+    var s = doc.createElement('script');
+    s.src = 'planning.js?_=' + new Date().getTime();
+    s.onload = function () {
+      if (s.parentNode) s.parentNode.removeChild(s);
+      if (window.TB_PLANNING) { data = norm(window.TB_PLANNING); cb(true); } else cb(false);
+    };
+    s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); cb(false); };
+    doc.getElementsByTagName('head')[0].appendChild(s);
+  }
+  function playlist(key) {
+    var lib = {}, out = [], i, ids = data.days[key] || [];
+    for (i = 0; i < data.library.length; i++) lib[data.library[i].id] = data.library[i];
+    for (i = 0; i < ids.length; i++) if (lib[ids[i]] && lib[ids[i]].duration > 0) out.push(lib[ids[i]]);
+    return out;
+  }
+  function simDay(list, s) {
+    var total = 0, i;
+    for (i = 0; i < list.length; i++) total += list[i].duration;
+    if (!list.length || total <= 0 || s >= 86400) return { start: s, list: list, total: total, last: null, nextOffset: Math.max(0, s - 86400) };
+    var elapsed = 86400 - s, cycles = Math.floor(elapsed / total), pos = elapsed - cycles * total, acc = 0;
+    for (i = 0; i < list.length; i++) {
+      var d = list[i].duration;
+      if (pos < acc + d) {
+        var ts = s + cycles * total + acc;
+        if (ts >= 86400 - 0.001) break;
+        return { start: s, list: list, total: total, last: { index: i, startSec: ts }, nextOffset: ts + d - 86400 };
+      }
+      acc += d;
+    }
+    return { start: s, list: list, total: total, last: null, nextOffset: 0 };
+  }
+  /* welk nummer speelt op tijdstip ms en op welke seconde */
+  function current(ms) {
+    if (typeof ms !== 'number') ms = new Date().getTime();
+    var p = nlParts(ms), offset = 0, prev = null, today = null, k;
+    for (k = 7; k >= 0; k--) {
+      var sim = simDay(playlist(DAYS[((p.dayIdx - k) % 7 + 7) % 7]), offset);
+      if (k === 0) today = sim; else { prev = sim; offset = sim.nextOffset; }
+    }
+    if (p.sec < today.start && prev && prev.last) {
+      return { track: prev.list[prev.last.index], position: p.sec + 86400 - prev.last.startSec };
+    }
+    if (!today.total) return { track: null, position: 0 };
+    var q = (p.sec - today.start) % today.total, acc = 0, i;
+    for (i = 0; i < today.list.length; i++) {
+      var d = today.list[i].duration;
+      if (q < acc + d) return { track: today.list[i], position: q - acc };
+      acc += d;
+    }
+    return { track: today.list[0], position: 0 };
+  }
+
+  /* ---------- grote bestanden (in delen) ---------- */
+  var ready = {}, pending = {};
+  function isChunked(t) { return !!t.parts; }
+  function absUrl(path) { var a = doc.createElement('a'); a.href = path; return a.href; }
+  function loadChunks(t, cb) {
+    if (ready[t.id]) { cb(null, ready[t.id]); return; }
+    if (pending[t.id]) { pending[t.id].push(cb); return; }
+    pending[t.id] = [cb];
+    var n = t.parts || 1, got = [], left = n, done = false, k;
+    var URLAPI = window.URL || window.webkitURL;
+    function finish(err, url) {
+      if (done) return; done = true;
+      var q = pending[t.id] || [], i; delete pending[t.id];
+      if (!err) ready[t.id] = url;
+      for (i = 0; i < q.length; i++) q[i](err, url);
+    }
+    function part(i) {
+      var x = new XMLHttpRequest();
+      x.open('GET', absUrl(t.parts ? t.file + '.p' + i : t.file), true);
+      x.responseType = 'arraybuffer';
+      x.onload = function () {
+        if (x.status < 200 || x.status >= 300 || !x.response) { finish(new Error('deel')); return; }
+        got[i] = x.response; left--;
+        if (left === 0) {
+          var m = /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg';
+          try { finish(null, URLAPI.createObjectURL(new Blob(got, { type: m }))); } catch (e) { finish(e); }
+        }
+      };
+      x.onerror = function () { finish(new Error('deel')); };
+      x.send(null);
+    }
+    for (k = 0; k < n; k++) part(k);
+  }
+  function directUrl(t) { return absUrl(t.file); }
+  function prefetchNext(c) {
+    if (!c || !c.track) return;
+    var rest = Math.max(0, c.track.duration - c.position);
+    var nx = current(new Date().getTime() + (rest + 0.5) * 1000).track;
+    if (nx && nx.id !== c.track.id && (!isTV || isChunked(nx))) loadChunks(nx, function () {});
+    if (isTV && nx && nx.id !== c.track.id && rest <= 150) preloadSpare(nx);
+    /* oude kopieen opruimen (geheugen) */
+    for (var id in ready) {
+      if (ready.hasOwnProperty(id) && id !== c.track.id && (!nx || id !== nx.id)) {
+        try { (window.URL || window.webkitURL).revokeObjectURL(ready[id]); } catch (e) {}
+        delete ready[id];
+      }
+    }
+  }
+  /* tv: het volgende nummer staat al klaar in een tweede speler, zodat de overgang zonder stilte gaat */
+  function preloadSpare(nx) {
+    var u = isChunked(nx) ? ready[nx.id] : directUrl(nx);
+    if (!u || spareFor === nx.id) return;
+    try { spare.muted = false; spare.volume = userVol; spare.src = u; spare.load(); spareFor = nx.id; primed = false; } catch (e) {}
+  }
+  /* sommige tv's laden een gepauzeerde speler niet: even stil aanzetten zodat de data binnenkomt, en dan weer pauzeren */
+  var primed = false;
+  function primeSpare() {
+    if (primed || !spareFor) return;
+    primed = true;
+    var el = spare, id = spareFor, tries = 0;
+    try { el.muted = true; el.volume = 0; el.play(); } catch (e) { return; }
+    var iv = setInterval(function () {
+      tries++;
+      if (el !== spare || spareFor !== id) { clearInterval(iv); return; }
+      if (el.readyState >= 3 || tries > 100) {
+        clearInterval(iv);
+        try { el.pause(); el.currentTime = 0; el.muted = false; el.volume = userVol; } catch (e) {}
+      }
+    }, 100);
+  }
+  setInterval(function () {
+    if (!isTV || !on || !spareFor || primed || audio.paused || !isFinite(audio.duration)) return;
+    if (audio.duration - audio.currentTime <= 25 && spare.readyState < 2) primeSpare();
+  }, 1000);
+  function swapNow(n) {
+    var old = audio;
+    audio = spare; spare = old; spareFor = null;
+    token++;
+    var my = token;
+    lastSwitch = new Date().getTime(); cur = n;
+    showTrack(n.track); quiet(false);
+    try { audio.currentTime = 0; } catch (e) {}
+    play(function () { setTimeout(function () { if (my === token) tune(); }, 300); });
+    try { old.pause(); old.removeAttribute('src'); old.load(); } catch (e) {}
+    prefetchNext(n);
+    sync(my, n.track, new Date().getTime());
+  }
+  function swapReady(ms) {
+    if (!isTV || !on || !data || !spareFor) return null;
+    var n = current(new Date().getTime() + ms);
+    if (n.track && n.track.id === spareFor && (!cur || !cur.track || cur.track.id !== n.track.id) && spare.readyState >= 2) return n;
+    return null;
+  }
+  if (isTV) setInterval(function () {
+    if (audio.paused || !isFinite(audio.duration) || audio.duration < 2) return;
+    if (audio.duration - audio.currentTime > 0.12) return;
+    var n = swapReady(400);
+    if (n) swapNow(n);
+  }, 50);
+  /* alvast op de achtergrond binnenhalen: dan start de muziek bij een druk op de knop direct */
+  function warm() {
+    if (!data) return;
+    var c = current();
+    if (c.track && isTV && !isChunked(c.track)) return; /* tv: niet dubbel laden, gewoon streamen */
+    if (c.track) { loadChunks(c.track, function () {}); prefetchNext(c); }
+  }
+
+  /* ---------- stille wav (houdt de audio-speler "open") ---------- */
+  var SILENT = null;
+  try {
+    var nB = 800, bb = new Uint8Array(44 + nB), vv = new DataView(bb.buffer), wr = function (o, s) { for (var i = 0; i < s.length; i++) bb[o + i] = s.charCodeAt(i); };
+    wr(0, 'RIFF'); vv.setUint32(4, 36 + nB, true); wr(8, 'WAVE'); wr(12, 'fmt ');
+    vv.setUint32(16, 16, true); vv.setUint16(20, 1, true); vv.setUint16(22, 1, true);
+    vv.setUint32(24, 8000, true); vv.setUint32(28, 8000, true); vv.setUint16(32, 1, true); vv.setUint16(34, 8, true);
+    wr(36, 'data'); vv.setUint32(40, nB, true);
+    for (var z = 44; z < bb.length; z++) bb[z] = 128;
+    SILENT = (window.URL || window.webkitURL).createObjectURL(new Blob([bb], { type: 'audio/wav' }));
+  } catch (e) { SILENT = null; }
+
+  /* ---------- afspelen ---------- */
+  var on = false, userPaused = false, blocked = false, token = 0, cur = null, lastSwitch = 0, userVol = 0.8;
+  function setVol() { userVol = parseFloat(volEl.value); if (isNaN(userVol)) userVol = 0.8; try { audio.volume = userVol; } catch (e) {} }
+  setVol();
+  volEl.oninput = volEl.onchange = setVol;
+
+  function quiet(q) {
+    if (isTV) { try { audio.muted = false; audio.volume = userVol; } catch (e) {} return; }
+    try { audio.muted = !!q; } catch (e) {}
+    try { audio.volume = q ? 0 : userVol; } catch (e) {}
+  }
+  function play(onErr) {
+    var r;
+    try { r = audio.play(); } catch (e) { if (onErr) onErr(e); return; }
+    if (r && typeof r.then === 'function') r.then(null, function (e) { if (onErr) onErr(e); });
+  }
+  function showTrack(t) {
+    var song = ((t && t.radioTitle) || '').replace(/^\s+|\s+$/g, ''), artist = ((t && t.radioArtist) || '').replace(/^\s+|\s+$/g, '');
+    titleEl.textContent = song || 'T.B Music';
+    metaEl.innerHTML = '&nbsp;';
+    if (song && artist) metaEl.textContent = artist;
+    try {
+      if ('mediaSession' in navigator && window.MediaMetadata) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: song || 'T.B Music', artist: artist || 'T.B Music', album: 'T.B Music Live' });
+        navigator.mediaSession.playbackState = 'playing';
+        if (navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState({ duration: Infinity, playbackRate: 1, position: 0 });
+      }
+    } catch (e) {}
+  }
+  try {
+    if ('mediaSession' in navigator) {
+      var msn = navigator.mediaSession, no = ['seekto', 'seekforward', 'seekbackward', 'previoustrack', 'nexttrack'];
+      for (var q = 0; q < no.length; q++) { try { msn.setActionHandler(no[q], null); } catch (e) {} }
+      msn.setActionHandler('play', function () { userPaused = false; if (on) { tune(); } });
+      msn.setActionHandler('pause', function () { userPaused = true; audio.pause(); });
+    }
+  } catch (e) {}
+
+  /* Start (of her-start) live afspelen. */
+  function tune() {
+    if (!on || !data) return;
+    var my = ++token, c = current();
+    cur = c; lastSwitch = new Date().getTime();
+    if (!c.track) {
+      try { audio.pause(); } catch (e) {}
+      titleEl.textContent = 'T.B Music'; metaEl.innerHTML = '&nbsp;';
+      setState('Wachten op muziek…');
+      setTimeout(function () { if (my === token) tune(); }, 10000);
+      return;
+    }
+    showTrack(c.track);
+    setState('Verbinden…');
+    quiet(true);
+    var t = c.track;
+    function begin(url, withFragment) {
+      if (my !== token) return;
+      var now = current();
+      var pos = (now.track && now.track.id === t.id) ? now.position : c.position;
+      var full = url + (withFragment && !isTV && pos > 1 ? '#t=' + pos.toFixed(1) : '');
+      if (!(isTV && (audio.src || '').split('#')[0] === url && !audio.error)) audio.src = full;
+      play(function (e) {
+        if (my !== token) return;
+        if (e && e.name === 'NotAllowedError') {
+          blocked = true; quiet(false);
+          setState('🔇 Tik nog één keer op de knop om het geluid aan te zetten');
+        }
+      });
+      sync(my, t, new Date().getTime());
+    }
+    if (isChunked(t)) {
+      if (!ready[t.id] && SILENT) { audio.src = SILENT; play(); setState('Laden…'); }
+      loadChunks(t, function (err, url) {
+        if (my !== token) return;
+        if (err) {
+          setState('Muziek wordt klaargezet…');
+          setTimeout(function () { if (my === token) { token++; refresh(function () { tune(); }); } }, 3000);
+          return;
+        }
+        begin(url, false);
+      });
+    } else if (useBlob(t)) {
+      loadChunks(t, function (err, url) {
+        if (my !== token) return;
+        if (err) { altTry++; setState('Muziek wordt klaargezet…'); setTimeout(function () { if (my === token) tune(); }, 800); return; }
+        begin(url, false);
+      });
+    } else {
+      begin(directUrl(t), true);
+    }
+  }
+
+  /* Controleert elke 200 ms of we op de live-seconde zitten; zet anders goed. */
+  function sync(my, t, started) {
+    var lastSeek = 0, failed = false;
+    function step() {
+      if (my !== token || !on) return;
+      var nowMs = new Date().getTime(), waited = (nowMs - started) / 1000;
+      var c = current();
+      if (!c.track || c.track.id !== t.id) {
+        var c2 = current(nowMs + 800);          /* we begonnen een fractie eerder: gewoon doorgaan */
+        if (c2.track && c2.track.id === t.id) { finishLive(my, c2); return; }
+        tune(); return;
+      }
+      if (audio.error) {
+        if (!failed) { failed = true; setState('Muziek wordt klaargezet… (fout ' + audio.error.code + (useBlob(t) ? ' b' : ' s') + ')'); }
+        if (waited > 1.5) { token++; altTry++; setTimeout(function () { tune(); }, 700); return; }
+      }
+      if (audio.paused && !blocked && !userPaused) play();
+      var dur = audio.duration;
+      if (audio.readyState >= 1 && (audio.currentTime > 0 || isFinite(dur))) {
+        if (!isFinite(dur) || dur < 1) dur = t.duration;
+        var target = Math.min(c.position + 0.3, Math.max(0, dur - 0.5));
+        if (Math.abs(audio.currentTime - target) < 1.5 || c.position <= 1.5) { finishLive(my, c); return; }
+        if (nowMs - lastSeek > 700) { lastSeek = nowMs; try { audio.currentTime = target; } catch (e) {} }
+      }
+      /* nooit langer dan 6 seconden stil blijven: dan horen we het gewoon */
+      if (waited > 6 && !audio.paused && audio.currentTime > 0) { finishLive(my, c); return; }
+      if (waited > 8 && audio.paused && !blocked) { quiet(false); play(); }
+      if (isTV && waited > 6 && !tvBlob[t.id] && !isChunked(t) && (audio.currentTime < 0.2 || audio.readyState < 2)) { tvBlob[t.id] = 1; blobFallback(my, t); return; }
+      if (waited > 8 && isTV) { var er = audio.error ? 'fout ' + audio.error.code : 'laden ' + audio.readyState + '/' + audio.networkState; tvMsg('Geen geluid (' + er + ')'); }
+      setTimeout(step, 200);
+    }
+    setTimeout(step, 150);
+  }
+  /* tv-noodplan: haal het hele bestand zelf binnen en speel het als blob af (werkt ook als de tv geen streaming/seek kan) */
+  var tvBlob = {};
+  /* Welke manier van afspelen: bij een fout proberen we de andere manier (streamen <-> in geheugen) */
+  var altTry = 0;
+  function useBlob(t) {
+    if (isChunked(t)) return true;
+    if (isTV) return altTry % 2 === 1;
+    return !!ready[t.id];
+  }
+  function blobFallback(my, t) {
+    setState('Muziek laden…');
+    var x = new XMLHttpRequest();
+    x.open('GET', directUrl(t) + '?b=' + new Date().getTime(), true);
+    x.responseType = 'arraybuffer';
+    x.onprogress = function (e) { if (e.lengthComputable && my === token) setState('Muziek laden… ' + Math.round(e.loaded / e.total * 100) + '%'); };
+    x.onload = function () {
+      if (my !== token || !on) return;
+      if (x.status < 200 || x.status >= 300) { setState('Muziek niet gevonden (' + x.status + ')'); return; }
+      var m = /\.wav$/i.test(t.file) ? 'audio/wav' : /\.(m4a|aac)$/i.test(t.file) ? 'audio/mp4' : /\.(ogg|oga|opus)$/i.test(t.file) ? 'audio/ogg' : 'audio/mpeg';
+      var u = (window.URL || window.webkitURL).createObjectURL(new Blob([x.response], { type: m }));
+      ready[t.id] = u;
+      token++; var my2 = token;
+      audio.src = u; quiet(false); play();
+      sync(my2, t, new Date().getTime());
+    };
+    x.onerror = function () { setState('Muziek laden mislukt'); };
+    x.send(null);
+  }
+  function finishLive(my, c) {
+    if (my !== token) return;
+    quiet(false);
+    setState('Je luistert live naar T.B Music');
+    cur = c; if (altTry > 1) altTry = altTry % 2;
+    prefetchNext(c);
+  }
+
+  /* nummer afgelopen: meteen het volgende (ook bij uitgezet scherm) */
+  bindAudio('ended', function () {
+    if (!on || !data) return;
+    var sw = swapReady(1000);
+    if (sw) { swapNow(sw); return; }
+    var fast = new Date().getTime() - lastSwitch < 3000;
+    var n = current(new Date().getTime() + 1000), u = null;
+    if (n.track) u = (useBlob(n.track) ? ready[n.track.id] : null) || (isChunked(n.track) ? null : directUrl(n.track));
+    if (u && !fast) {
+      token++;
+      var my = token;
+      lastSwitch = new Date().getTime(); cur = n;
+      showTrack(n.track);
+      quiet(false);
+      audio.src = u;
+      if (isTV) { try { audio.load(); } catch (e) {} }
+      play(function () { setTimeout(function () { if (my === token) tune(); }, 300); });
+      prefetchNext(n);
+      sync(my, n.track, new Date().getTime());
+      return;
+    }
+    token++;
+    setTimeout(function () { tune(); }, fast ? 2000 : 0);
+  });
+  bindAudio('playing', function () { addCls(player, 'playing'); });
+  bindAudio('waiting', function () { delCls(player, 'playing'); });
+  bindAudio('pause', function () {
+    delCls(player, 'playing');
+    if (on && !userPaused && doc.hidden) setTimeout(function () { if (on && !userPaused && audio.paused && !audio.ended) tune(); }, 1000);
+  });
+
+  function refresh(cb) {
+    loadSchedule(function (ok) {
+      if (!ok && !data && on) setState('⚠ Er is nog niets gepubliceerd');
+      if (cb) cb(ok);
     });
   }
 
-  const now = () => Date.now() + clockOffset;
+  /* ---------- aan / uit knop ---------- */
+  function powerOn() {
+    on = true; userPaused = false; blocked = false;
+    addCls(player, 'on');
+    quiet(true);
+    setState('Verbinden…');
+    if (data) {
+      /* meteen starten binnen de klik: dat staat iPad / telefoon / tv toe */
+      var c = current();
+      if (c.track && useBlob(c.track) && ready[c.track.id]) {
+        audio.src = ready[c.track.id]; play();
+        try { audio.currentTime = c.position + 0.3; } catch (e) {}
+      } else if (c.track && !isChunked(c.track)) {
+        audio.src = directUrl(c.track) + (!isTV && c.position > 1 ? '#t=' + c.position.toFixed(1) : '');
+        play();
+      } else if (SILENT) { audio.src = SILENT; play(); }
+      tune();
+    } else {
+      if (SILENT) { audio.src = SILENT; play(); }
+      refresh(function (ok) { if (ok) tune(); else setState('⚠ Er is nog niets gepubliceerd'); });
+    }
+  }
+  function powerOff() {
+    on = false; blocked = false; userPaused = false; token++;
+    delCls(player, 'on'); delCls(player, 'playing');
+    try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
+    quiet(false);
+    setState('Druk op de knop om live te luisteren');
+    titleEl.textContent = 'T.B Music'; metaEl.innerHTML = '&nbsp;';
+  }
+  $('power').onclick = function () {
+    wake();
+    if (on && blocked) { blocked = false; quiet(true); tune(); return; }
+    if (on) powerOff(); else powerOn();
+    wake();
+  };
 
-  const fmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+  /* controle: nummerwissel / afwijking / pauze */
+  setInterval(function () {
+    if (!on || !data || userPaused || blocked) return;
+    var c = current();
+    if (!c.track) return;
+    if (!cur || !cur.track || c.track.id !== cur.track.id) { tune(); return; }
+    if (audio.paused) { play(); return; }
+    if (audio.readyState >= 2 && Math.abs(audio.currentTime - c.position) > 4) {
+      /* zacht bijsturen: alleen naar de live-seconde springen, niet opnieuw laden (geen stilte) */
+      var dd = audio.duration;
+      if (isFinite(dd) && c.position < dd - 0.5) { try { audio.currentTime = c.position + 0.3; } catch (e) {} } else tune();
+    }
+  }, 5000);
+  /* bewaking: loopt de muziek vast (tv buffert, netwerk hapert), dan meteen weer aanzetten */
+  var lastCT = -1, frozen = 0;
+  setInterval(function () {
+    if (!on || !data || userPaused || blocked) { frozen = 0; return; }
+    var ct = audio.currentTime;
+    if (!audio.paused && ct === lastCT) frozen++; else frozen = 0;
+    lastCT = ct;
+    if (frozen === 3) { play(); }
+    if (frozen === 6) {
+      var cc = current();
+      if (cc.track && cur && cur.track && cc.track.id === cur.track.id && isFinite(audio.duration) && cc.position < audio.duration - 0.5) { try { audio.currentTime = cc.position + 0.3; play(); } catch (e) {} }
+    }
+    if (frozen >= 10) { frozen = 0; tune(); }
+  }, 1000);
+  setInterval(function () { refresh(function () { if (!on) warm(); }); }, 60000);
+  setInterval(function () { if (data) warm(); }, isTV ? 10000 : 30000);
+  doc.addEventListener('visibilitychange', function () {
+    if (!doc.hidden && on && data) {
+      var c = current();
+      if (!c.track || !cur || !cur.track || c.track.id !== cur.track.id || audio.paused) tune();
+    }
   });
-  function tzParts(ms) {
-    const p = {};
-    for (const x of fmt.formatToParts(new Date(ms))) p[x.type] = x.value;
-    const dayNum = Math.floor(Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5);
-    const sec = (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second) + (ms % 1000) / 1000;
-    return { dayNum, sec, dayIdx: ((dayNum + 3) % 7 + 7) % 7 }; // 0 = maandag
+
+  /* ---------- tv: knop + titel vervagen na 5 s, daarna schermbeveiliging ---------- */
+  var tvView = isTV, noClock = !isTV;
+  var idleTimer = null, sceneTimers = [];
+  var sBrand = $('sceneBrand'), sClock = $('sceneClock');
+  function clearScenes() { for (var i = 0; i < sceneTimers.length; i++) clearTimeout(sceneTimers[i]); sceneTimers = []; }
+  function later(fn, ms) { sceneTimers.push(setTimeout(fn, ms)); }
+  function updateClock() {
+    var p = nlParts(new Date().getTime());
+    $('tvTime').textContent = pad(p.h) + ':' + pad(p.m);
+    $('tvDate').textContent = p.day + ' ' + MONTHS[p.mon] + ' ' + p.year;
+  }
+  function cycle() {
+    /* T.B Music 5 s -> zwart 5 s -> tijd+datum 5 s -> zwart 5 s -> opnieuw */
+    addCls(sBrand, 'show');
+    later(function () {
+      delCls(sBrand, 'show');
+      later(function () {
+        if (noClock) { later(cycle, 0); return; }
+        updateClock(); addCls(sClock, 'show');
+        later(function () {
+          delCls(sClock, 'show');
+          later(cycle, 5000);
+        }, 5000);
+      }, 5000);
+    }, 5000);
+  }
+  function wake() {
+    if (!tvView) return;
+    clearTimeout(idleTimer); clearScenes();
+    delCls(root, 'saver'); delCls(root, 'ui-hidden');
+    delCls(sBrand, 'show'); delCls(sClock, 'show');
+    if (on) idleTimer = setTimeout(function () {
+      addCls(root, 'ui-hidden');
+      later(function () { if (on) { addCls(root, 'saver'); cycle(); } }, 800);
+    }, 5000);
+  }
+  function setTvView(v) {
+    tvView = v;
+    clearTimeout(idleTimer); clearScenes();
+    delCls(root, 'saver'); delCls(root, 'ui-hidden'); delCls(sBrand, 'show'); delCls(sClock, 'show');
+    if (v) { addCls(root, 'tv-mode'); addCls(root, 'tv-manual'); wake(); }
+    else { delCls(root, 'tv-mode'); delCls(root, 'tv-manual'); }
+  }
+  $('tvBtn').onclick = function () { setTvView(true); };
+  $('tvExit').onclick = function () { setTvView(false); };
+  {
+    var evs = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel', 'click'];
+    for (var ei = 0; ei < evs.length; ei++) doc.addEventListener(evs[ei], function () { wake(); }, true);
+    doc.addEventListener('keydown', function (e) {
+      var k = e.keyCode;
+      if (isTV && (k === 13 || k === 415) && e.target !== $('power') && !on) { powerOn(); wake(); }
+    }, false);
+    if (isTV) setTimeout(function () { try { $('power').focus(); } catch (e) {} }, 300);
   }
 
-  function playlist(data, key) {
-    const lib = new Map(data.library.map(t => [t.id, t]));
-    return (data.days[key] || []).map(id => lib.get(id)).filter(t => t && t.duration > 0);
-  }
-
-  // Simuleer één dag die op seconde `s` na middernacht begint.
-  function simDay(list, s) {
-    const total = list.reduce((a, t) => a + t.duration, 0);
-    if (!list.length || total <= 0 || s >= DAY_SEC) {
-      return { start: s, list, total, last: null, nextOffset: Math.max(0, s - DAY_SEC) };
+  /* ---------- start ---------- */
+  refresh(function (ok) {
+    warm();
+    /* op computer/telefoon: probeer automatisch te starten; staat de browser dat niet toe, dan wacht de knop */
+    if (ok && !on && !doc.hidden && !isTV && current().track) {
+      on = true; addCls(player, 'on');
+      tune();
+      setTimeout(function () { if (blocked && on) powerOff(); }, 800);
     }
-    const elapsed = DAY_SEC - s;
-    const cycles = Math.floor(elapsed / total);
-    const pos = elapsed - cycles * total;
-    let acc = 0;
-    for (let i = 0; i < list.length; i++) {
-      const d = list[i].duration;
-      if (pos < acc + d) {
-        const trackStart = s + cycles * total + acc;
-        if (trackStart >= DAY_SEC - 0.001) break; // precies op middernacht: wissel direct
-        return { start: s, list, total, last: { index: i, startSec: trackStart }, nextOffset: trackStart + d - DAY_SEC };
-      }
-      acc += d;
-    }
-    return { start: s, list, total, last: null, nextOffset: 0 };
-  }
-
-  // Wat speelt er nu? -> { track, position, index, dayKey, list }
-  function current(data, ms = now()) {
-    const { sec, dayIdx } = tzParts(ms);
-    let offset = 0, prev = null, today = null;
-    for (let k = 7; k >= 0; k--) { // reken een week terug zodat de overloop klopt
-      const sim = simDay(playlist(data, DAYS[((dayIdx - k) % 7 + 7) % 7]), offset);
-      if (k === 0) today = sim; else { prev = sim; offset = sim.nextOffset; }
-    }
-    // Nummer van gisteren wordt nog afgemaakt
-    if (sec < today.start && prev && prev.last) {
-      const i = prev.last.index;
-      return { track: prev.list[i], position: sec + DAY_SEC - prev.last.startSec, index: i,
-               dayKey: DAYS[(dayIdx + 6) % 7], list: prev.list, overflow: true, todayKey: DAYS[dayIdx] };
-    }
-    if (!today.total) return { track: null, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: [] };
-    const p = (sec - today.start) % today.total;
-    let acc = 0;
-    for (let i = 0; i < today.list.length; i++) {
-      const d = today.list[i].duration;
-      if (p < acc + d) return { track: today.list[i], position: p - acc, index: i, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: today.list };
-      acc += d;
-    }
-    return { track: today.list[0], position: 0, index: 0, dayKey: DAYS[dayIdx], todayKey: DAYS[dayIdx], list: today.list };
-  }
-
-  function fmtTime(s) {
-    s = Math.max(0, Math.floor(s || 0));
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
-  }
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-  return { DAYS, DAY_NAMES, norm, loadSchedule, now, current, playlist, fmtTime, esc };
+  });
 })();
-
-</script>
-<script>
-const $ = id => document.getElementById(id);
-let data = null, saveTimer = null, dragInfo = null;
-
-function toast(msg, ok = true) {
-  const s = $('status'); s.textContent = msg; s.style.color = ok ? 'var(--ok)' : 'var(--accent2)';
-  s.classList.add('show'); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('show'), 2200);
-}
-
-/* ---------- GitHub-koppeling ---------- */
-const GH_KEY = 'tbmusic-github';
-let gh = {}; try { gh = JSON.parse(localStorage.getItem(GH_KEY)) || {}; } catch (e) {}
-let dirty = false;
-
-function ghPath(p) { const m = (gh.map || '').replace(/^\/+|\/+$/g, ''); return (m ? m + '/' : '') + p; }
-function ghUrl(p) { return 'https://api.github.com/repos/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo) + p; }
-function ghFout(status, msg) {
-  if (status === 401) return 'GitHub-token klopt niet of is verlopen. Klik op ⚙ en vul een nieuw token in.';
-  if (status === 403) return 'Het token mag niet schrijven. Zet bij het token "Contents" op "Read and write".';
-  if (status === 404) return 'Repository niet gevonden, of het token heeft geen toegang tot deze repository.';
-  if (status === 409) return 'GitHub was nog bezig. Probeer het over een paar seconden opnieuw.';
-  if (status === 413 || status === 422) return 'GitHub weigert dit bestand, waarschijnlijk te groot. Splits het in 2 delen. ' + (msg || '');
-  return 'GitHub-fout ' + status + ': ' + (msg || 'onbekend');
-}
-async function ghReq(method, p, body) {
-  const r = await fetch(ghUrl(p), { method, cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json' },
-    body: body ? JSON.stringify(body) : undefined });
-  if (r.status === 404 && method === 'GET' && p.startsWith('/contents/')) return null;
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(ghFout(r.status, j.message));
-  return j;
-}
-const encPath = p => p.split('/').map(encodeURIComponent).join('/');
-async function ghGet(p) { return ghReq('GET', '/contents/' + encPath(ghPath(p)) + '?ref=' + encodeURIComponent(gh.branch) + '&_=' + Date.now()); }
-async function ghPut(p, base64, message, onProgress) {
-  const old = await ghGet(p);
-  // geen extra kopie van het grote bestand in het geheugen: de body wordt uit stukken samengesteld
-  const body = new Blob(['{"message":' + JSON.stringify(message) + ',"branch":' + JSON.stringify(gh.branch) + (old ? ',"sha":"' + old.sha + '"' : '') + ',"content":"', base64, '"}'], { type: 'application/json' });
-  return new Promise((res, rej) => {
-    const x = new XMLHttpRequest();
-    x.open('PUT', ghUrl('/contents/' + encPath(ghPath(p))));
-    x.setRequestHeader('Authorization', 'Bearer ' + gh.token);
-    x.setRequestHeader('Accept', 'application/vnd.github+json');
-    x.setRequestHeader('Content-Type', 'application/json');
-    if (onProgress) x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
-    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
-      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, j.message) + ' [GitHub code ' + x.status + ', ' + Math.round(base64.length * 0.75 / 1048576) + ' MB]')); };
-    x.onerror = () => rej(new Error('Uploaden afgebroken zonder antwoord van GitHub [' + Math.round(base64.length * 0.75 / 1048576) + ' MB]. Dat gebeurt bij een slechte verbinding of als het geheugen van je apparaat vol raakt.'));
-    x.send(body);
-  });
-}
-/* Grote bestanden: via de Git-blob-API (de gewone bestands-API weigert alles boven ~30 MB) */
-function ghXhr(method, apiPath, body, onProgress) {
-  return new Promise((res, rej) => {
-    const x = new XMLHttpRequest();
-    x.open(method, ghUrl(apiPath));
-    x.setRequestHeader('Authorization', 'Bearer ' + gh.token);
-    x.setRequestHeader('Accept', 'application/vnd.github+json');
-    x.setRequestHeader('Content-Type', 'application/json');
-    if (onProgress && x.upload) x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
-    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
-      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, j.message) + ' [GitHub code ' + x.status + ']')); };
-    x.onerror = () => rej(new Error('Uploaden afgebroken zonder antwoord van GitHub. Slechte verbinding, of het bestand is te groot voor het geheugen van dit apparaat.'));
-    x.send(body);
-  });
-}
-async function ghPutBig(p, file, message, onProgress) {
-  const b64 = await fileB64(file);
-  const blob = await ghXhr('POST', '/git/blobs', new Blob(['{"encoding":"base64","content":"', b64, '"}'], { type: 'application/json' }), onProgress);
-  const ref = await ghXhr('GET', '/git/ref/heads/' + encodeURIComponent(gh.branch).replace(/%2F/g, '/'));
-  const commit = await ghXhr('GET', '/git/commits/' + ref.object.sha);
-  const tree = await ghXhr('POST', '/git/trees', JSON.stringify({ base_tree: commit.tree.sha, tree: [{ path: ghPath(p), mode: '100644', type: 'blob', sha: blob.sha }] }));
-  const nc = await ghXhr('POST', '/git/commits', JSON.stringify({ message, tree: tree.sha, parents: [ref.object.sha] }));
-  await ghXhr('PATCH', '/git/refs/heads/' + encodeURIComponent(gh.branch).replace(/%2F/g, '/'), JSON.stringify({ sha: nc.sha }));
-}
-async function ghDelete(p, message) {
-  const old = await ghGet(p); if (!old) return;
-  await ghReq('DELETE', '/contents/' + encPath(ghPath(p)), { message, sha: old.sha, branch: gh.branch });
-}
-const textB64 = t => btoa(unescape(encodeURIComponent(t)));
-const b64Text = b => decodeURIComponent(escape(atob(b.replace(/\s/g, ''))));
-function fileB64(file) {
-  return new Promise((res, rej) => { const r = new FileReader();
-    r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('Kon bestand niet lezen')); r.readAsDataURL(file); });
-}
-
-async function loadFromGitHub() {
-  const f = await ghGet('planning.js');
-  if (!f) return TB.norm();
-  let t = b64Text(f.content || '');
-  t = t.replace(/\/\*[\s\S]*?\*\//, '').replace(/^\s*window\.TB_PLANNING\s*=\s*/, '').replace(/;\s*$/, '');
-  return TB.norm(JSON.parse(t));
-}
-
-// Zoek zelf uit welke repository bij deze website hoort
-async function findRepo() {
-  const r = await fetch('https://api.github.com/user/repos?per_page=100&sort=pushed', { cache: 'no-store',
-    headers: { Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json' } });
-  if (!r.ok) throw new Error(ghFout(r.status));
-  const repos = (await r.json()).filter(x => !x.permissions || x.permissions.push);
-  if (!repos.length) throw new Error('Dit token heeft geen schrijftoegang tot een repository. Zet "Contents" op "Read and write" en kies je website.');
-  const host = location.hostname.replace(/^www\./, '').toLowerCase();
-  let match = repos.length === 1 ? repos[0] : null;
-  for (const x of repos) {
-    if (match) break;
-    if (x.name.toLowerCase().includes(host.split('.')[0])) { match = x; break; }
-    gh.owner = x.owner.login; gh.repo = x.name; gh.branch = x.default_branch; gh.map = '';
-    try { const c = await ghGet('CNAME'); if (c && b64Text(c.content).toLowerCase().includes(host)) match = x; } catch (e) {}
-  }
-  if (!match) return false;
-  gh.owner = match.owner.login; gh.repo = match.name; gh.branch = match.default_branch || 'main';
-  for (const m of ['', 'docs']) { gh.map = m; try { if (await ghGet('TB-Music-radio.html')) return true; } catch (e) {} }
-  gh.map = ''; return true;
-}
-
-let afterSetup = null;
-function askToken(then) {
-  afterSetup = then;
-  $('gToken').value = gh.token || ''; $('gErr').textContent = '';
-  $('setup').hidden = false;
-}
-$('instBtn').onclick = () => askToken(null);
-$('gCancel').onclick = () => { $('setup').hidden = true; };
-$('gConnect').onclick = async () => {
-  const btn = $('gConnect'); $('gErr').textContent = '';
-  const token = $('gToken').value.trim();
-  if (!token) { $('gErr').textContent = 'Plak eerst je token.'; return; }
-  btn.disabled = true; btn.textContent = 'Bezig…';
-  const prev = gh; gh = { token };
-  try {
-    let ok = false;
-    if (!$('gExtra').hidden && $('gOwner').value.trim() && $('gRepo').value.trim()) {
-      gh.owner = $('gOwner').value.trim(); gh.repo = $('gRepo').value.trim().replace(/\.git$/, '');
-      const info = await ghReq('GET', ''); gh.branch = info.default_branch || 'main'; gh.map = '';
-      for (const m of ['', 'docs']) { gh.map = m; if (await ghGet('TB-Music-radio.html')) break; gh.map = ''; }
-      ok = true;
-    } else ok = await findRepo();
-    if (!ok) { $('gExtra').hidden = false; throw new Error('Ik kon je website-repository niet vinden. Vul hieronder je gebruikersnaam en de naam van de repository in.'); }
-    try { localStorage.setItem(GH_KEY, JSON.stringify(gh)); } catch (e) {}
-    $('setup').hidden = true;
-    toast('Gekoppeld aan GitHub ✓');
-    if (afterSetup) { const f = afterSetup; afterSetup = null; f(); }
-  } catch (e) { if (!gh.owner) gh = prev; $('gErr').textContent = e.message; }
-  btn.disabled = false; btn.textContent = 'Opslaan en publiceren';
-};
-
-async function measureTrack(t) {
-  const urls = t.parts ? Array.from({ length: t.parts }, (_, k) => t.file + '.p' + k) : [t.file];
-  const blobs = [];
-  for (const u of urls) { const r = await fetch(u + '?m=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return 0; blobs.push(await r.blob()); }
-  const f = new File(blobs, t.name || t.file.replace(/^.*\//, '').replace(/\.p\d+$/, ''));
-  return { duration: (await mp3Exact(f)) || (await getDuration(f)), tags: await readTags(f) };
-}
-
-async function init() {
-  try { data = gh.token && gh.repo ? await loadFromGitHub() : await TB.loadSchedule(); }
-  catch (e) { try { data = await TB.loadSchedule(); } catch (e2) { data = TB.norm(); } }
-  render();
-  if (data.library.some(t => !t.exact || !t.tagged)) { markDirty(); toast('Nummers worden gecontroleerd bij Publiceren'); }
-}
-
-/* ---------- Publiceren ---------- */
-const pending = new Map();   // nieuwe muziek die bij Publiceren wordt geüpload
-const toDelete = new Set();  // bestanden die bij Publiceren van GitHub gaan
-function markDirty() { dirty = true; $('publish').classList.add('dirty'); $('publish').textContent = '📡 Publiceren (wijzigingen)'; }
-async function publish() {
-  if (!gh.token || !gh.repo) return askToken(publish);
-  const btn = $('publish'); btn.disabled = true;
-  try {
-    let i = 0; const total = pending.size;
-    for (const [id, f] of [...pending]) {
-      i++;
-      const t = data.library.find(x => x.id === id);
-      if (!t) { pending.delete(id); continue; }
-      btn.textContent = `Muziek uploaden ${i}/${total}…`;
-      if (t.parts) {
-        for (let k = 0; k < t.parts; k++) {
-          await ghPut(t.file + '.p' + k, await fileB64(f.slice(k * CHUNK, (k + 1) * CHUNK)), 'T.B Music: ' + f.name + ' deel ' + (k + 1),
-            p => { btn.textContent = `Muziek uploaden ${i}/${total} · deel ${k + 1}/${t.parts} (${Math.round(p * 100)}%)`; });
-        }
-      } else {
-        const prog = p => { btn.textContent = `Muziek uploaden ${i}/${total} (${Math.round(p * 100)}%)`; };
-        if (f.size > 8 * 1048576) await ghPutBig(t.file, f, 'T.B Music: ' + f.name, prog);
-        else await ghPut(t.file, await fileB64(f), 'T.B Music: ' + f.name, prog);
-      }
-      pending.delete(id);
-    }
-    for (const file of [...toDelete]) { btn.textContent = 'Opruimen…'; try { await ghDelete(file, 'T.B Music: verwijderd'); } catch (e) {} toDelete.delete(file); }
-    const need = data.library.filter(t => (!t.exact || !t.tagged) && !pending.has(t.id)); let q = 0;
-    for (const t of need) {
-      q++; btn.textContent = `Nummers controleren ${q}/${need.length}…`;
-      try {
-        const m = await measureTrack(t);
-        if (m && m.duration > 0) { t.duration = Math.round(m.duration * 1000) / 1000; t.exact = true; }
-        if (m && !t.radioTitle && m.tags.title) { t.radioTitle = m.tags.title; t.radioArtist = m.tags.artist || ''; }
-        if (m) t.tagged = true;
-      } catch (e) {}
-    }
-    btn.textContent = 'Publiceren…';
-    const txt = '/* T.B Music planning - gepubliceerd ' + new Date().toLocaleString('nl-NL') + ' */\nwindow.TB_PLANNING = ' + JSON.stringify(data, null, 1) + ';\n';
-    await ghPut('planning.js', textB64(txt), 'T.B Music: planning gepubliceerd');
-    dirty = false; btn.classList.remove('dirty'); btn.textContent = '✓ Gepubliceerd';
-    toast('Gepubliceerd! Binnen 1-2 minuten speelt het op T.B Music');
-    setTimeout(() => { if (!dirty) btn.textContent = '📡 Publiceren'; }, 3000);
-  } catch (e) {
-    btn.textContent = '📡 Publiceren (wijzigingen)'; toast('Publiceren mislukt: ' + e.message, false);
-    if (/token/i.test(e.message)) askToken(publish);
-  }
-  btn.disabled = false;
-}
-$('publish').onclick = publish;
-window.addEventListener('beforeunload', e => { if (dirty || pending.size) { e.preventDefault(); e.returnValue = ''; } });
-
-/* ---------- Uploaden ---------- */
-const drop = $('drop');
-['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
-['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
-$('files').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
-
-/* ---------- Titel en artiest uit het bestand lezen ---------- */
-function decText(bytes, enc) {
-  try {
-    if (enc === 1) { return new TextDecoder(bytes[0] === 0xFE && bytes[1] === 0xFF ? 'utf-16be' : 'utf-16le').decode(bytes).replace(/^﻿/, ''); }
-    if (enc === 2) return new TextDecoder('utf-16be').decode(bytes);
-    if (enc === 3) return new TextDecoder('utf-8').decode(bytes);
-    return new TextDecoder('iso-8859-1').decode(bytes);
-  } catch (e) { return ''; }
-}
-async function readTags(file) {
-  const out = { title: '', artist: '' };
-  try {
-    const b = new Uint8Array(await file.slice(0, 600000).arrayBuffer());
-    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {                 // ID3v2 (mp3)
-      const ver = b[3], size = ((b[6] & 127) << 21) | ((b[7] & 127) << 14) | ((b[8] & 127) << 7) | (b[9] & 127);
-      let p = 10; const end = Math.min(10 + size, b.length);
-      while (p + 10 < end) {
-        const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]); if (!/^[A-Z0-9]{4}$/.test(id)) break;
-        const fs = ver === 4 ? ((b[p + 4] & 127) << 21) | ((b[p + 5] & 127) << 14) | ((b[p + 6] & 127) << 7) | (b[p + 7] & 127)
-                             : (b[p + 4] * 16777216) + (b[p + 5] << 16) + (b[p + 6] << 8) + b[p + 7];
-        if (!fs || p + 10 + fs > b.length) break;
-        if (id === 'TIT2' || id === 'TPE1') {
-          const t = decText(b.slice(p + 11, p + 10 + fs), b[p + 10]).replace(/\0/g, ' ').trim();
-          if (id === 'TIT2') out.title = t; else out.artist = t;
-        }
-        p += 10 + fs;
-      }
-    } else {                                                                   // ID3v1 (einde van mp3)
-      const t = new Uint8Array(await file.slice(Math.max(0, file.size - 128)).arrayBuffer());
-      if (t.length === 128 && t[0] === 0x54 && t[1] === 0x41 && t[2] === 0x47) {
-        out.title = decText(t.slice(3, 33), 0).replace(/\0/g, '').trim(); out.artist = decText(t.slice(33, 63), 0).replace(/\0/g, '').trim();
-      }
-    }
-    if (!out.title && /\.(m4a|aac|mp4)$/i.test(file.name)) {                    // m4a: ©nam / ©ART
-      const txt = new TextDecoder('latin1').decode(b);
-      const grab = tag => { const i = txt.indexOf(tag); if (i < 0) return ''; const d = txt.indexOf('data', i); if (d < 0 || d - i > 12) return '';
-        const len = ((b[i - 4] << 24) | (b[i - 3] << 16) | (b[i - 2] << 8) | b[i - 1]) - 16; return len > 0 && len < 300 ? new TextDecoder('utf-8').decode(b.slice(d + 12, d + 12 + len)).trim() : ''; };
-      out.title = grab('\xA9nam'); out.artist = grab('\xA9ART');
-    }
-  } catch (e) {}
-  if (!out.title) {                                                            // bestandsnaam "Artiest - Titel"
-    const n = file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
-    const m = n.match(/^(.+?)\s+-\s+(.+)$/);
-    if (m) { out.artist = out.artist || m[1].trim(); out.title = m[2].trim(); }
-  }
-  return out;
-}
-
-/* ---------- Exacte lengte van mp3 (de browser schat die bij VBR vaak verkeerd) ---------- */
-async function mp3Exact(file) {
-  try {
-    if (!/\.mp3$/i.test(file.name) || file.size > 400 * 1048576) return 0;
-    const b = new Uint8Array(await file.arrayBuffer());
-    let p = 0;
-    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) p = 10 + (((b[6] & 127) << 21) | ((b[7] & 127) << 14) | ((b[8] & 127) << 7) | (b[9] & 127));
-    const BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
-    const SR = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
-    let secs = 0, frames = 0;
-    while (p + 4 < b.length) {
-      if (b[p] !== 0xFF || (b[p + 1] & 0xE0) !== 0xE0) { p++; continue; }
-      const ver = (b[p + 1] >> 3) & 3, layer = (b[p + 1] >> 1) & 3, bi = b[p + 2] >> 4, si = (b[p + 2] >> 2) & 3, pad = (b[p + 2] >> 1) & 1;
-      if (ver === 1 || layer !== 1 || bi === 0 || bi === 15 || si === 3) { p++; continue; }
-      const sr = SR[ver][si], br = (ver === 3 ? BR1 : BR2)[bi] * 1000;
-      const len = ver === 3 ? Math.floor(144 * br / sr) + pad : Math.floor(72 * br / sr) + pad;
-      secs += (ver === 3 ? 1152 : 576) / sr; frames++; p += len;
-    }
-    return frames > 20 ? secs : 0;
-  } catch (e) { return 0; }
-}
-
-function getDuration(file) {
-  return new Promise(res => {
-    const a = new Audio(); const url = URL.createObjectURL(file);
-    a.preload = 'metadata';
-    a.onloadedmetadata = () => { const d = a.duration; URL.revokeObjectURL(url); res(isFinite(d) ? d : 0); };
-    a.onerror = () => { URL.revokeObjectURL(url); res(0); };
-    a.src = url;
-  });
-}
-
-const SEG_MAX = 20 * 1048576, SEG_TARGET = 18 * 1048576;
-/* mp3 netjes in stukken knippen op frame-grenzen; elk stuk is een eigen bestand met exacte lengte */
-async function mp3Split(file, target) {
-  target = target || SEG_TARGET;
-  try {
-    const b = new Uint8Array(await file.arrayBuffer());
-    let p = 0;
-    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) p = 10 + (((b[6] & 127) << 21) | ((b[7] & 127) << 14) | ((b[8] & 127) << 7) | (b[9] & 127));
-    const BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
-    const SR = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
-    const segs = []; let segStart = p, segSecs = 0, firstFrame = true;
-    while (p + 4 < b.length) {
-      if (b[p] !== 0xFF || (b[p + 1] & 0xE0) !== 0xE0) { p++; continue; }
-      const ver = (b[p + 1] >> 3) & 3, layer = (b[p + 1] >> 1) & 3, bi = b[p + 2] >> 4, si = (b[p + 2] >> 2) & 3, pad = (b[p + 2] >> 1) & 1;
-      if (ver === 1 || layer !== 1 || bi === 0 || bi === 15 || si === 3) { p++; continue; }
-      const sr = SR[ver][si], br = (ver === 3 ? BR1 : BR2)[bi] * 1000;
-      const len = ver === 3 ? Math.floor(144 * br / sr) + pad : Math.floor(72 * br / sr) + pad;
-      if (p - segStart >= target && !firstFrame) {               // hier eindigt een stuk, op een framegrens
-        segs.push({ blob: file.slice(segStart, p), duration: segSecs }); segStart = p; segSecs = 0;
-      }
-      segSecs += (ver === 3 ? 1152 : 576) / sr; firstFrame = false; p += len;
-    }
-    if (segSecs > 0) segs.push({ blob: file.slice(segStart, Math.min(p, file.size)), duration: segSecs });
-    if (segs.length > 1 && segs[segs.length - 1].blob.size < 200000) { const l = segs.pop(); const pr = segs.pop(); segs.push({ blob: new Blob([pr.blob, l.blob]), duration: pr.duration + l.duration }); }
-    return segs;
-  } catch (e) { return null; }
-}
-const CHUNK = 20 * 1024 * 1024;
-
-/* ---------- Groot bestand automatisch verkleinen naar 128 kbps mp3 (alleen geluid, beeld valt weg) ---------- */
-const SHRINK_AT = 28 * 1048576;
-function loadLame() {
-  return new Promise((res, rej) => {
-    if (window.lamejs) return res();
-    const sc = document.createElement('script');
-    sc.src = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
-    sc.onload = () => window.lamejs ? res() : rej(new Error('encoder niet beschikbaar'));
-    sc.onerror = () => rej(new Error('kon de mp3-encoder niet laden (internet?)'));
-    document.head.appendChild(sc);
-  });
-}
-function decodeBuf(ab) {
-  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  const ctx = new OC(2, 44100, 44100);
-  return new Promise((res, rej) => { const r = ctx.decodeAudioData(ab, res, rej); if (r && r.then) r.then(res, rej); });
-}
-async function shrinkAudio(file, onProgress) {
-  await loadLame();
-  let pieces;
-  if (/\.mp3$/i.test(file.name)) {
-    const segs = await mp3Split(file, 3 * 1048576);
-    pieces = segs && segs.length ? segs.map(x => x.blob) : [file];
-  } else pieces = [file];
-  const enc = new lamejs.Mp3Encoder(2, 44100, 128), out = [];
-  const toI16 = a => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) { const v = Math.max(-1, Math.min(1, a[i])); o[i] = v < 0 ? v * 32768 : v * 32767; } return o; };
-  for (let n = 0; n < pieces.length; n++) {
-    const buf = await decodeBuf(await pieces[n].arrayBuffer());
-    const L = toI16(buf.getChannelData(0)), R = buf.numberOfChannels > 1 ? toI16(buf.getChannelData(1)) : L;
-    for (let i = 0; i < L.length; i += 1152) {
-      const d = enc.encodeBuffer(L.subarray(i, i + 1152), R.subarray(i, i + 1152));
-      if (d.length) out.push(new Uint8Array(d));
-    }
-    onProgress && onProgress((n + 1) / pieces.length);
-    await new Promise(r => setTimeout(r, 0));
-  }
-  const end = enc.flush(); if (end.length) out.push(new Uint8Array(end));
-  return new File(out, file.name.replace(/\.[^.]+$/, '') + '.mp3', { type: 'audio/mpeg' });
-} // grotere bestanden gaan in stukken van 20 MB naar GitHub (betrouwbaarder)
-async function handleFiles(list) {
-  const dag = $('uploadDay').value;
-  const doel = dag === 'alle' ? TB.DAYS : dag === 'today' ? [TB.current(data).todayKey] : dag ? [dag] : [];
-  let nieuw = 0;
-  for (let f of [...list]) {
-    const row = document.createElement('div'); row.className = 'up';
-    row.innerHTML = `<span class="name">${TB.esc(f.name)}</span><progress max="100" value="0"></progress><span class="st muted">lengte bepalen…</span>`;
-    $('uploads').prepend(row);
-    const st = row.querySelector('.st'), pr = row.querySelector('progress');
-    const fail = msg => { st.textContent = '✕ ' + msg; st.style.color = 'var(--accent2)'; };
-    let tg0 = null;
-    if (f.size > SHRINK_AT) {                         // te groot voor GitHub: verkleinen naar 128 kbps, alleen het geluid
-      st.textContent = 'verkleinen naar 128 kbps…'; tg0 = await readTags(f);
-      const mb = Math.round(f.size / 1048576);
-      try { f = await shrinkAudio(f, p => { pr.value = Math.round(p * 100); st.textContent = 'verkleinen… ' + Math.round(p * 100) + '%'; }); }
-      catch (e) { fail('verkleinen mislukt: ' + (e && e.message || e)); continue; }
-      pr.value = 0; st.textContent = 'verkleind van ' + mb + ' naar ' + Math.round(f.size / 1048576) + ' MB · lengte bepalen…';
-    }
-    let duration = await getDuration(f);
-    if (!duration) { fail('kan dit bestand niet lezen'); continue; }
-    const exactMp3 = await mp3Exact(f);
-    duration = exactMp3 || duration;
-    const exact = /\.mp3$/i.test(f.name) ? !!exactMp3 : true;
-    const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
-    const id = Math.random().toString(36).slice(2, 10);
-    const tg = tg0 || await readTags(f);
-    data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, exact, tagged: true, duration: Math.round(duration * 1000) / 1000 });
-    if (f.size > 95 * 1048576) data.library[data.library.length - 1].parts = Math.ceil(f.size / CHUNK);   // alleen enorme bestanden (>95 MB) in delen
-    pending.set(id, f);
-    doel.forEach(k => data.days[k].push(id)); nieuw++;
-    pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren'; st.style.color = 'var(--ok)';
-    markDirty(); render();
-  }
-  if (nieuw) toast('Toegevoegd ✓ Tik rechtsboven op Publiceren');
-}
-
-function scheduleSave() { markDirty(); render(); }
-
-/* ---------- Weergave ---------- */
-function render() {
-  const lib = new Map(data.library.map(t => [t.id, t]));
-  const live = TB.current(data);
-
-  // Nu live
-  $('nowbox').innerHTML = live.track
-    ? `<span class="dot"></span> Nu live: <b>${TB.esc(live.track.title)}</b> (${TB.DAY_NAMES[live.dayKey]})`
-    : '<span class="muted">Nu niets in de lucht</span>';
-
-  // Week
-  $('week').innerHTML = TB.DAYS.map(k => {
-    const ids = data.days[k];
-    const total = ids.reduce((a, id) => a + (lib.get(id)?.duration || 0), 0);
-    const items = ids.map((id, i) => {
-      const t = lib.get(id); if (!t) return '';
-      const isLive = live.track && live.dayKey === k && live.index === i;
-      return `<li draggable="true" data-day="${k}" data-i="${i}" class="${isLive ? 'live' : ''}">
-        <div class="row1"><span class="num">${i + 1}</span><span class="tt">${TB.esc(t.title)}</span></div>
-        <div class="row2">${TB.fmtTime(t.duration)}${isLive ? ' · LIVE' : ''}
-          <span><button class="icon" data-act="up" ${i === 0 ? 'disabled' : ''}>▲</button><button class="icon" data-act="down" ${i === ids.length - 1 ? 'disabled' : ''}>▼</button><button class="icon danger" data-act="rm">✕</button></span>
-        </div></li>`;
-    }).join('');
-    const options = data.library.map(t => `<option value="${t.id}">${TB.esc(t.title)} (${TB.fmtTime(t.duration)})</option>`).join('');
-    return `<div class="day ${k === live.todayKey ? 'today' : ''}" data-day="${k}">
-      <h3><span>${TB.DAY_NAMES[k]}${k === live.todayKey ? '<span class="badge">VANDAAG</span>' : ''}</span><small>${ids.length} · ${TB.fmtTime(total)}</small></h3>
-      <ol data-day="${k}">${items || '<div class="empty">Sleep of kies hieronder<br>een nummer</div>'}</ol>
-      <select data-add="${k}"><option value="">+ Nummer toevoegen…</option>${options}</select>
-      <button class="copy" data-copy="${k}">Kopieer naar andere dag…</button>
-    </div>`;
-  }).join('');
-
-  // Bibliotheek
-  const q = $('search').value.toLowerCase();
-  const rows = data.library.filter(t => t.title.toLowerCase().includes(q));
-  $('libcount').textContent = data.library.length + ' bestanden';
-  $('lib').innerHTML = rows.length ? rows.map(t => `<tr>
-      <td class="t">${TB.esc(t.title)}<div class="muted" style="font-size:11px">Radio: ${TB.esc(t.radioTitle ? (t.radioArtist ? t.radioArtist + ' - ' : '') + t.radioTitle : 'T.B Music')}</div></td><td class="muted">${TB.fmtTime(t.duration)}</td>
-      <td><div class="acts">${TB.DAYS.map(k => `<button class="daybtn" data-addto="${k}" data-id="${t.id}" title="Toevoegen aan ${TB.DAY_NAMES[k]}">${k}</button>`).join('')}
-        <button class="daybtn" data-alldays="${t.id}" title="Toevoegen aan alle dagen">alle</button>
-        <button class="daybtn" data-rename="${t.id}">✎</button>
-        <button class="daybtn danger" data-del="${t.id}">🗑</button></div></td></tr>`).join('')
-    : '<tr><td colspan="3" class="muted" style="padding:16px;text-align:center">Nog geen muziek. Sleep hierboven je muziek erin.</td></tr>';
-}
-
-$('search').oninput = render;
-
-/* ---------- Acties ---------- */
-document.addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const li = b.closest('li[data-day]');
-  if (li && b.dataset.act) {
-    const k = li.dataset.day, i = +li.dataset.i, arr = data.days[k];
-    if (b.dataset.act === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
-    if (b.dataset.act === 'down' && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
-    if (b.dataset.act === 'rm') arr.splice(i, 1);
-    return scheduleSave();
-  }
-  if (b.dataset.addto) { data.days[b.dataset.addto].push(b.dataset.id); toast('Toegevoegd aan ' + TB.DAY_NAMES[b.dataset.addto]); return scheduleSave(); }
-  if (b.dataset.alldays) { TB.DAYS.forEach(k => data.days[k].push(b.dataset.alldays)); toast('Toegevoegd aan alle dagen'); return scheduleSave(); }
-  if (b.dataset.copy) {
-    const from = b.dataset.copy;
-    const to = prompt('Naar welke dag kopiëren? Typ: ma, di, wo, do, vr, za, zo of "alle"\n(De lijst op die dag wordt vervangen.)');
-    if (!to) return;
-    const targets = to.trim().toLowerCase() === 'alle' ? TB.DAYS.filter(k => k !== from) : [to.trim().toLowerCase().slice(0, 2)];
-    if (!targets.every(k => TB.DAYS.includes(k))) return toast('Onbekende dag', false);
-    targets.forEach(k => data.days[k] = [...data.days[from]]);
-    return scheduleSave();
-  }
-  if (b.dataset.rename) {
-    const t = data.library.find(x => x.id === b.dataset.rename);
-    const nu = prompt('Zo staat het op de radio (Artiest - Titel).\nLaat leeg om alleen "T.B Music" te tonen:', t.radioTitle ? (t.radioArtist ? t.radioArtist + ' - ' : '') + t.radioTitle : '');
-    if (nu === null) return;
-    const m = nu.match(/^(.+?)\s+-\s+(.+)$/);
-    t.radioArtist = m ? m[1].trim() : ''; t.radioTitle = m ? m[2].trim() : nu.trim();
-    return scheduleSave();
-  }
-  if (b.dataset.del) {
-    const t = data.library.find(x => x.id === b.dataset.del);
-    if (!confirm(`"${t.title}" verwijderen? Het wordt ook uit alle dagen gehaald.`)) return;
-    data.library = data.library.filter(x => x.id !== t.id);
-    TB.DAYS.forEach(k => data.days[k] = data.days[k].filter(x => x !== t.id));
-    if (pending.has(t.id)) pending.delete(t.id); else if (t.parts) { for (let k = 0; k < t.parts; k++) toDelete.add(t.file + '.p' + k); } else toDelete.add(t.file);
-    toast('Verwijderd. Tik op Publiceren');
-    return scheduleSave();
-  }
-});
-
-document.addEventListener('change', e => {
-  const k = e.target.dataset.add;
-  if (k && e.target.value) { data.days[k].push(e.target.value); scheduleSave(); }
-});
-
-/* ---------- Slepen (ook tussen dagen) ---------- */
-document.addEventListener('dragstart', e => {
-  const li = e.target.closest('li[data-day]'); if (!li) return;
-  dragInfo = { day: li.dataset.day, i: +li.dataset.i };
-  li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move';
-});
-document.addEventListener('dragend', () => document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')));
-document.addEventListener('dragover', e => { if (dragInfo && e.target.closest('.day')) e.preventDefault(); });
-document.addEventListener('drop', e => {
-  const dayEl = e.target.closest('.day'); if (!dragInfo || !dayEl) return;
-  e.preventDefault();
-  const toDay = dayEl.dataset.day;
-  const overLi = e.target.closest('li[data-day]');
-  let toIndex = overLi ? +overLi.dataset.i : data.days[toDay].length;
-  if (overLi) { const r = overLi.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) toIndex++; }
-  const [id] = data.days[dragInfo.day].splice(dragInfo.i, 1);
-  if (dragInfo.day === toDay && dragInfo.i < toIndex) toIndex--;
-  data.days[toDay].splice(toIndex, 0, id);
-  dragInfo = null;
-  scheduleSave();
-});
-
-setInterval(() => { if (data && !dragInfo && document.activeElement.tagName !== 'SELECT') render(); }, 15000); // "Nu live" bijwerken
-init();
 </script>
 </body>
 </html>
