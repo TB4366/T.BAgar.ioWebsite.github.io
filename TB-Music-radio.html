@@ -644,8 +644,20 @@
     if (v) { addCls(root, 'tv-mode'); addCls(root, 'tv-manual'); wake(); }
     else { delCls(root, 'tv-mode'); delCls(root, 'tv-manual'); }
   }
-  $('tvBtn').onclick = function () { setTvView(true); };
-  $('tvExit').onclick = function () { setTvView(false); };
+  /* echt schermvullend: verbergt de tijd/batterij-balk van de iPad (kan alleen na een tik) */
+  function goFull(v) {
+    try {
+      if (v) {
+        var el = root, fn = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+        if (fn) { var r = fn.call(el); if (r && r.catch) r.catch(function () {}); }
+      } else {
+        var ex = doc.exitFullscreen || doc.webkitExitFullscreen || doc.webkitCancelFullScreen || doc.mozCancelFullScreen || doc.msExitFullscreen;
+        if ((doc.fullscreenElement || doc.webkitFullscreenElement) && ex) { var r2 = ex.call(doc); if (r2 && r2.catch) r2.catch(function () {}); }
+      }
+    } catch (e) {}
+  }
+  $('tvBtn').onclick = function () { goFull(true); setTvView(true); };
+  $('tvExit').onclick = function () { goFull(false); setTvView(false); };
   {
     var evs = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel', 'click'];
     for (var ei = 0; ei < evs.length; ei++) doc.addEventListener(evs[ei], function () { wake(); }, true);
