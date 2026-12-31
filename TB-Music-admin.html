@@ -313,6 +313,30 @@ async function ghPut(p, base64, message, onProgress) {
     x.send(body);
   });
 }
+/* Grote bestanden: via de Git-blob-API (de gewone bestands-API weigert alles boven ~30 MB) */
+function ghXhr(method, apiPath, body, onProgress) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open(method, ghUrl(apiPath));
+    x.setRequestHeader('Authorization', 'Bearer ' + gh.token);
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    x.setRequestHeader('Content-Type', 'application/json');
+    if (onProgress && x.upload) x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+      x.status < 300 ? res(j) : rej(new Error(ghFout(x.status, j.message) + ' [GitHub code ' + x.status + ']')); };
+    x.onerror = () => rej(new Error('Uploaden afgebroken zonder antwoord van GitHub. Slechte verbinding, of het bestand is te groot voor het geheugen van dit apparaat.'));
+    x.send(body);
+  });
+}
+async function ghPutBig(p, file, message, onProgress) {
+  const b64 = await fileB64(file);
+  const blob = await ghXhr('POST', '/git/blobs', new Blob(['{"encoding":"base64","content":"', b64, '"}'], { type: 'application/json' }), onProgress);
+  const ref = await ghXhr('GET', '/git/ref/heads/' + encodeURIComponent(gh.branch).replace(/%2F/g, '/'));
+  const commit = await ghXhr('GET', '/git/commits/' + ref.object.sha);
+  const tree = await ghXhr('POST', '/git/trees', JSON.stringify({ base_tree: commit.tree.sha, tree: [{ path: ghPath(p), mode: '100644', type: 'blob', sha: blob.sha }] }));
+  const nc = await ghXhr('POST', '/git/commits', JSON.stringify({ message, tree: tree.sha, parents: [ref.object.sha] }));
+  await ghXhr('PATCH', '/git/refs/heads/' + encodeURIComponent(gh.branch).replace(/%2F/g, '/'), JSON.stringify({ sha: nc.sha }));
+}
 async function ghDelete(p, message) {
   const old = await ghGet(p); if (!old) return;
   await ghReq('DELETE', '/contents/' + encPath(ghPath(p)), { message, sha: old.sha, branch: gh.branch });
@@ -419,8 +443,9 @@ async function publish() {
             p => { btn.textContent = `Muziek uploaden ${i}/${total} · deel ${k + 1}/${t.parts} (${Math.round(p * 100)}%)`; });
         }
       } else {
-        await ghPut(t.file, await fileB64(f), 'T.B Music: ' + f.name,
-          p => { btn.textContent = `Muziek uploaden ${i}/${total} (${Math.round(p * 100)}%)`; });
+        const prog = p => { btn.textContent = `Muziek uploaden ${i}/${total} (${Math.round(p * 100)}%)`; };
+        if (f.size > 8 * 1048576) await ghPutBig(t.file, f, 'T.B Music: ' + f.name, prog);
+        else await ghPut(t.file, await fileB64(f), 'T.B Music: ' + f.name, prog);
       }
       pending.delete(id);
     }
@@ -578,28 +603,12 @@ async function handleFiles(list) {
     if (!duration) { fail('kan dit bestand niet lezen'); continue; }
     const exactMp3 = await mp3Exact(f);
     duration = exactMp3 || duration;
-    if (exactMp3 && f.size > SEG_MAX) {            // groot mp3: knip netjes tussen twee mp3-frames in losse, gewoon afspeelbare stukken
-      const tg0 = await readTags(f);
-      const segs = await mp3Split(f);
-      if (segs && segs.length > 1) {
-        segs.forEach((sg, n) => {
-          const sid = Math.random().toString(36).slice(2, 10);
-          const nm = f.name.replace(/\.[^.]+$/, '') + ' (deel ' + (n + 1) + ' van ' + segs.length + ')';
-          data.library.push({ id: sid, file: 'muziek/' + sid + '.mp3', name: nm + '.mp3', title: nm, radioTitle: tg0.title, radioArtist: tg0.artist, exact: true, tagged: true, duration: Math.round(sg.duration * 1000) / 1000 });
-          pending.set(sid, new File([sg.blob], nm + '.mp3', { type: 'audio/mpeg' }));
-          doel.forEach(k => data.days[k].push(sid));
-        });
-        nieuw++; pr.value = 100;
-        st.textContent = '✓ ' + TB.fmtTime(duration) + ' · in ' + segs.length + ' delen gezet (spelen achter elkaar) · klaar om te publiceren'; st.style.color = 'var(--ok)';
-        markDirty(); render(); continue;
-      }
-    }
     const exact = /\.mp3$/i.test(f.name) ? !!exactMp3 : true;
     const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
     const id = Math.random().toString(36).slice(2, 10);
     const tg = await readTags(f);
     data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, exact, tagged: true, duration: Math.round(duration * 1000) / 1000 });
-    if (f.size > CHUNK) data.library[data.library.length - 1].parts = Math.ceil(f.size / CHUNK);
+    if (f.size > 95 * 1048576) data.library[data.library.length - 1].parts = Math.ceil(f.size / CHUNK);   // alleen enorme bestanden (>95 MB) in delen
     pending.set(id, f);
     doel.forEach(k => data.days[k].push(id)); nieuw++;
     pr.value = 100; st.textContent = '✓ ' + TB.fmtTime(duration) + ' · klaar om te publiceren'; st.style.color = 'var(--ok)';
