@@ -30,6 +30,11 @@
   .vol input { width:180px; }
   footer { text-align:center; color:#9a9ab0; font-size:12px; margin-top:40px; }
 
+  .tvbtn, .tvexit { font-family:inherit; font-weight:600; font-size:14px; color:#cfd6e4; background:#22222f; border:1px solid #2f2f44; border-radius:12px; padding:10px 16px; cursor:pointer; margin-top:22px; }
+  .tvexit { display:none; }
+  .tv-mode .tvexit { display:none; }
+  .tv-manual .tvexit { display:block; position:fixed; top:22px; left:20px; margin:0; z-index:25; transition:opacity 1.2s ease; background:rgba(34,34,47,.8); }
+  .tv-mode.ui-hidden .tvexit, .tv-mode.ui-hidden .power { opacity:0; pointer-events:none; }
   /* ---------- TV-modus ---------- */
   #tvStage { display:none; }
   .tv-mode, .tv-mode body { background:#000; }
@@ -74,9 +79,11 @@
     <div class="state" id="state">Druk op de knop om live te luisteren</div>
     <div class="title" id="title">T.B Music</div>
     <div class="meta" id="meta">&nbsp;</div>
+    <button class="tvbtn" id="tvBtn" type="button">📺 TV view</button>
     <div class="vol">🔈 <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"> 🔊</div>
   </section>
   <footer>© T.B Music</footer>
+  <button class="tvexit" id="tvExit" type="button">✕ Exit TV view</button>
 </div>
 
 <div id="tvStage">
@@ -595,6 +602,7 @@
   });
 
   /* ---------- tv: knop + titel vervagen na 5 s, daarna schermbeveiliging ---------- */
+  var tvView = isTV, noClock = !isTV;
   var idleTimer = null, sceneTimers = [];
   var sBrand = $('sceneBrand'), sClock = $('sceneClock');
   function clearScenes() { for (var i = 0; i < sceneTimers.length; i++) clearTimeout(sceneTimers[i]); sceneTimers = []; }
@@ -610,6 +618,7 @@
     later(function () {
       delCls(sBrand, 'show');
       later(function () {
+        if (noClock) { later(cycle, 0); return; }
         updateClock(); addCls(sClock, 'show');
         later(function () {
           delCls(sClock, 'show');
@@ -619,7 +628,7 @@
     }, 5000);
   }
   function wake() {
-    if (!isTV) return;
+    if (!tvView) return;
     clearTimeout(idleTimer); clearScenes();
     delCls(root, 'saver'); delCls(root, 'ui-hidden');
     delCls(sBrand, 'show'); delCls(sClock, 'show');
@@ -628,14 +637,23 @@
       later(function () { if (on) { addCls(root, 'saver'); cycle(); } }, 800);
     }, 5000);
   }
-  if (isTV) {
+  function setTvView(v) {
+    tvView = v;
+    clearTimeout(idleTimer); clearScenes();
+    delCls(root, 'saver'); delCls(root, 'ui-hidden'); delCls(sBrand, 'show'); delCls(sClock, 'show');
+    if (v) { addCls(root, 'tv-mode'); addCls(root, 'tv-manual'); wake(); }
+    else { delCls(root, 'tv-mode'); delCls(root, 'tv-manual'); }
+  }
+  $('tvBtn').onclick = function () { setTvView(true); };
+  $('tvExit').onclick = function () { setTvView(false); };
+  {
     var evs = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel', 'click'];
     for (var ei = 0; ei < evs.length; ei++) doc.addEventListener(evs[ei], function () { wake(); }, true);
     doc.addEventListener('keydown', function (e) {
       var k = e.keyCode;
-      if ((k === 13 || k === 415) && e.target !== $('power') && !on) { powerOn(); wake(); }
+      if (isTV && (k === 13 || k === 415) && e.target !== $('power') && !on) { powerOn(); wake(); }
     }, false);
-    setTimeout(function () { try { $('power').focus(); } catch (e) {} }, 300);
+    if (isTV) setTimeout(function () { try { $('power').focus(); } catch (e) {} }, 300);
   }
 
   /* ---------- start ---------- */
