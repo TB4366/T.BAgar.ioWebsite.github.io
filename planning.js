@@ -1,4 +1,4 @@
-/* T.B Music planning - gepubliceerd 29-12-2026, 20:05:51 */
+/* T.B Music planning - gepubliceerd 31-12-2026, 09:13:56 */
 window.TB_PLANNING = {
  "library": [
   {
@@ -132,6 +132,28 @@ window.TB_PLANNING = {
    "exact": true,
    "tagged": true,
    "duration": 143.256
+  },
+  {
+   "id": "1khosxlk",
+   "file": "muziek/1khosxlk.mp3",
+   "name": "copy_71642788-5ADD-4C0C-9176-D444365C12B3.mp3",
+   "title": "copy_71642788-5ADD-4C0C-9176-D444365C12B3",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 1558.883
+  },
+  {
+   "id": "tqa1ru89",
+   "file": "muziek/tqa1ru89.mp3",
+   "name": "copy_108BA390-287D-4E6C-9D85-C375C4FF2339.mp3",
+   "title": "copy_108BA390-287D-4E6C-9D85-C375C4FF2339",
+   "radioTitle": "",
+   "radioArtist": "MediaConvert",
+   "exact": true,
+   "tagged": true,
+   "duration": 1482.998
   }
  ],
  "days": {
@@ -165,7 +187,10 @@ window.TB_PLANNING = {
    "inq11ohh",
    "lrcwdyce"
   ],
-  "do": [],
+  "do": [
+   "1khosxlk",
+   "tqa1ru89"
+  ],
   "vr": [],
   "za": [],
   "zo": []
