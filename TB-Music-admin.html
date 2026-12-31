@@ -564,7 +564,8 @@ function getDuration(file) {
 
 const SEG_MAX = 20 * 1048576, SEG_TARGET = 18 * 1048576;
 /* mp3 netjes in stukken knippen op frame-grenzen; elk stuk is een eigen bestand met exacte lengte */
-async function mp3Split(file) {
+async function mp3Split(file, target) {
+  target = target || SEG_TARGET;
   try {
     const b = new Uint8Array(await file.arrayBuffer());
     let p = 0;
@@ -578,7 +579,7 @@ async function mp3Split(file) {
       if (ver === 1 || layer !== 1 || bi === 0 || bi === 15 || si === 3) { p++; continue; }
       const sr = SR[ver][si], br = (ver === 3 ? BR1 : BR2)[bi] * 1000;
       const len = ver === 3 ? Math.floor(144 * br / sr) + pad : Math.floor(72 * br / sr) + pad;
-      if (p - segStart >= SEG_TARGET && !firstFrame) {               // hier eindigt een stuk, op een framegrens
+      if (p - segStart >= target && !firstFrame) {               // hier eindigt een stuk, op een framegrens
         segs.push({ blob: file.slice(segStart, p), duration: segSecs }); segStart = p; segSecs = 0;
       }
       segSecs += (ver === 3 ? 1152 : 576) / sr; firstFrame = false; p += len;
@@ -588,17 +589,65 @@ async function mp3Split(file) {
     return segs;
   } catch (e) { return null; }
 }
-const CHUNK = 20 * 1024 * 1024; // grotere bestanden gaan in stukken van 20 MB naar GitHub (betrouwbaarder)
+const CHUNK = 20 * 1024 * 1024;
+
+/* ---------- Groot bestand automatisch verkleinen naar 128 kbps mp3 (alleen geluid, beeld valt weg) ---------- */
+const SHRINK_AT = 28 * 1048576;
+function loadLame() {
+  return new Promise((res, rej) => {
+    if (window.lamejs) return res();
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
+    sc.onload = () => window.lamejs ? res() : rej(new Error('encoder niet beschikbaar'));
+    sc.onerror = () => rej(new Error('kon de mp3-encoder niet laden (internet?)'));
+    document.head.appendChild(sc);
+  });
+}
+function decodeBuf(ab) {
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ctx = new OC(2, 44100, 44100);
+  return new Promise((res, rej) => { const r = ctx.decodeAudioData(ab, res, rej); if (r && r.then) r.then(res, rej); });
+}
+async function shrinkAudio(file, onProgress) {
+  await loadLame();
+  let pieces;
+  if (/\.mp3$/i.test(file.name)) {
+    const segs = await mp3Split(file, 3 * 1048576);
+    pieces = segs && segs.length ? segs.map(x => x.blob) : [file];
+  } else pieces = [file];
+  const enc = new lamejs.Mp3Encoder(2, 44100, 128), out = [];
+  const toI16 = a => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) { const v = Math.max(-1, Math.min(1, a[i])); o[i] = v < 0 ? v * 32768 : v * 32767; } return o; };
+  for (let n = 0; n < pieces.length; n++) {
+    const buf = await decodeBuf(await pieces[n].arrayBuffer());
+    const L = toI16(buf.getChannelData(0)), R = buf.numberOfChannels > 1 ? toI16(buf.getChannelData(1)) : L;
+    for (let i = 0; i < L.length; i += 1152) {
+      const d = enc.encodeBuffer(L.subarray(i, i + 1152), R.subarray(i, i + 1152));
+      if (d.length) out.push(new Uint8Array(d));
+    }
+    onProgress && onProgress((n + 1) / pieces.length);
+    await new Promise(r => setTimeout(r, 0));
+  }
+  const end = enc.flush(); if (end.length) out.push(new Uint8Array(end));
+  return new File(out, file.name.replace(/\.[^.]+$/, '') + '.mp3', { type: 'audio/mpeg' });
+} // grotere bestanden gaan in stukken van 20 MB naar GitHub (betrouwbaarder)
 async function handleFiles(list) {
   const dag = $('uploadDay').value;
   const doel = dag === 'alle' ? TB.DAYS : dag === 'today' ? [TB.current(data).todayKey] : dag ? [dag] : [];
   let nieuw = 0;
-  for (const f of [...list]) {
+  for (let f of [...list]) {
     const row = document.createElement('div'); row.className = 'up';
     row.innerHTML = `<span class="name">${TB.esc(f.name)}</span><progress max="100" value="0"></progress><span class="st muted">lengte bepalen…</span>`;
     $('uploads').prepend(row);
     const st = row.querySelector('.st'), pr = row.querySelector('progress');
     const fail = msg => { st.textContent = '✕ ' + msg; st.style.color = 'var(--accent2)'; };
+    let tg0 = null;
+    if (f.size > SHRINK_AT) {                         // te groot voor GitHub: verkleinen naar 128 kbps, alleen het geluid
+      st.textContent = 'verkleinen naar 128 kbps…'; tg0 = await readTags(f);
+      const mb = Math.round(f.size / 1048576);
+      try { f = await shrinkAudio(f, p => { pr.value = Math.round(p * 100); st.textContent = 'verkleinen… ' + Math.round(p * 100) + '%'; }); }
+      catch (e) { fail('verkleinen mislukt: ' + (e && e.message || e)); continue; }
+      pr.value = 0; st.textContent = 'verkleind van ' + mb + ' naar ' + Math.round(f.size / 1048576) + ' MB · lengte bepalen…';
+    }
     let duration = await getDuration(f);
     if (!duration) { fail('kan dit bestand niet lezen'); continue; }
     const exactMp3 = await mp3Exact(f);
@@ -606,7 +655,7 @@ async function handleFiles(list) {
     const exact = /\.mp3$/i.test(f.name) ? !!exactMp3 : true;
     const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, 'mp3'])[1].toLowerCase();
     const id = Math.random().toString(36).slice(2, 10);
-    const tg = await readTags(f);
+    const tg = tg0 || await readTags(f);
     data.library.push({ id, file: 'muziek/' + id + '.' + ext, name: f.name, title: f.name.replace(/\.[^.]+$/, ''), radioTitle: tg.title, radioArtist: tg.artist, exact, tagged: true, duration: Math.round(duration * 1000) / 1000 });
     if (f.size > 95 * 1048576) data.library[data.library.length - 1].parts = Math.ceil(f.size / CHUNK);   // alleen enorme bestanden (>95 MB) in delen
     pending.set(id, f);
